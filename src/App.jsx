@@ -23,11 +23,12 @@ import CalendarPage from './pages/Calendar'
 import Moodboard from './pages/Moodboard'
 import Seserahan from './pages/Seserahan'
 import Notes from './pages/Notes'
+import Lamaran from './pages/Lamaran'
 import { COLLECTIONS } from './data/modules'
 
 const WordCatch = lazy(() => import('./pages/WordCatch'))
 
-const PREMARITAL = { home: HomePage, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
+const PREMARITAL = { home: HomePage, lamaran: Lamaran, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
 
 export default function App() {
   const { data, user, me, session, configured, family, syncError, recovery, retryFamily, signOut, setPath } = useStore()

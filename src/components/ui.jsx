@@ -121,11 +121,12 @@ export function useCollapse(id, { defaultOpen = true, phoneOpen = defaultOpen } 
   const toggle = () => setOpen((o) => { try { localStorage.setItem(key, o ? '0' : '1') } catch { /* abaikan */ } return !o })
   return [open, toggle]
 }
-export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = true, phoneOpen, className, children }) {
+/** scroll: untuk halaman pas-layar (desktop): kartu mengisi kolom, isinya yang di-scroll */
+export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = true, phoneOpen, className, scroll, children }) {
   const [open, toggle] = useCollapse(id, { defaultOpen, phoneOpen })
   return (
-    <Glass className={cx('shrink-0 p-4 md:p-5', className)}>
-      <div className="flex min-h-8 items-center gap-3">
+    <Glass className={cx('p-4 md:p-5', scroll ? 'max-md:shrink-0 md:flex md:min-h-0 md:flex-col' : 'shrink-0', className)}>
+      <div className="flex min-h-8 shrink-0 items-center gap-3">
         <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
           <TitleIcon icon={icon} img={img} tone={tone} />
           <span className="t-bold truncate text-sm">{title}</span>
@@ -133,7 +134,7 @@ export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = t
         </button>
         {right && <div className="shrink-0">{right}</div>}
       </div>
-      {open && <div className="mt-3">{children}</div>}
+      {open && <div className={cx('mt-3', scroll && 'fit-scroll -mr-1 pr-1 md:flex-1')}>{children}</div>}
     </Glass>
   )
 }
@@ -274,7 +275,8 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
 }
 
 export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan' }) => (
-  <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417] sm:col-span-full">
+  // -bottom-6: modal punya padding bawah 24px; sticky dihitung dari tepi konten, jadi tanpa ini footer naik menutupi isi form
+  <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417] sm:col-span-full">
     {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : <span />}
     <div className="flex gap-2">
       <Button type="button" variant="ghost" onClick={onCancel}>Batal</Button>

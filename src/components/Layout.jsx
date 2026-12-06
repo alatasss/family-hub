@@ -21,10 +21,12 @@ import ic_vendor from '../assets/icons/pre/vendor.svg'
 import ic_calendar from '../assets/icons/pre/calendar.svg'
 import ic_moodboard from '../assets/icons/pre/moodboard.svg'
 import ic_seserahan from '../assets/icons/pre/seserahan.svg'
+import ic_lamaran from '../assets/icons/pre/lamaran.svg'
 import ic_notes from '../assets/icons/pre/notes.svg'
 
 export const PREMARITAL_NAV = [
   { id: 'home', label: 'Beranda', icon: Home, img: ic_beranda },
+  { id: 'lamaran', label: 'Lamaran', icon: Gem, img: ic_lamaran },
   { id: 'checklist', label: 'Checklist', icon: ListChecks, img: ic_checklist },
   { id: 'budget', label: 'Anggaran', icon: Wallet, img: ic_budget },
   { id: 'guests', label: 'Tamu', icon: Users, img: ic_guests },

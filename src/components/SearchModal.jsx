@@ -6,7 +6,7 @@ import { Modal } from './ui'
 import { searchAll } from '../lib/collections'
 import { moduleById } from '../data/modules'
 
-const PREMARITAL_PAGE = { tasks: 'checklist', guests: 'guests', vendors: 'vendors', notes: 'notes', seserahan: 'seserahan' }
+const PREMARITAL_PAGE = { tasks: 'checklist', guests: 'guests', vendors: 'vendors', notes: 'notes', seserahan: 'seserahan', engagement_costs: 'lamaran', engagement_gifts: 'lamaran', engagement_tasks: 'lamaran' }
 
 export default function SearchModal({ open, onClose, onGo }) {
   const { data } = useStore()

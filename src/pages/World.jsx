@@ -15,7 +15,8 @@ import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components
 import { QuickPrefs } from '../components/Layout'
 import { MODULES, moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
-import { getReminders } from '../lib/collections'
+import { getReminders, getAgenda } from '../lib/collections'
+import { MiniMonth, KindDot, KindLegend, byDate, monthStart, monthEnd } from '../components/Agenda'
 import { fmtDate, timeAgo, cx, rupiahShort, isoDay } from '../lib/utils'
 
 /** Menu melayang kecil: tutup saat klik di luar atau tekan Escape */
@@ -129,6 +130,38 @@ function FamilyName({ editable, compact }) {
           className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-rose opacity-0 transition hover:bg-rose/8 group-hover:opacity-70 focus:opacity-100"><Pencil size={14} /></button>
       )}
     </h1>
+  )
+}
+
+/** Agenda terdekat: kalender bulan dengan titik warna per kategori + daftar pengingat */
+function AgendaPanel({ data, modules, upcoming, go }) {
+  const [month, setMonth] = useState(() => monthStart(new Date()))
+  const [day, setDay] = useState(null)
+  const items = useMemo(() => getAgenda(data, { from: isoDay(monthStart(month)), to: isoDay(monthEnd(month)), modules }), [data, month, modules])
+  const days = useMemo(() => byDate(items), [items])
+  const list = day ? (days[day] ?? []) : upcoming
+  const open = (r) => go(r.module, r.page ?? (r.col === 'tasks' ? 'checklist' : r.col))
+  return (
+    <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none"
+      right={day && <button type="button" onClick={() => setDay(null)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Semua pengingat</button>}>
+      <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} className="shrink-0" />
+      <KindLegend items={items} className="mt-1.5 shrink-0" />
+      <p className="t-med mb-1 mt-2.5 shrink-0 text-[11px] uppercase tracking-wide opacity-55">{day ? fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' }) : '30 hari ke depan'}</p>
+      {list.length === 0 ? <p className="text-xs opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda 30 hari ke depan.'}</p> : (
+        <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
+          {list.map((r) => (
+            <li key={r.col + r.id + r.when}><button onClick={() => open(r)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left cursor-pointer hover:bg-rose/8">
+              <KindDot kind={r.kind} className="!h-2.5 !w-2.5" />
+              <span className="min-w-0 flex-1">
+                <span translate="no" className="block truncate text-xs">{r.title}</span>
+                <span className="block truncate text-[10px] opacity-55">{r.label}{r.time ? ` · ${r.time}` : ''}</span>
+              </span>
+              <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', r.overdue ? 'bg-rose text-white' : 'bg-charcoal/[0.06] dark:bg-white/10')}>{r.overdue ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlewat</span> : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   )
 }
 
@@ -279,7 +312,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                     ) : upcoming.slice(0, 20).map((r) => {
                       const m = moduleById(r.module)
                       return (
-                        <button key={r.col + r.id} onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
+                        <button key={r.col + r.id} onClick={() => go(r.module, r.page ?? r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
                           {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
                           <span className="min-w-0 flex-1"><span className="block truncate text-sm">{r.title}</span><span className="block truncate text-[11px] opacity-60">{r.label}</span></span>
                           <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
@@ -371,23 +404,8 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
           </section>
 
           {/* ── Agenda + aktivitas ───────────────────── */}
-          <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-2 md:content-stretch lg:col-span-2">
-            <Panel icon={CalendarDays} title="Agenda terdekat">
-              {upcoming.length === 0 ? <p className="truncate text-xs opacity-65">Belum ada agenda 30 hari ke depan.</p> : (
-                <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
-                  {upcoming.map((r) => {
-                    const m = moduleById(r.module)
-                    return (
-                      <li key={r.col + r.id}><button onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left cursor-pointer hover:bg-rose/8">
-                        {m ? <img src={stillOf(m.icon)} alt="" className="h-6 w-6 shrink-0" /> : <span className="h-6 w-6 shrink-0" />}
-                        <span title={r.label} className="min-w-0 flex-1 truncate text-xs">{r.title}</span>
-                        <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlewat</span> : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
-                      </button></li>
-                    )
-                  })}
-                </ul>
-              )}
-            </Panel>
+          <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-[3fr_2fr] md:content-stretch lg:col-span-2">
+            <AgendaPanel data={data} modules={allowedIds} upcoming={upcoming} go={go} />
             <Panel icon={History} title="Aktivitas terbaru" tone="mint">
               <ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} />
             </Panel>

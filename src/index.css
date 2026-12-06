@@ -119,6 +119,8 @@ html:not(.dark) .mesh::after { display: none; }
 .dark .text-rose-grad { color: #fff; }
 
 :focus-visible { outline: 2px solid #FF8B94; outline-offset: 3px; border-radius: 12px; }
+/* modal sendiri tidak perlu bingkai fokus (fokus diarahkan ke isian pertama) */
+[role=dialog]:focus, [role=dialog]:focus-visible { outline: none; }
 
 .input {
   width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 400; font-size: 16px; line-height: 1.2;

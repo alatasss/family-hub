@@ -21,6 +21,7 @@ import icVendor from '../assets/icons/pre/vendor.svg'
 import icCalendar from '../assets/icons/pre/calendar.svg'
 import icMoodboard from '../assets/icons/pre/moodboard.svg'
 import icSeserahan from '../assets/icons/pre/seserahan.svg'
+import icLamaran from '../assets/icons/pre/lamaran.svg'
 import icNotes from '../assets/icons/pre/notes.svg'
 
 function useCountdown(target) {
@@ -73,6 +74,7 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   ]
 
   const tiles = [
+    { id: 'lamaran', label: 'Lamaran', icon: icLamaran, badge: data.engagement?.date ? fmtDate(data.engagement.date, { day: 'numeric', month: 'short' }) : 'Atur acara' },
     { id: 'checklist', label: 'Checklist', icon: icChecklist, badge: `${s.tasks} tugas` },
     { id: 'budget', label: 'Anggaran', icon: icBudget, badge: `${data.transactions.length} transaksi` },
     { id: 'guests', label: 'Tamu', icon: icGuests, badge: `${s.guests} undangan` },

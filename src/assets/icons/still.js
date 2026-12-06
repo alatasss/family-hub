@@ -11,6 +11,7 @@ import guests from './pre/guests.svg?raw'
 import vendor from './pre/vendor.svg?raw'
 import calendar from './pre/calendar.svg?raw'
 import seserahan from './pre/seserahan.svg?raw'
+import lamaran from './pre/lamaran.svg?raw'
 import diary from './diary.svg?raw'
 import couple from './couple.svg?raw'
 import marriage from './marriage.svg?raw'
@@ -24,4 +25,4 @@ import pengaturan from './pre/pengaturan.svg?raw'
 
 const still = (raw) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw.replace('<style>', '<style>*{animation:none!important}'))
 
-export const STILL = Object.fromEntries(Object.entries({ premarital, finance, vault, operations, goals, faith, checklist, budget, guests, vendor, calendar, seserahan, diary, couple, marriage, circle, home, moodboard, notes, beranda, aktivitas, pengaturan }).map(([k, v]) => [k, still(v)]))
+export const STILL = Object.fromEntries(Object.entries({ premarital, finance, vault, operations, goals, faith, checklist, budget, guests, vendor, calendar, seserahan, lamaran, diary, couple, marriage, circle, home, moodboard, notes, beranda, aktivitas, pengaturan }).map(([k, v]) => [k, still(v)]))

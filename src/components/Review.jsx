@@ -24,7 +24,7 @@ function useReviews() {
   return useMemo(() => {
     const all = []
     for (const col of REVIEW_COLS) for (const item of data?.[col] ?? []) if (item.review && (isOpen(item.review) || item.review.status === 'rejected')) all.push({ col, item })
-    all.sort((a, b) => (b.item.review.at ?? '').localeCompare(a.item.review.at ?? ''))
+    all.sort((a, b) => String(b.item.review.at ?? '').localeCompare(String(a.item.review.at ?? '')))
     return {
       toReview: all.filter((x) => canReview(x.item.review, user)),
       mine: all.filter((x) => isMine(x.item.review, user)),

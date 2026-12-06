@@ -22,29 +22,71 @@ const nextAnnual = (date) => {
   return isoDay(n)
 }
 
-/** Pengingat: item bertanggal yang lewat atau jatuh dalam `days` hari ke depan */
-export function getReminders(data, { days = 14, modules } = {}) {
-  const today = isoDay(new Date())
-  const limit = isoDay(new Date(Date.now() + days * 864e5))
+/* ── Agenda: semua tanggal yang diisi di aplikasi, dengan kategori warna ── */
+export const AGENDA_KINDS = {
+  wedding: { label: 'Pernikahan', color: '#E2546A' },
+  lamaran: { label: 'Lamaran', color: '#D99A1E' },
+  event: { label: 'Jadwal & acara', color: '#4C86E8' },
+  task: { label: 'Tugas & target', color: '#2FA37A' },
+  money: { label: 'Tagihan & keuangan', color: '#EE7D3B' },
+  health: { label: 'Kesehatan & anak', color: '#9B6AD6' },
+  family: { label: 'Keluarga & momen', color: '#E064A0' },
+  other: { label: 'Lain-lain', color: '#8A8F98' },
+}
+const COL_KIND = { family_events: 'event', school: 'event', meals: 'other', documents: 'other', legacy: 'other', contacts: 'other' }
+const MOD_KIND = { finance: 'money', operations: 'task', kids: 'health', health: 'health', marriage: 'family', circle: 'family', travel: 'event', games: 'event', goals: 'task', faith: 'task', home: 'task', vault: 'other', conflict: 'other' }
+const kindOf = (col, mod) => (col === 'bills' || col === 'arisan' ? 'money' : COL_KIND[col] ?? MOD_KIND[mod] ?? 'other')
+const PREMARITAL_EVENT = { akad: 'Akad Nikah', resepsi: 'Resepsi', fitting: 'Fitting Baju', vendor: 'Pertemuan Vendor', prewedding: 'Foto Prewedding', pengajian: 'Pengajian', lain: 'Jadwal' }
+
+/**
+ * Semua agenda dalam rentang [from, to] (string YYYY-MM-DD).
+ * overdue: sertakan juga item yang terlewat & belum selesai (untuk pengingat).
+ * Bentuk item: { col, id, module, page, title, when, time, kind, label, done, overdue }
+ */
+export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
   const out = []
+  const allow = (m) => !modules || !m || modules.includes(m)
+  const add = (x) => {
+    if (x.when >= from && x.when <= to) out.push(x)
+    else if (overdue && x.actionable && !x.done && x.when < from) out.push({ ...x, overdue: true })
+  }
   for (const [col, def] of Object.entries(COLLECTIONS)) {
     if (PAST_COLS.has(col)) continue
     const mod = moduleOfCol(col)
-    if (modules && mod && !modules.includes(mod.id)) continue
+    if (!allow(mod?.id)) continue
     const key = ANNUAL[col] ?? def.date
     if (!key) continue
+    const kind = kindOf(col, mod?.id)
     for (const it of data[col] ?? []) {
-      if (!it[key]) continue
-      if (def.done && it[def.done]) continue
-      const when = ANNUAL[col] ? nextAnnual(it[key]) : it[key]
-      if (when <= limit) out.push({ col, id: it.id, module: mod?.id, title: itemTitle(col, it, data), when, overdue: when < today, label: def.title })
+      const raw = String(it[key] ?? '').slice(0, 10)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) continue
+      const base = { col, id: it.id, module: mod?.id, page: col, title: itemTitle(col, it, data), kind, label: def.title, time: it.time || '' }
+      if (ANNUAL[col]) {
+        for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) add({ ...base, when: `${y}${raw.slice(4)}` })
+      } else add({ ...base, when: raw, done: def.done ? !!it[def.done] : false, actionable: true })
     }
   }
-  // Tugas pra-nikah
-  if (!modules || modules.includes('premarital')) {
-    for (const t of data.tasks ?? []) if (t.status !== 'done' && t.due && t.due <= limit) out.push({ col: 'tasks', id: t.id, module: 'premarital', title: t.title, when: t.due, overdue: t.due < today, label: 'Checklist Pra-nikah' })
+  if (allow('premarital')) {
+    const s = data.settings ?? {}
+    if (s.weddingDate) {
+      const [d, t = ''] = s.weddingDate.split('T')
+      add({ col: 'wedding', id: 'wedding', module: 'premarital', page: 'home', title: `Akad nikah${s.akadVenue ? ` · ${s.akadVenue}` : ''}`, when: d, time: t, kind: 'wedding', label: 'Hari pernikahan' })
+    }
+    const e = data.engagement ?? {}
+    if (e.date) add({ col: 'lamaran', id: 'engagement', module: 'premarital', page: 'lamaran', title: `Lamaran${e.place ? ` · ${e.place}` : ''}`, when: e.date, time: e.time || '', kind: 'lamaran', label: 'Lamaran' })
+    for (const ev of data.events ?? []) if (ev.date) add({ col: 'events', id: ev.id, module: 'premarital', page: 'calendar', title: ev.title, when: ev.date, time: ev.time || '', kind: ev.type === 'akad' || ev.type === 'resepsi' ? 'wedding' : 'event', label: PREMARITAL_EVENT[ev.type] ?? 'Jadwal', who: ev.who })
+    for (const t of data.tasks ?? []) if (t.due) add({ col: 'tasks', id: t.id, module: 'premarital', page: 'checklist', title: t.title, when: t.due, kind: 'task', label: 'Checklist Pra-nikah', done: t.status === 'done', actionable: true })
   }
-  return out.sort((a, b) => a.when.localeCompare(b.when))
+  return out.sort((a, b) => (a.when + (a.time || '')).localeCompare(b.when + (b.time || '')))
+}
+
+/** Pengingat: agenda yang terlewat (belum selesai) atau jatuh dalam `days` hari ke depan */
+export function getReminders(data, { days = 14, modules } = {}) {
+  const today = isoDay(new Date())
+  const limit = isoDay(new Date(Date.now() + days * 864e5))
+  return getAgenda(data, { from: today, to: limit, modules, overdue: true })
+    .filter((x) => !x.done)
+    .sort((a, b) => a.when.localeCompare(b.when))
 }
 
 /** Pencarian global di semua koleksi */
@@ -63,5 +105,8 @@ export function searchAll(data, q) {
   scan('vendors', data.vendors, 'Vendor', 'premarital', ['name', 'notes'])
   scan('notes', data.notes, 'Catatan Bersama', 'premarital', ['text'])
   scan('seserahan', data.seserahan, 'Mahar & Seserahan', 'premarital', ['name'])
+  scan('engagement_costs', data.engagement_costs, 'Biaya Lamaran', 'premarital', ['title'])
+  scan('engagement_gifts', data.engagement_gifts, 'Hantaran Lamaran', 'premarital', ['name'])
+  scan('engagement_tasks', data.engagement_tasks, 'Persiapan Lamaran', 'premarital', ['title'])
   return out.slice(0, 40)
 }

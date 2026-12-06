@@ -22,6 +22,11 @@ export const createSeed = () => ({
   moodboard: [],
   seserahan: [],
   notes: [],
+  // Lamaran: detail acara + anggaran sendiri, biaya, hantaran, persiapan
+  engagement: { date: '', time: '', place: '', budget: 0, alloc: {} },
+  engagement_costs: [],
+  engagement_gifts: [],
+  engagement_tasks: [],
   activity: [],
 })
 

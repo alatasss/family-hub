@@ -349,7 +349,14 @@ RULES.premarital = (data) => {
   const total = Number(data.budget?.total) || 0
   const spent = sum((data.transactions ?? []).filter(isLive), (t) => t.amount)
   if (total > 0) ins.push(spent > total ? { tone: 'alert', text: `Anggaran pernikahan terlampaui ${rupiahShort(spent - total)}.` } : { tone: spent / total > 0.8 ? 'warn' : 'good', text: `Anggaran pernikahan terpakai ${pct(spent / total)}.` })
-  return { metrics: [{ label: 'Checklist selesai', value: tasks.length ? done / tasks.length : 0, kind: 'pct' }, money('Anggaran terpakai', spent)], insights: ins }
+  // Lamaran: anggaran sendiri (biaya DP/lunas + hantaran yang sudah siap)
+  const eg = data.engagement ?? {}
+  const egBudget = Number(eg.budget) || Object.values(eg.alloc ?? {}).reduce((x, v) => x + (Number(v) || 0), 0)
+  const egSpent = sum((data.engagement_costs ?? []).filter((c) => isLive(c) && ['DP', 'Lunas'].includes(c.status)), (c) => c.amount) + sum((data.engagement_gifts ?? []).filter((g) => isLive(g) && g.bought), (g) => g.price)
+  if (egBudget > 0 && egSpent > 0) ins.push(egSpent > egBudget ? { tone: 'alert', text: `Anggaran lamaran terlampaui ${rupiahShort(egSpent - egBudget)}.` } : { tone: egSpent / egBudget > 0.8 ? 'warn' : 'good', text: `Anggaran lamaran terpakai ${pct(egSpent / egBudget)}.` })
+  const metrics = [{ label: 'Checklist selesai', value: tasks.length ? done / tasks.length : 0, kind: 'pct' }, money('Anggaran terpakai', spent)]
+  if (egSpent > 0) metrics.push(money('Biaya lamaran', egSpent))
+  return { metrics, insights: ins }
 }
 
 /** Satu bagian laporan per modul */

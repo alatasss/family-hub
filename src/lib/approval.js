@@ -16,6 +16,10 @@ import { USERS } from '../data/constants'
 const EXTRA = {
   transactions: { title: 'Anggaran Pra-nikah', singular: 'pembayaran', primary: 'title', module: 'premarital', page: 'budget',
     fields: [{ k: 'title', label: 'Keterangan' }, { k: 'amount', label: 'Nominal', type: 'money' }, { k: 'date', label: 'Tanggal', type: 'date' }, { k: 'status', label: 'Status' }] },
+  engagement_costs: { title: 'Biaya Lamaran', singular: 'biaya lamaran', primary: 'title', module: 'premarital', page: 'lamaran',
+    fields: [{ k: 'title', label: 'Keterangan' }, { k: 'amount', label: 'Nominal', type: 'money' }, { k: 'date', label: 'Tanggal', type: 'date' }, { k: 'status', label: 'Status' }] },
+  engagement_gifts: { title: 'Hantaran Lamaran', singular: 'hantaran', primary: 'name', module: 'premarital', page: 'lamaran',
+    fields: [{ k: 'name', label: 'Nama' }, { k: 'price', label: 'Harga', type: 'money' }, { k: 'qty', label: 'Jumlah' }] },
   vendors: { title: 'Vendor', singular: 'vendor', primary: 'name', module: 'premarital', page: 'vendors',
     fields: [{ k: 'name', label: 'Nama' }, { k: 'price', label: 'Harga', type: 'money' }, { k: 'status', label: 'Status' }, { k: 'contact', label: 'Kontak' }] },
 }
