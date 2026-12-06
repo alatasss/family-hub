@@ -61,22 +61,22 @@ export function IconTile({ icon, label, title, count, unit = 'catatan', badges =
     <motion.button type="button" onClick={onClick} title={title} style={hue ? hueVars(hue) : undefined}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-2xl max-sm:p-1.5', hue && 'hue-lift')}>
-      {/* di ponsel (3 kolom): ikon besar + nama; angka jadi lencana di sudut, pengingat jadi titik */}
+      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift')}>
+      {/* di ponsel (5 kolom): ikon 32px + nama kecil; angka jadi lencana di sudut, pengingat jadi titik */}
       {badges.length > 0 && (
         <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-blush' : 'bg-[#F2A774]')} />
       )}
       {count != null && (
         <span aria-label={`${count} ${unit}`} title={`${count} ${unit}`}
-          className={cx('t-bold absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
+          className={cx('t-bold absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
             count ? (hue ? 'hue-soft hue-ink' : 'bg-[#62BE9A]/15 text-[#3E9C78]') : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
           {count > 99 ? '99+' : count}
         </span>
       )}
       {/* diam secara default, bergerak saat disorot / difokus */}
-      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-14 w-14 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
-      <img src={icon} alt="" width="48" height="48" className="hidden h-14 w-14 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
-      <span className="t-bold mt-2 w-full truncate text-[13px] max-sm:mt-1.5 max-sm:text-xs">{label}</span>
+      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-8 w-8 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
+      <img src={icon} alt="" width="48" height="48" className="hidden h-8 w-8 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
+      <span className="t-bold mt-2 w-full truncate text-[13px] max-sm:mt-1 max-sm:text-[10px] max-sm:leading-tight">{label}</span>
       {badges.length > 0 && (
         <span className="mt-1.5 hidden w-full sm:flex flex-nowrap items-center justify-center gap-1 overflow-hidden">
           {badges.map((b, k) => (
@@ -135,7 +135,7 @@ export function Panel({ icon: Icon, img, title, tone = 'pink', right, children, 
           <TitleIcon icon={Icon} img={img} tone={tone} />
           <span className="truncate">{title}</span>
         </h2>
-        {right && <span className="ml-auto shrink-0">{right}</span>}
+        {right && <span className="card-action ml-auto">{right}</span>}
       </div>
       {children}
     </section>

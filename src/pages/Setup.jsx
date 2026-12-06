@@ -8,7 +8,7 @@ import {
   Mail, MessageCircle, MessageSquare, Share2, Link2, Download, Upload, Palette, Database, Sun, Moon, Globe, ShieldCheck, RefreshCw, UserMinus,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Button, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible, MoneyInput } from '../components/ui'
+import { Button, ActIcon, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible, MoneyInput } from '../components/ui'
 import { approvalCfg, REVIEW_COLS, colInfo } from '../lib/approval'
 import { APP_NAME, USERS } from '../data/constants'
 import { MODULES } from '../data/modules'
@@ -594,7 +594,7 @@ function Members() {
   const pinv = inviteOf('p2')
 
   return (
-    <Collapsible id="set-members" icon={Users} title="Anggota keluarga" phoneOpen={false} right={parent && <Button size="sm" variant="ghost" icon={UserPlus} onClick={() => setEdit({ name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' })}>Undang</Button>} className="p-4 md:p-5">
+    <Collapsible id="set-members" icon={Users} title="Anggota keluarga" phoneOpen={false} right={parent && <ActIcon icon={UserPlus} primary label="Undang anggota" onClick={() => setEdit({ name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' })} />} className="p-4 md:p-5">
       <ul className="space-y-2">
         <Row who="p1" name={USERS.p1.name} sub="Kepala keluarga" badge={<Pill color="#D95F6B"><Crown size={11} /> Kepala keluarga</Pill>} />
         <Row who="p2" name={data.settings.name2 || 'Pasangan'} sub={pinv ? pinv.email || pinv.phone || 'Pasangan' : 'Pasangan · akses penuh'}

@@ -10,7 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { HeartHandshake, BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
-import { IconButton, Avatar, LangSwitch } from '../components/ui'
+import { IconButton, ActIcon, Avatar, LangSwitch } from '../components/ui'
 import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
 import { MODULE_HUE } from '../lib/palette'
 import { QuickPrefs } from '../components/Layout'
@@ -182,7 +182,7 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
   const open = (r) => go(r.module, r.page ?? (r.col === 'tasks' ? 'checklist' : r.col))
   return (
     <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none overflow-hidden"
-      right={day && <button type="button" onClick={() => setDay(null)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Semua</button>}>
+      right={day && <ActIcon icon={X} label="Tampilkan semua hari" onClick={() => setDay(null)} />}>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
         <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} size="sm" fill />
         <div className="flex min-h-0 min-w-0 flex-col border-l border-charcoal/[0.07] pl-3 dark:border-white/10">
@@ -209,6 +209,10 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
     </Panel>
   )
 }
+
+const PILL = 't-med inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] transition hover:brightness-95 sm:h-8 sm:px-3 sm:text-xs'
+const PILL_OK = 'bg-[#62BE9A]/12 text-[#2F7D5E] dark:text-[#7FD3B0]'
+const PILL_ALERT = 'bg-blush/12 text-blush-dark'
 
 export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const { data, me, user, signOut, theme, toggleTheme } = useStore()
@@ -432,36 +436,35 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         {/* ── Sapaan ───────────────────────────────────── */}
         <section className="pt-3 md:pt-4">
           <div className="no-scrollbar -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:gap-3 md:overflow-visible md:px-0">
-            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs', overdue ? 'bg-blush/12 text-blush-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
-              <Info size={14} className="shrink-0" aria-hidden="true" />
-              <span className="truncate">{week.length ? `Ada ${week.length} agenda dalam 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}.` : 'Tidak ada agenda 7 hari ke depan. Waktunya istirahat bersama.'}</span>
-            </p>
+            {/* badge ringkas, satu gaya: hijau biasa, merah muda bila perlu tindakan. Agenda kosong = tidak ada badge. */}
+            {week.length > 0 && (
+              <button type="button" onClick={openNotif} title={`${week.length} agenda 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}`} className={cx(PILL, overdue ? PILL_ALERT : PILL_OK)}>
+                <CalendarDays size={14} className="shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">{week.length}</span><span className="sr-only"> agenda 7 hari ke depan</span>
+                {overdue > 0 && <span className="tabular-nums">· {overdue} terlewat</span>}
+              </button>
+            )}
 
             <button type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
-              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-blush/12 text-blush-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+              title={toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}
+              className={cx(PILL, toRead || monthReview.counts.alert ? PILL_ALERT : PILL_OK)}>
               <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
-              <span className="truncate">{toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}</span>
+              <span className="truncate">{toRead ? 'Laporan baru' : attention ? `${attention} perlu perhatian` : 'Ulasan baik'}</span>
             </button>
 
-            {pm && (() => {
-              const parts = [
-                toLamaran != null && toLamaran >= 0 && (toLamaran ? `${toLamaran} hari menuju lamaran` : 'Lamaran hari ini'),
-                toAkad != null && toAkad >= 0 && (toAkad ? `${toAkad} hari menuju akad` : 'Akad hari ini'),
-                pm.budget > 0 && `dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`,
-              ].filter(Boolean)
-              if (!parts.length) return null
-              return (
-                <button type="button" onClick={() => go('premarital')} title="Buka Pra-nikah"
-                  className="t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-rose/10 px-2.5 py-1 text-[11px] text-rose-dark transition hover:bg-rose/15 sm:px-3 sm:py-1.5 sm:text-xs md:shrink">
-                  <HeartHandshake size={14} className="shrink-0" aria-hidden="true" />
-                  <span className="truncate">Pra-nikah: {parts.join(' · ')}</span>
-                </button>
-              )
-            })()}
+            {pm && ((toLamaran != null && toLamaran >= 0) || (toAkad != null && toAkad >= 0)) && (
+              <button type="button" onClick={() => go('premarital')} title={`Pra-nikah · dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`} className={cx(PILL, PILL_OK)}>
+                <HeartHandshake size={14} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{[
+                  toLamaran != null && toLamaran >= 0 && (toLamaran ? `Lamaran ${toLamaran} hari` : 'Lamaran hari ini'),
+                  toAkad != null && toAkad >= 0 && (toAkad ? `Akad ${toAkad} hari` : 'Akad hari ini'),
+                ].filter(Boolean).join(' · ')}</span>
+              </button>
+            )}
 
-            <p className="t-med inline-flex min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-2.5 py-1 text-[11px] sm:shrink sm:px-3 sm:py-1.5 sm:text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
+            <p className={cx(PILL, PILL_OK)} title={fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
-              <span className="truncate">{greeting}, <span translate="no">{me?.short}</span> · {fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <span className="truncate">{greeting}, <span translate="no">{me?.short}</span></span>
             </p>
           </div>
         </section>
@@ -474,7 +477,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
           {/* ── Modul ─────────────────────────────────── */}
           <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3 md:h-full md:grid-rows-3">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-3 md:h-full md:grid-rows-3">
               {allowed.map((m, i) => {
                 const { count, next } = modInfo(m)
                 return (

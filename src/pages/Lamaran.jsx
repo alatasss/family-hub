@@ -1,11 +1,11 @@
 /* Lamaran: detail acara, anggaran sendiri (terpisah dari anggaran pernikahan), biaya, hantaran, dan persiapan. */
 import { useState } from 'react'
-import { Plus, Pencil, Wallet, CalendarHeart, MapPin, Users, Mic, Shirt, Clock, Check, Trash2, Gift, ListChecks, Receipt, PiggyBank, Sparkles, StickyNote } from 'lucide-react'
+import { Plus, Pencil, Wallet, SlidersHorizontal, CalendarHeart, MapPin, Users, Mic, Shirt, Clock, Check, Trash2, Gift, ListChecks, Receipt, PiggyBank, Sparkles, StickyNote } from 'lucide-react'
 import { useStore } from '../store/store'
 import { STILL } from '../assets/icons/still'
 import { ReviewBadge } from '../components/Review'
 import { StatCard } from '../components/Dash'
-import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
+import { Button, ActIcon, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
 import { isOpen } from '../lib/approval'
 import { ENG_CATS, engagementStats, newTask, isPaid } from '../lib/premarital'
 import { useTaskActions } from '../lib/useTaskActions'
@@ -171,7 +171,7 @@ function Tasks({ onChecklist }) {
   const seed = () => { [...TASK_IDEAS].reverse().forEach((t) => add('tasks', newTask({ title: t, period: 'lamaran', due }))); toast('Daftar persiapan ditambahkan ke Checklist') }
   return (
     <Collapsible id="lamaran-tasks" title={`Persiapan lamaran${tasks.length ? ` · ${done}/${tasks.length}` : ''}`} icon={ListChecks} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
-      right={<button type="button" onClick={onChecklist} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Di Checklist</button>}>
+      right={<ActIcon icon={ListChecks} label="Buka di Checklist" onClick={onChecklist} />}>
       {tasks.length > 0 && <div className="mb-3"><ProgressBar value={(done / tasks.length) * 100} color="#62BE9A" /></div>}
       <form onSubmit={submit} className="mb-3 flex gap-2">
         <input className="input" placeholder="Tambah persiapan…" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Persiapan baru" />
@@ -223,7 +223,7 @@ export default function Lamaran({ setPage }) {
   const giftsReady = gifts.filter((g) => g.bought).length
 
   const stats = [
-    { img: STILL.budget, icon: Wallet, label: 'Anggaran lamaran', num: st.budget, fmt: rupiahShort, sub: st.budget ? 'Ketuk untuk mengatur' : 'Belum diatur', go: 'budget' },
+    { img: STILL.budget, icon: Wallet, label: 'Anggaran lamaran', num: st.budget, fmt: rupiahShort, sub: st.budget ? `Terpakai ${rupiahShort(st.spent)}` : 'Belum diatur', go: 'budget' },
     { img: STILL.seserahan, icon: Receipt, label: 'Sudah dibayar', num: st.spent, fmt: rupiahShort, sub: st.budget ? `${Math.round((st.spent / st.budget) * 100)}% anggaran` : `Rencana ${rupiahShort(st.planned)}`, pct: st.budget ? (st.spent / st.budget) * 100 : 0 },
     { img: STILL.goals, icon: PiggyBank, label: over ? 'Lebih anggaran' : 'Sisa anggaran', num: Math.abs(st.left), fmt: rupiahShort, sub: st.planned ? `Masih direncanakan ${rupiahShort(st.planned)}` : 'Tidak ada rencana tertunda' },
     { img: STILL.calendar, icon: CalendarHeart, label: 'Menuju lamaran', num: Math.max(0, st.days ?? 0), fmt: (n) => (st.days == null ? '–' : st.days < 0 ? 'Selesai' : st.days === 0 ? 'Hari ini' : `${Math.round(n)} hari`), sub: e.date ? fmtDate(e.date) : 'Atur tanggal', go: 'event' },
@@ -231,10 +231,10 @@ export default function Lamaran({ setPage }) {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.lamaran} icon={Gift} title="Lamaran" subtitle="Acara, anggaran, hantaran, dan persiapan lamaran"
+      <PageHeader img={STILL.lamaran} icon={Gift} title="Lamaran"
         actions={<>
           <Button variant="ghost" icon={Pencil} onClick={() => setForm('event')}>Detail acara</Button>
-          <Button icon={Wallet} onClick={() => setForm('budget')}>Atur anggaran</Button>
+          <Button icon={SlidersHorizontal} onClick={() => setForm('budget')}>Atur anggaran</Button>
         </>} />
 
       <section aria-label="Ringkasan lamaran" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
@@ -245,7 +245,7 @@ export default function Lamaran({ setPage }) {
       <div className="fit-fill grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-h-0 flex-col gap-3 sm:gap-4">
         <Collapsible id="lamaran-event" title="Detail acara" icon={CalendarHeart} scroll className="md:max-h-[50%]"
-          right={<button type="button" onClick={() => setForm('event')} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Ubah</button>}>
+          right={<ActIcon icon={Pencil} label="Ubah detail acara" onClick={() => setForm('event')} />}>
           {hasEvent ? (
             <div className="space-y-3">
               <Info icon={CalendarHeart} label="Waktu">{e.date ? `${fmtDate(e.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${e.time ? ` · ${e.time}` : ''}` : ''}</Info>
@@ -259,7 +259,7 @@ export default function Lamaran({ setPage }) {
         </Collapsible>
 
         <Collapsible id="lamaran-alloc" title="Anggaran per kategori" icon={Wallet} phoneOpen={false} scroll className="md:flex-1"
-          right={<button type="button" onClick={() => setForm('budget')} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Atur</button>}>
+          right={<ActIcon icon={SlidersHorizontal} label="Atur anggaran lamaran" onClick={() => setForm('budget')} />}>
           <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {ENG_CATS.map((c) => {
               const r = st.per[c.id]
@@ -283,7 +283,7 @@ export default function Lamaran({ setPage }) {
         </div>
 
         <Collapsible id="lamaran-costs" title={`Biaya lamaran${costs.length ? ` · ${costs.length}` : ''}`} icon={Receipt} scroll
-          right={<Button size="sm" icon={Plus} onClick={() => setForm({ cost: {} })}>Tambah</Button>}>
+          right={<ActIcon icon={Plus} primary label="Tambah biaya lamaran" onClick={() => setForm({ cost: {} })} />}>
           {costs.length === 0 ? <p className="py-3 text-center text-sm opacity-60">Belum ada biaya. Catat rencana maupun pembayaran (DP / lunas).</p> : (
             <ul className="space-y-1.5">
               {costs.map((c) => (
@@ -308,7 +308,7 @@ export default function Lamaran({ setPage }) {
 
         <div className="flex min-h-0 flex-col gap-3 sm:gap-4 md:col-span-2 md:flex-row xl:col-span-1 xl:flex-col">
         <Collapsible id="lamaran-gifts" title={`Hantaran${gifts.length ? ` · ${giftsReady}/${gifts.length} dibeli` : ''}`} icon={Gift} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
-          right={<Button size="sm" icon={Plus} onClick={() => setForm({ gift: {} })}>Tambah</Button>}>
+          right={<ActIcon icon={Plus} primary label="Tambah hantaran" onClick={() => setForm({ gift: {} })} />}>
           {gifts.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-3 text-center">
               <p className="text-sm opacity-60">Belum ada hantaran. Contoh yang biasa dibawa:</p>

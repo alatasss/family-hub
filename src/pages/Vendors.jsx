@@ -83,8 +83,8 @@ export default function Vendors() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.vendor} icon={Store} title="Vendor" subtitle="Simpan, nilai, bandingkan"
-        actions={<><Button variant="ghost" icon={Scale} disabled={compare.length < 2} onClick={() => setShowCmp(true)}>Bandingkan ({compare.length})</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah vendor</Button></>} />
+      <PageHeader img={STILL.vendor} icon={Store} title="Vendor"
+        actions={<><Button variant="ghost" icon={Scale} disabled={compare.length < 2} onClick={() => setShowCmp(true)}>Bandingkan{compare.length > 0 && <span className="act-badge">{compare.length}</span>}</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah vendor</Button></>} />
 
       <section aria-label="Ringkasan vendor" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[

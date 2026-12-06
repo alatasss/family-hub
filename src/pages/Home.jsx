@@ -3,10 +3,10 @@ import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Wallet, Users, Store, ListChecks, CalendarHeart, Quote, Check, MapPin, Hourglass, Gift, Sun, Moon,
-  ListTodo, History, HeartHandshake, AlertCircle, Pencil, Heart,
+  ListTodo, History, HeartHandshake, AlertCircle, Pencil, Heart, ArrowRight, CalendarDays,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Avatar, ApprovalBadge, Modal } from '../components/ui'
+import { Avatar, ActIcon, ApprovalBadge, Modal } from '../components/ui'
 import { WeddingForm } from './Setup'
 import { ReviewStrip } from '../components/Insights'
 import { IMG } from '../data/illus'
@@ -37,6 +37,8 @@ function useCountdown(target) {
 }
 const pad = (n) => String(n).padStart(2, '0')
 const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0)
+
+const okVenue = (v) => !!String(v ?? '').replace(/[-–—\s]/g, '')
 
 export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
   const { data, me, add, setPath, toast } = useStore()
@@ -79,7 +81,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
     { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'wedding' },
     { img: STILL.lamaran, icon: Gift, label: 'Menuju lamaran', num: lcd.days, fmt: (n) => (lcd.unset ? '–' : lcd.done ? 'Selesai' : lcd.days === 0 ? 'Hari ini' : `${Math.round(n)} hari`), sub: lcd.unset ? 'Tanggal belum diatur' : fmtDate(lamDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'lamaran' },
     { img: STILL.checklist, icon: ListChecks, label: 'Persiapan', num: pct(s.done, s.tasks), fmt: (n) => `${Math.round(n)}%`, sub: s.tasks ? `${s.done} dari ${s.tasks} tugas` : 'Belum ada tugas', pct: pct(s.done, s.tasks), go: 'checklist' },
-    { img: STILL.budget, icon: Wallet, label: 'Biaya dibayar', num: s.spent, fmt: rupiahShort, sub: s.total ? `dari ${rupiahShort(s.total)} (nikah + lamaran)` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
+    { img: STILL.budget, icon: Wallet, label: 'Biaya dibayar', num: s.spent, fmt: rupiahShort, sub: s.total ? `dari ${rupiahShort(s.total)}` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
     { img: STILL.guests, icon: Users, label: 'Tamu hadir', num: s.confirmed, fmt: (n) => String(Math.round(n)), sub: `Dari ${s.totalPax} orang`, pct: pct(s.confirmed, s.totalPax), go: 'guests' },
     { img: STILL.vendor, icon: Store, label: 'Vendor', num: s.booked, fmt: (n) => String(Math.round(n)), sub: `Dibooking dari ${s.vendors}`, pct: pct(s.booked, s.vendors), go: 'vendors' },
     { img: STILL.seserahan, icon: Gift, label: 'Seserahan', num: s.bought, fmt: (n) => String(Math.round(n)), sub: `Dibeli dari ${s.items}`, pct: pct(s.bought, s.items), go: 'seserahan' },
@@ -104,20 +106,23 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
     <div className="fit flex flex-col gap-3 sm:gap-4">
       {/* ── Judul + label ─────────────────────────── */}
       <header className="min-w-0 shrink-0">
-        <h1 className="t-bold truncate text-[28px] leading-tight md:text-[32px]">{data.settings.name1?.trim() && data.settings.name2?.trim() ? <>{USERS.p1.short} <span className="text-rose">&amp;</span> {USERS.p2.short}</> : 'Persiapan Pra-nikah'}</h1>
-        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-          <InfoPill icon={night ? Moon : Sun} tone="peach">Assalamu&rsquo;alaikum, <span translate="no">{me.short}</span></InfoPill>
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="t-bold min-w-0 flex-1 truncate text-[26px] leading-tight md:text-[32px]">{data.settings.name1?.trim() && data.settings.name2?.trim() ? <>{USERS.p1.short} <span className="text-rose">&amp;</span> {USERS.p2.short}</> : 'Persiapan Pra-nikah'}</h1>
+          <button type="button" onClick={() => setWedding(true)} aria-label="Ubah data pernikahan" title="Ubah data pernikahan"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-rose/10 text-rose-dark transition hover:bg-rose/20 dark:text-[#7FD3B0]"><Pencil size={16} aria-hidden="true" /></button>
+        </div>
+        {/* satu baris, warna seragam (hijau); merah muda hanya untuk yang butuh tindakan. Geser bila tidak muat. */}
+        <div className="no-scrollbar -mx-4 mt-2 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0 [&>*]:shrink-0">
           {cd.unset ? (
-            <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Hourglass} tone="pink">Atur tanggal pernikahan untuk hitung mundur</InfoPill></button>
+            <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Hourglass} tone="pink">Atur tanggal akad</InfoPill></button>
           ) : (
-            <InfoPill icon={Hourglass} tone="green">
-              {cd.done ? 'Hari bahagia telah tiba' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span> menuju akad</>}
-            </InfoPill>
+            <span title="Menuju akad"><InfoPill icon={Hourglass} tone="green">
+              {cd.done ? 'Hari bahagia' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span><span className="sr-only"> menuju akad</span></>}
+            </InfoPill></span>
           )}
-          {!cd.unset && <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Pencil} tone="peach">Ubah data pernikahan</InfoPill></button>}
-          {data.settings.akadVenue && <InfoPill icon={MapPin} tone="green">Akad: {data.settings.akadVenue}</InfoPill>}
-          {data.settings.resepsiVenue && <InfoPill icon={MapPin} tone="green">Resepsi: {data.settings.resepsiVenue}</InfoPill>}
-          {pendingApprovals.length > 0 && <button type="button" onClick={() => setPage('checklist')} className="cursor-pointer"><InfoPill icon={HeartHandshake} tone="pink">{pendingApprovals.length} keputusan menunggu persetujuan berdua</InfoPill></button>}
+          {okVenue(data.settings.akadVenue) && <span title="Tempat akad"><InfoPill icon={MapPin} tone="green">Akad · {data.settings.akadVenue}</InfoPill></span>}
+          {okVenue(data.settings.resepsiVenue) && <span title="Tempat resepsi"><InfoPill icon={MapPin} tone="green">Resepsi · {data.settings.resepsiVenue}</InfoPill></span>}
+          {pendingApprovals.length > 0 && <button type="button" onClick={() => setPage('checklist')} className="cursor-pointer" title="Keputusan menunggu persetujuan berdua"><InfoPill icon={HeartHandshake} tone="pink">{pendingApprovals.length} menunggu</InfoPill></button>}
         </div>
       </header>
 
@@ -153,14 +158,14 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           {/* ── Pintasan halaman ───────────────────── */}
           {/* 9 halaman: 3 kolom di ponsel, 5 kolom di layar lebar supaya tetap 2 baris dan panel bawah tidak terpotong */}
-          <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+          <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-5 gap-1.5 sm:gap-3">
             {tiles.map((t, i) => <IconTile key={t.id} hue={SEQ_HUES[i % SEQ_HUES.length]} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
           </section>
 
           <div className="fit-fill grid gap-3 md:grid-cols-2">
             {/* ── Tugas minggu ini ───────────────────── */}
             <Panel icon={ListTodo} title="Tugas minggu ini" className="md:h-full"
-              right={<button onClick={() => setPage('checklist')} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Semua</button>}>
+              right={<ActIcon icon={ArrowRight} label="Lihat semua tugas" onClick={() => setPage('checklist')} />}>
               {weekTasks.length === 0 ? (
                 <p className="truncate text-xs opacity-65">{data.tasks.length ? 'Semua tugas minggu ini beres.' : 'Belum ada tugas.'}</p>
               ) : (
@@ -188,7 +193,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
 
             {/* ── Jadwal terdekat ───────────────────── */}
             <Panel icon={CalendarHeart} title="Agenda terdekat" className="md:h-full"
-              right={<button onClick={() => setPage('calendar')} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Kalender</button>}>
+              right={<ActIcon icon={CalendarDays} label="Buka kalender" onClick={() => setPage('calendar')} />}>
               {upcoming.length === 0 ? <p className="truncate text-xs opacity-65">Belum ada jadwal.</p> : (
                 <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
                   {upcoming.map((e) => (

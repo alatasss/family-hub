@@ -22,7 +22,7 @@ export default function Notes() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.notes} icon={StickyNote} title="Catatan" subtitle="Ide, pesan, hal penting" />
+      <PageHeader img={STILL.notes} icon={StickyNote} title="Catatan" />
       <section aria-label="Ringkasan catatan" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { img: STILL.notes, icon: StickyNote, label: 'Semua catatan', num: data.notes.length, fmt: (n) => String(Math.round(n)), sub: `${data.notes.filter((n) => n.pinned).length} disematkan` },

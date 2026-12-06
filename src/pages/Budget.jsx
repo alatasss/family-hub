@@ -5,9 +5,9 @@ import { isOpen } from '../lib/approval'
 import { IMG } from '../data/illus'
 import { STILL } from '../assets/icons/still'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
-import { Wallet, Plus, AlertTriangle, PieChart as PieIcon, BarChart3, Receipt, Settings2, Landmark, PiggyBank, HandCoins, Gem, ArrowRight, Sparkles } from 'lucide-react'
+import { Wallet, Plus, SlidersHorizontal, AlertTriangle, PieChart as PieIcon, BarChart3, Receipt, Settings2, Landmark, PiggyBank, HandCoins, Gem, ArrowRight, Sparkles } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
+import { Glass, PageHeader, Button, ActIcon, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CHART_COLORS, categoryName, CATEGORY_ICON, USERS } from '../data/constants'
 import { isLive } from '../lib/finance'
@@ -146,8 +146,8 @@ export default function Budget({ setPage, autoNew }) {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.budget} icon={Wallet} title="Anggaran pra-nikah" subtitle="Pernikahan & lamaran: alokasi, pembayaran, perkiraan biaya"
-        actions={<><Button variant="ghost" icon={Settings2} onClick={() => setAlloc(true)}>Atur anggaran</Button><Button icon={Plus} onClick={() => setTx({})}>Tambah biaya</Button></>} />
+      <PageHeader img={STILL.budget} icon={Wallet} title="Anggaran"
+        actions={<><Button variant="ghost" icon={SlidersHorizontal} onClick={() => setAlloc(true)}>Atur anggaran</Button><Button icon={Plus} onClick={() => setTx({})}>Tambah biaya</Button></>} />
 
       <section aria-label="Ringkasan anggaran" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
@@ -186,7 +186,7 @@ export default function Budget({ setPage, autoNew }) {
         {/* Kolom 1: alokasi + per kategori */}
         <div className="flex min-h-0 flex-col gap-4">
           <Glass className="shrink-0 p-4">
-            <CardTitle icon={PieIcon} right={<button onClick={() => setAlloc(true)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Atur</button>}>Alokasi pernikahan</CardTitle>
+            <CardTitle icon={PieIcon} right={<ActIcon icon={SlidersHorizontal} label="Atur alokasi" onClick={() => setAlloc(true)} />}>Alokasi pernikahan</CardTitle>
             {!rows.some((r) => r.plan) ? <p className="text-xs opacity-65">Alokasi belum diatur. Tentukan total & pembagian per kategori.</p> : (
               <div className="flex items-center gap-3">
                 <div className="relative h-32 w-32 shrink-0">

@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { ArrowRight, Bell, Plus, Check, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, CardTitle, Button, ProgressBar, Empty, PageHeader } from '../components/ui'
+import { Glass, CardTitle, Button, ActIcon, ProgressBar, Empty, PageHeader } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { COLLECTIONS, moduleById } from '../data/modules'
 import { COL_IMG } from '../data/illus'
@@ -120,7 +120,7 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
       <div className={cx('fit-fill grid gap-4', moduleId === 'finance' ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         {moduleId === 'finance' ? <FinanceSummary /> : (
           <Glass className="flex min-h-0 flex-col p-4 md:p-5 lg:col-span-2">
-            <CardTitle img={COL_IMG[first]} right={<button onClick={() => setPage(first)} className="t-med flex cursor-pointer items-center gap-1 text-[11px] text-rose-dark hover:underline">Semua <ArrowRight size={12} /></button>}>{COLLECTIONS[first].title}</CardTitle>
+            <CardTitle img={COL_IMG[first]} right={<ActIcon icon={ArrowRight} label="Lihat semua" onClick={() => setPage(first)} />}>{COLLECTIONS[first].title}</CardTitle>
             {(data[first] ?? []).length === 0
               ? <div className="flex flex-1 items-center justify-center"><Empty img={COL_IMG[first]} title={`Belum ada ${COLLECTIONS[first].singular}`} text={COLLECTIONS[first].empty} action={<Button size="sm" icon={Plus} onClick={() => setAdding(first)}>Tambah</Button>} /></div>
               : <div className="fit-scroll -mr-1 pr-1"><CollectionList col={first} onEdit={(it) => setAdding({ col: first, it })} /></div>}

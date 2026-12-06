@@ -144,7 +144,7 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:flex md:h-screen md:flex-col md:px-6 md:py-4">
         <AnimatePresence mode="wait">
-          <motion.div key={page} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }} className="page-fit mx-auto w-full max-w-7xl md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
+          <motion.div key={page} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }} className="page-fit w-full md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
             {children}
           </motion.div>
         </AnimatePresence>
@@ -198,7 +198,7 @@ export function ProfileShell({ onWorld, title, children }) {
         <span className="t-bold ml-1 min-w-0 flex-1 truncate text-[17px]">{title}</span>
         <ReviewButton className="!h-10 !w-10" />
       </header>
-      <header className="mx-auto hidden w-full max-w-7xl shrink-0 items-center justify-between gap-3 px-6 pt-4 md:flex">
+      <header className="hidden w-full shrink-0 items-center justify-between gap-3 px-8 pt-4 md:flex">
         <motion.button onClick={onWorld} whileHover={{ x: -3 }} whileTap={{ scale: 0.97 }}
           className="t-bold flex h-10 cursor-pointer items-center gap-2 px-1 text-sm text-charcoal transition hover:opacity-70 dark:text-white">
           <ArrowLeft size={16} aria-hidden="true" /> Kembali
@@ -211,7 +211,7 @@ export function ProfileShell({ onWorld, title, children }) {
           <IconButton icon={LogOut} label="Keluar" onClick={signOut} />
         </div>
       </header>
-      <main className="page-fit mx-auto w-full max-w-7xl px-4 pb-8 pt-3 md:pt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:pb-4 scrollbar-thin">
+      <main className="page-fit w-full px-4 pb-8 pt-3 md:pt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8 md:pb-4 scrollbar-thin">
         {children}
       </main>
     </div>

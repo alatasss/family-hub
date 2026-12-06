@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe, ChevronDown } from 'lucide-react'
+import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe, ChevronDown, Users } from 'lucide-react'
 import { illuOf } from '../data/illus'
 import { LANGS, useLang } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -23,8 +23,9 @@ export const IconBadge = ({ icon: Icon, size = 40, className, tone = 'pink', col
   </span>
 )
 
+const textOf = (c) => [].concat(c).filter((x) => typeof x === 'string' || typeof x === 'number').join('').trim()
 export const Button = ({ variant = 'primary', className, children, icon: Icon, size = 'md', ...p }) => (
-  <button
+  <button title={Icon ? textOf(children) || undefined : undefined}
     className={cx(
       'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl t-med transition-all duration-300 disabled:opacity-50 cursor-pointer',
       size === 'sm' ? 'h-8 px-3 text-xs sm:h-9 sm:px-3.5' : 'h-9 px-3.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm',
@@ -37,6 +38,15 @@ export const Button = ({ variant = 'primary', className, children, icon: Icon, s
   >
     {Icon && <Icon size={16} strokeWidth={1.8} aria-hidden="true" />}
     {children}
+  </button>
+)
+
+/** Tombol aksi berikon 32px (tambah, ubah, atur, buka): satu bentuk untuk semua kartu. Nama tampil sebagai tooltip. */
+export const ActIcon = ({ icon: I, label, primary, className, ...p }) => (
+  <button type="button" aria-label={label} title={label} {...p}
+    className={cx('inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition disabled:cursor-default disabled:opacity-40',
+      primary ? 'bg-[#22865F] text-white hover:brightness-110' : 'bg-rose/10 text-rose-dark hover:bg-rose/20 dark:text-[#7FD3B0]', className)}>
+    <I size={16} strokeWidth={2} aria-hidden="true" />
   </button>
 )
 
@@ -91,8 +101,8 @@ export const InfoLabel = ({ icon: Icon, tone = 'green', children, className }) =
 
 /** Kepala halaman: ikon pink diam, judul 1 baris, keterangan sebagai label info */
 export const PageHeader = ({ icon: Icon, img, title, subtitle, actions, info }) => (
-  <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div className="flex min-w-[min(100%,16rem)] flex-1 items-center gap-3 max-sm:basis-full">
+  <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-wrap">
+    <div className="flex min-w-0 flex-1 items-center gap-3 sm:min-w-[min(100%,16rem)]">
       {(img || illuOf(Icon))
         ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 md:h-12 md:w-12" draggable="false" />
         : Icon && <Icon size={28} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-rose-dark" />}
@@ -106,8 +116,8 @@ export const PageHeader = ({ icon: Icon, img, title, subtitle, actions, info }) 
         )}
       </div>
     </div>
-    {/* ponsel: tombol selalu di bawah judul, lebar penuh dan sama besar */}
-    {actions && <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:min-w-[calc(50%-0.25rem)] max-sm:[&>*]:flex-1 max-sm:[&>div>button]:w-full">{actions}</div>}
+    {/* ponsel: satu baris dengan judul; tombol berikon tampil sebagai ikon saja (index.css .page-actions) */}
+    {actions && <div className="page-actions flex shrink-0 items-center gap-2">{actions}</div>}
   </div>
 )
 
@@ -127,13 +137,17 @@ export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = t
   const [open, toggle] = useCollapse(id, { defaultOpen, phoneOpen })
   return (
     <Glass className={cx('p-4 md:p-5', scroll ? 'max-md:shrink-0 md:flex md:min-h-0 md:flex-col' : 'shrink-0', className)}>
-      <div className="flex min-h-8 shrink-0 items-center gap-3">
+      {/* urutan tetap: judul · aksi · panah (panah selalu di ujung kanan) */}
+      <div className="flex min-h-8 shrink-0 items-center gap-2">
         <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
           <TitleIcon icon={icon} img={img} tone={tone} />
           <span className="t-bold truncate text-sm">{title}</span>
-          <ChevronDown size={16} aria-hidden="true" className={cx('ml-auto shrink-0 opacity-50 transition-transform', open && 'rotate-180')} />
         </button>
-        {right && <div className="shrink-0">{right}</div>}
+        {right && <div className="card-action">{right}</div>}
+        <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? `Tutup ${title}` : `Buka ${title}`}
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] opacity-55 transition hover:bg-charcoal/5 hover:opacity-90 dark:hover:bg-white/10">
+          <ChevronDown size={16} aria-hidden="true" className={cx('transition-transform', open && 'rotate-180')} />
+        </button>
       </div>
       {open && <div className={cx('mt-3', scroll && 'fit-scroll -mr-1 pr-1 md:flex-1')}>{children}</div>}
     </Glass>
@@ -153,7 +167,7 @@ export const CardTitle = ({ icon: Icon, img, children, right, tone = 'pink' }) =
       <TitleIcon icon={Icon} img={img} tone={tone} />
       <span className="truncate">{children}</span>
     </h2>
-    {right && <div className="shrink-0">{right}</div>}
+    {right && <div className="card-action">{right}</div>}
   </div>
 )
 
@@ -198,13 +212,21 @@ export function MoneyInput({ value, onChange, className, small, placeholder = '0
   )
 }
 
-export const Field = ({ label, children, className, req, hint }) => (
-  <label className={cx('block min-w-0', className)}>
-    <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#4F6159] dark:text-white/70">{label}{req && <span className="text-rose" aria-hidden="true">*</span>}</span>
-    {children}
-    {hint && <span className="mt-1 block text-[11px] opacity-55">{hint}</span>}
-  </label>
-)
+export function Field({ label, children, className, req, hint }) {
+  const [tip, setTip] = useState(false)
+  return (
+    <label className={cx('block min-w-0', className)}>
+      <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#4F6159] dark:text-white/70">
+        <span className="truncate">{label}</span>{req && <span className="text-rose" aria-hidden="true">*</span>}
+        {/* petunjuk disembunyikan di balik ikon, supaya form tidak penuh teks */}
+        {hint && <button type="button" onClick={(e) => { e.preventDefault(); setTip((v) => !v) }} aria-label="Info" aria-expanded={tip} title={typeof hint === 'string' ? hint : undefined}
+          className={cx('-my-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition', tip ? 'text-[#1F7A57] dark:text-[#7FD3B0]' : 'opacity-45 hover:opacity-80')}><Info size={13} aria-hidden="true" /></button>}
+      </span>
+      {children}
+      {hint && tip && <span className="mt-1 block text-[11px] leading-snug opacity-65">{hint}</span>}
+    </label>
+  )
+}
 
 /** Sakelar ya/tidak berbentuk kolom input — sejajar dengan kolom lain */
 export const Toggle = ({ checked, onChange, on = 'Sudah', off = 'Belum', label }) => (
@@ -218,13 +240,17 @@ export const Toggle = ({ checked, onChange, on = 'Sudah', off = 'Belum', label }
 )
 
 export const WhoSelect = ({ value, onChange, allowBoth = true }) => (
-  <div className="flex gap-2" role="radiogroup">
+  <div className="flex gap-1.5 sm:gap-2" role="radiogroup">
     {(allowBoth ? ['p1', 'p2', 'berdua'] : ['p1', 'p2']).map((w) => (
       <button
-        type="button" key={w} role="radio" aria-checked={value === w} onClick={() => onChange(w)}
-        className={cx('flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm transition cursor-pointer', value === w ? 'rose-grad' : 'glass-strong')}
+        type="button" key={w} role="radio" aria-checked={value === w} onClick={() => onChange(w)} title={USERS[w].name}
+        className={cx('flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] transition cursor-pointer sm:gap-2 sm:px-3 sm:text-sm', value === w ? 'rose-grad' : 'glass-strong')}
       >
-        <Avatar who={w} size={20} ring={false} /> <span className="truncate">{USERS[w].short}</span>
+        {/* berdua: dua foto saling menumpuk supaya nama tetap muat di ponsel */}
+        {w === 'berdua'
+          ? <span className="flex shrink-0 -space-x-1.5"><Avatar who="p1" size={18} /><Avatar who="p2" size={18} /></span>
+          : <Avatar who={w} size={18} ring={false} />}
+        <span className="truncate">{USERS[w].short}</span>
       </button>
     ))}
   </div>
@@ -255,14 +281,14 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
           <div className="absolute inset-0 bg-charcoal/30 backdrop-blur-sm" onClick={onClose} />
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={cx('modal-glass relative max-h-[90vh] w-full overflow-y-auto scrollbar-thin px-6 pb-6 rounded-b-none sm:rounded-b-[20px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
+            className={cx('modal-glass relative max-h-[90vh] w-full overflow-y-auto scrollbar-thin px-4 pb-6 rounded-b-none sm:rounded-b-[20px] sm:px-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 26, stiffness: 300 }}
           >
-            <div className="sticky top-0 z-10 -mx-6 mb-5 flex items-center gap-3 border-b border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417]">
-              {(img || illuOf(icon)) && <img src={img || illuOf(icon)} alt="" aria-hidden="true" className="h-10 w-10 shrink-0" draggable="false" />}
+            <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2.5 border-b border-charcoal/[0.06] bg-white px-4 py-3 dark:border-white/10 dark:bg-[#141417] sm:-mx-6 sm:mb-5 sm:gap-3 sm:px-6 sm:py-4">
+              {(img || illuOf(icon)) && <img src={img || illuOf(icon)} alt="" aria-hidden="true" className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" draggable="false" />}
               <div className="min-w-0 flex-1">
-                <h3 className="t-bold truncate text-lg leading-tight">{title}</h3>
-                {subtitle && <p className="mt-0.5 truncate text-xs opacity-60">{subtitle}</p>}
+                <h3 className="t-bold truncate text-base leading-tight sm:text-lg">{title}</h3>
+                {subtitle && <p className="mt-0.5 line-clamp-2 text-xs leading-snug opacity-60 max-sm:hidden">{subtitle}</p>}
               </div>
               <IconButton icon={X} label="Tutup" onClick={onClose} />
             </div>
@@ -305,9 +331,26 @@ export const TotalSummary = ({ label = 'Total anggaran', value, note, tone }) =>
 )
 
 /** summary = ringkasan di kiri footer (mis. total otomatis), selalu terlihat karena footer menempel di bawah */
+/** Filter orang: Semua · foto 1 · foto 2 · berdua. Satu baris, ikon saja (nama di tooltip & pembaca layar). */
+export const WhoFilter = ({ value, onChange, options = ['semua', 'p1', 'p2', 'berdua'] }) => (
+  <div className="glass-strong flex shrink-0 items-center gap-0.5 p-1" role="radiogroup" aria-label="Penanggung jawab">
+    {options.map((w) => {
+      const name = w === 'semua' ? 'Semua' : USERS[w].short
+      return (
+        <button key={w} type="button" role="radio" aria-checked={value === w} aria-label={name} title={name} onClick={() => onChange(w)}
+          className={cx('flex h-8 min-w-9 cursor-pointer items-center justify-center rounded-[10px] px-1.5 transition', value === w ? 'rose-grad' : 'opacity-75 hover:opacity-100')}>
+          {w === 'semua' ? <Users size={16} aria-hidden="true" />
+            : w === 'berdua' ? <span className="flex -space-x-1.5"><Avatar who="p1" size={20} /><Avatar who="p2" size={20} /></span>
+              : <Avatar who={w} size={22} ring={false} />}
+        </button>
+      )
+    })}
+  </div>
+)
+
 export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan', summary }) => (
   // -bottom-6: modal punya padding bawah 24px; sticky dihitung dari tepi konten, jadi tanpa ini footer naik menutupi isi form
-  <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417] sm:col-span-full">
+  <div className="sticky -bottom-6 z-10 -mx-4 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-4 py-3 dark:border-white/10 dark:bg-[#141417] sm:col-span-full sm:-mx-6 sm:px-6 sm:py-4">
     {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : summary ? <div className="min-w-0">{summary}</div> : <span />}
     <div className="flex shrink-0 gap-2">
       <Button type="button" variant="ghost" onClick={onCancel}>Batal</Button>

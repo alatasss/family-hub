@@ -4,7 +4,7 @@ import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
 import { ListChecks, Plus, LayoutList, Columns3, Check, StickyNote, Pencil, ClipboardList, CircleDashed, Loader, AlertCircle } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ApprovalBadge, ProgressBar, Toggle } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, WhoFilter, FormActions, Empty, ApprovalBadge, ProgressBar, Toggle } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { PERIODS, TASK_STATUS, PRIORITIES, BUDGET_CATEGORIES, CATEGORY_ICON, CATEGORY_TONE, categoryName, USERS } from '../data/constants'
 import { fmtDate, addDays, cx } from '../lib/utils'
@@ -150,20 +150,15 @@ export default function Checklist() {
         {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
       </section>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="glass-strong flex p-1" role="tablist" aria-label="Tampilan">
+      {/* satu baris: tampilan (ikon) · filter penanggung jawab (foto) */}
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <div className="glass-strong flex shrink-0 p-1" role="tablist" aria-label="Tampilan">
           {[['list', 'List', LayoutList], ['kanban', 'Kanban', Columns3]].map(([id, label, I]) => (
-            <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)}
-              className={cx('t-med flex items-center gap-2 rounded-xl px-3.5 py-1.5 text-xs transition cursor-pointer', view === id ? 'rose-grad' : 'opacity-70 hover:opacity-100')}><I size={14} />{label}</button>
+            <button key={id} role="tab" aria-selected={view === id} aria-label={label} title={label} onClick={() => setView(id)}
+              className={cx('flex h-8 w-9 cursor-pointer items-center justify-center rounded-[10px] transition', view === id ? 'rose-grad' : 'opacity-60 hover:opacity-100')}><I size={16} /></button>
           ))}
         </div>
-        <div className="flex gap-1.5">
-          {['semua', 'p1', 'p2', 'berdua'].map((w) => (
-            <button key={w} onClick={() => setWho(w)} className={cx('t-med rounded-full px-3 py-1.5 text-xs transition cursor-pointer', who === w ? 'rose-grad' : 'glass-strong')}>
-              {w === 'semua' ? 'Semua' : USERS[w].short}
-            </button>
-          ))}
-        </div>
+        <WhoFilter value={who} onChange={setWho} />
       </div>
 
       {tasks.length === 0 ? (

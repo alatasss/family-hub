@@ -1,6 +1,6 @@
 /* Tampilan ulasan: daftar ulasan, kisi angka, dan strip "Ulasan" di setiap halaman ringkasan. */
 import { useMemo, useState } from 'react'
-import { TriangleAlert, AlertCircle, CircleCheck, Info, ArrowRight, TrendingUp, TrendingDown, ChevronDown } from 'lucide-react'
+import { TriangleAlert, AlertCircle, CircleCheck, Info, TrendingUp, TrendingDown, ChevronDown, FileText } from 'lucide-react'
 import { useStore } from '../store/store'
 import { moduleReview, periodOf, TONE, fmtMetric } from '../lib/insights'
 import { cx } from '../lib/utils'
@@ -45,7 +45,7 @@ export function MetricGrid({ metrics }) {
   )
 }
 
-const RANGES = [['week', 'Minggu ini'], ['month', 'Bulan ini'], ['year', 'Tahun ini']]
+const RANGES = [['week', 'Minggu'], ['month', 'Bulan'], ['year', 'Tahun']]
 
 /** Strip ulasan di halaman ringkasan modul */
 export function ReviewStrip({ moduleId, onOpen }) {
@@ -57,26 +57,27 @@ export function ReviewStrip({ moduleId, onOpen }) {
   const more = r.insights.length - top.length
   return (
     <section aria-label="Ulasan" className="glass shrink-0 p-3.5 sm:p-4">
-      <div className={cx('flex flex-wrap items-center gap-x-3 gap-y-2', open && 'mb-3')}>
+      <div className={cx('flex items-center gap-2 sm:gap-3', open && 'mb-3')}>
         <h2 className="text-sm">
           <button type="button" onClick={toggle} aria-expanded={open} className="t-bold inline-flex cursor-pointer items-center gap-1">
             Ulasan <ChevronDown size={15} aria-hidden="true" className={cx('opacity-50 transition-transform', open && 'rotate-180')} />
           </button>
         </h2>
-        <div role="tablist" aria-label="Periode ulasan" className="flex rounded-lg bg-charcoal/5 p-0.5 dark:bg-white/8">
+        <div role="tablist" aria-label="Periode ulasan" className="flex shrink-0 rounded-lg bg-charcoal/5 p-0.5 dark:bg-white/8">
           {RANGES.map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
               className={cx('t-med cursor-pointer rounded-md px-2.5 py-1 text-[11px] transition', kind === k ? 'bg-white text-rose-dark shadow-sm dark:bg-white/15 dark:text-white' : 'opacity-60 hover:opacity-100')}>{l}</button>
           ))}
         </div>
-        <span className="flex gap-2 text-[11px]">
+        <span className="flex min-w-0 gap-1.5 overflow-hidden text-[11px]">
           {['alert', 'warn', 'good'].map((t) => {
             const n = r.insights.filter((x) => x.tone === t).length
-            return n ? <span key={t} className="t-med rounded-full px-2 py-0.5" style={{ background: `${TONE[t].color}1f`, color: TONE[t].color }}>{n} {TONE[t].label.toLowerCase()}</span> : null
+            return n ? <span key={t} title={TONE[t].label} className="t-med flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 tabular-nums" style={{ background: `${TONE[t].color}1f`, color: TONE[t].color }}>{n}<span className="sr-only"> {TONE[t].label.toLowerCase()}</span></span> : null
           })}
         </span>
-        <button type="button" onClick={() => onOpen?.(kind)} className="t-med ml-auto inline-flex cursor-pointer items-center gap-1 text-xs text-rose-dark hover:underline">
-          Laporan lengkap <ArrowRight size={13} aria-hidden="true" />
+        <button type="button" onClick={() => onOpen?.(kind)} aria-label="Laporan lengkap" title="Laporan lengkap"
+          className="ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark transition hover:bg-rose/20 dark:text-[#7FD3B0]">
+          <FileText size={16} aria-hidden="true" />
         </button>
       </div>
       {open && (top.length ? (

@@ -387,7 +387,7 @@ export default function WordCatch() {
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={COL_IMG.word_catch} title="Tangkap Kata" subtitle="Belajar bahasa Inggris sambil bermain: tangkap kata yang sesuai petunjuk." />
+      <PageHeader img={COL_IMG.word_catch} title="Tangkap Kata" />
 
       {phase === 'over' && result && (
         <Glass className="p-4 md:p-5">

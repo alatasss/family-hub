@@ -76,7 +76,7 @@ export default function CalendarPage({ setPage }) {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.calendar} icon={CalendarDays} title="Kalender" subtitle="Semua tanggal penting: akad, lamaran, jadwal, dan tenggat"
+      <PageHeader img={STILL.calendar} icon={CalendarDays} title="Kalender"
         actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Tambah jadwal</Button>} />
 
       <section aria-label="Ringkasan jadwal" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">

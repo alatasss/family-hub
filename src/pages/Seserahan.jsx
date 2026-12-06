@@ -50,7 +50,7 @@ export default function Seserahan() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.seserahan} icon={Gift} title="Seserahan" subtitle="Mahar & barang seserahan · otomatis masuk Anggaran"
+      <PageHeader img={STILL.seserahan} icon={Gift} title="Seserahan"
         actions={<Button icon={Plus} onClick={() => setEdit({})}>Tambah barang</Button>} />
       <section aria-label="Ringkasan seserahan" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[

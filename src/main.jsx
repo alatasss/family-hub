@@ -9,6 +9,13 @@ import { purgeFirebase } from './lib/purgeFirebase.js'
 
 purgeFirebase()
 
+// iPhone/iPad memperbesar layar saat isian bertulisan < 16px difokus. maximum-scale=1 mencegahnya;
+// di iOS pinch-zoom tetap bisa, jadi hanya dipasang di iOS (Android tidak auto-zoom dan tetap bebas di-zoom)
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  const vp = document.querySelector('meta[name=viewport]')
+  if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1'
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>

@@ -160,6 +160,15 @@ html:not(.dark) .mesh::after { display: none; }
 }
 textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; }
 @media (min-width: 768px) { .input { font-size: 14px; } }
+/* Ponsel: form lebih ringkas supaya isian tidak terpotong / menumpuk (zoom saat fokus dimatikan lewat viewport) */
+@media (max-width: 639px) {
+  .input { height: 40px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+  textarea.input { padding: 10px 12px; }
+  select.input { padding-left: 10px; padding-right: 26px; background-position: right 8px center; background-size: 14px; }
+  [role=dialog] form.grid { row-gap: .75rem; }
+  [role=dialog] form .grid { column-gap: .5rem; row-gap: .75rem; }
+  [role=dialog] label > span:first-child { margin-bottom: .25rem; font-size: 11.5px; }
+}
 .input:hover { border-color: #E2C8D2; }
 .input:focus { border-color: #2FA37A; box-shadow: 0 0 0 3px rgba(47,163,122,0.16); }
 .input::placeholder { color: #B9A6AE; }
@@ -252,3 +261,37 @@ html, body { overflow-x: clip; }
 .dark .text-\[\#5F7268\], .dark .text-\[\#4F6159\], .dark .text-\[\#566860\], .dark .text-\[\#7A8C83\] { color: rgba(244,244,246,0.72); }
 .dark .border-charcoal\/10 { border-color: rgba(255,255,255,0.1); }
 ::selection { background: rgba(47,163,122,0.3); }
+
+/* ── Aksi di judul kartu: satu ukuran & gaya untuk semua tampilan ──
+ * tinggi 32px, teks 12px, sudut 10px. Tombol utama (hijau solid) tetap solid; tautan teks jadi tombol hijau muda. */
+.card-action { display: flex; flex-shrink: 0; align-items: center; gap: .375rem; }
+.card-action :is(button, a):not([role=switch]):not([role=tab]) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
+  height: 2rem; padding: 0 .75rem; border-radius: 10px; font-size: 12px; line-height: 1; white-space: nowrap; text-decoration: none; box-shadow: none;
+}
+.card-action :is(button, a) svg { width: 14px; height: 14px; }
+.card-action :is(button, a):has(> svg:only-child) { width: 2rem; padding: 0; }
+.card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad) { background: rgba(47,163,122,.10); color: #1F7A57; }
+.card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad):hover { background: rgba(47,163,122,.18); }
+.dark .card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad) { background: rgba(127,211,176,.12); color: #7FD3B0; }
+.card-action .glass-strong { border-radius: 10px; }
+
+/* Tombol berikon di kepala halaman tampil sebagai ikon persegi 40px di semua layar (nama jadi tooltip; tetap terbaca pembaca layar) */
+.page-actions :is(button, a):not([role=menuitem]):has(> svg) { position: relative; width: 2.5rem; height: 2.5rem; padding: 0; gap: 0; font-size: 0; border-radius: 12px; }
+.page-actions :is(button, a):not([role=menuitem]):has(> svg) > svg { width: 18px; height: 18px; }
+.page-actions :is(button, a):not([role=menuitem]):has(> svg) > svg ~ svg { display: none; } /* panah dropdown */
+.page-actions .act-badge, .act-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #22865F; color: #fff; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+/* Ponsel sangat sempit: isian dua kolom di form jadi satu kolom supaya pilihan tidak terpotong */
+@media (max-width: 379px) {
+  [role=dialog] form .grid-cols-2, [role=dialog] form .sm\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Ponsel: semua kartu ringkasan jadi carousel geser — 1 kartu penuh + ±25% kartu berikutnya mengintip */
+@media (max-width: 639px) {
+  main :is(section, div).grid:has(> .hue-wash) {
+    display: flex !important; gap: .625rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; scrollbar-width: none;
+  }
+  main :is(section, div).grid:has(> .hue-wash)::-webkit-scrollbar { display: none; }
+  main :is(section, div).grid:has(> .hue-wash) > * { flex: 0 0 calc((100% - .625rem) / 1.25); min-width: 0; scroll-snap-align: start; }
+}
