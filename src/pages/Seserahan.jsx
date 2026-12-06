@@ -4,18 +4,18 @@ import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
 import { Gift, Plus, Check, Pencil, Gem, ShoppingBag, Wallet } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, CardTitle, Toggle, MoneyInput } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, CardTitle, Toggle, MoneyInput, WalletSelect, defaultWallet } from '../components/ui'
 import { StatCard } from '../components/Dash'
-import { rupiah, rupiahShort, cx } from '../lib/utils'
+import { rupiah, rupiahShort, cx, addDays } from '../lib/utils'
 
 function ItemForm({ initial, onClose }) {
-  const { add, update, remove, toast, user } = useStore()
-  const [f, setF] = useState(initial?.id ? initial : { name: '', type: 'Seserahan', price: '', bought: false, buyer: user })
+  const { data, add, update, remove, toast, user } = useStore()
+  const [f, setF] = useState(initial?.id ? initial : { name: '', type: 'Seserahan', price: '', bought: false, buyer: user, walletId: defaultWallet(data) })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
     if (!f.name.trim()) return toast('Nama barang wajib diisi', 'warn')
-    const rec = { ...f, price: Number(f.price) || 0 }
+    const rec = { ...f, price: Number(f.price) || 0, boughtAt: f.bought ? f.boughtAt || addDays(0) : '' }
     if (initial?.id) { update('seserahan', f.id, rec, `memperbarui ${f.type.toLowerCase()} '${f.name}'`); toast('Barang disimpan') }
     else { add('seserahan', rec, `menambahkan ${f.type.toLowerCase()} '${f.name}'`); toast('Barang ditambahkan') }
     onClose()
@@ -30,6 +30,7 @@ function ItemForm({ initial, onClose }) {
         </div>
         <Field label="Dibeli oleh"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
         <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah dibeli" off="Belum dibeli" label="Sudah dibeli" /></Field>
+        {f.bought && <WalletSelect value={f.walletId} onChange={(v) => setF({ ...f, walletId: v })} />}
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { remove('seserahan', f.id, `menghapus '${f.name}'`); toast('Barang dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -43,7 +44,7 @@ export default function Seserahan() {
   const total = items.reduce((s, i) => s + i.price, 0)
   const bought = items.filter((i) => i.bought)
   const toggle = (i) => {
-    update('seserahan', i.id, { bought: !i.bought }, !i.bought ? `membeli '${i.name}'` : `menandai '${i.name}' belum dibeli`)
+    update('seserahan', i.id, { bought: !i.bought, boughtAt: !i.bought ? addDays(0) : '' }, !i.bought ? `membeli '${i.name}'` : `menandai '${i.name}' belum dibeli`)
     if (!i.bought) { toast(`'${i.name}' sudah dibeli`); if (bought.length + 1 === items.length) celebrate() }
   }
 

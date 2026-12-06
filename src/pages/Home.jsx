@@ -3,7 +3,7 @@ import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Wallet, Users, Store, ListChecks, CalendarHeart, Quote, Check, MapPin, Hourglass, Gift, Sun, Moon,
-  ListTodo, History, HeartHandshake, AlertCircle, Pencil,
+  ListTodo, History, HeartHandshake, AlertCircle, Pencil, Heart,
 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { Avatar, ApprovalBadge, Modal } from '../components/ui'
@@ -11,10 +11,12 @@ import { WeddingForm } from './Setup'
 import { ReviewStrip } from '../components/Insights'
 import { IMG } from '../data/illus'
 import { StatCard, InfoPill, Panel, ActivityFeed, IconTile } from '../components/Dash'
-import { QUOTES, EVENT_TYPES, USERS } from '../data/constants'
+import { QUOTES, USERS } from '../data/constants'
 import { fmtDate, rupiahShort, addDays, cx } from '../lib/utils'
 import { useTaskActions } from '../lib/useTaskActions'
-import { weddingBudget } from '../lib/premarital'
+import { premaritalMoney } from '../lib/premarital'
+import { getAgenda } from '../lib/collections'
+import { KindDot } from '../components/Agenda'
 import icChecklist from '../assets/icons/pre/checklist.svg'
 import icBudget from '../assets/icons/pre/budget.svg'
 import icGuests from '../assets/icons/pre/guests.svg'
@@ -24,6 +26,7 @@ import icMoodboard from '../assets/icons/pre/moodboard.svg'
 import icSeserahan from '../assets/icons/pre/seserahan.svg'
 import icLamaran from '../assets/icons/pre/lamaran.svg'
 import icNotes from '../assets/icons/pre/notes.svg'
+import icRundown from '../assets/icons/pre/rundown.svg'
 
 function useCountdown(target) {
   const [now, setNow] = useState(Date.now())
@@ -34,8 +37,8 @@ function useCountdown(target) {
 const pad = (n) => String(n).padStart(2, '0')
 const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0)
 
-export default function HomePage({ setPage, onSettings, onReports }) {
-  const { data, me } = useStore()
+export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
+  const { data, me, add, setPath, toast } = useStore()
   const reduce = useReducedMotion()
   const { toggle, approve } = useTaskActions()
   const cd = useCountdown(data.settings.weddingDate)
@@ -49,19 +52,21 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   const s = useMemo(() => {
     const { tasks, guests, vendors, seserahan, moodboard, notes, events } = data
     const done = tasks.filter((t) => t.status === 'done').length
-    const wb = weddingBudget(data)
-    const spent = wb.paid
+    // biaya pra-nikah = pernikahan + lamaran (sama dengan halaman Anggaran)
+    const pm = premaritalMoney(data)
+    const spent = pm.paid
     const confirmed = guests.filter((g) => g.rsvp === 'Hadir').reduce((n, g) => n + Number(g.pax || 1), 0)
     const totalPax = guests.reduce((n, g) => n + Number(g.pax || 1), 0)
     const booked = vendors.filter((v) => v.status === 'Booking' || v.status === 'Lunas').length
     const bought = seserahan.filter((i) => i.bought).length
-    return { done, tasks: tasks.length, spent, total: wb.total, estimate: wb.estimate, confirmed, totalPax, booked, vendors: vendors.length, bought, items: seserahan.length, moodboard: moodboard.length, notes: notes.length, events: events.length, guests: guests.length }
+    return { done, tasks: tasks.length, spent, total: pm.budget, estimate: pm.estimate, lamaranPaid: pm.eg.spent, costs: (data.transactions ?? []).length + (data.engagement_costs ?? []).length, confirmed, totalPax, booked, vendors: vendors.length, bought, items: seserahan.length, moodboard: moodboard.length, notes: notes.length, events: events.length, guests: guests.length }
   }, [data])
 
   const today = addDays(0)
   const weekEnd = addDays(7)
   const weekTasks = data.tasks.filter((t) => t.status !== 'done' && t.due && t.due <= weekEnd).sort((a, b) => a.due.localeCompare(b.due))
-  const upcoming = data.events.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+  // jadwal terdekat = semua agenda pra-nikah kecuali tugas (tugas ada di panel sebelah): akad, lamaran, acara, jatuh tempo bayar, pelunasan vendor
+  const upcoming = getAgenda(data, { from: today, to: addDays(120), modules: ['premarital'], overdue: true }).filter((x) => x.kind !== 'task' && !x.done)
   const pendingApprovals = data.tasks.filter((t) => t.needsApproval && !(t.approvals?.p1 && t.approvals?.p2))
   const activity = data.activity.filter((a) => a.module === 'premarital' || (!a.module && /checklist|tamu|vendor|seserahan|mahar|moodboard|anggaran|jadwal|catatan bersama|tugas|lamaran|hantaran/i.test(a.text))).slice(0, 30)
   const q = QUOTES[qi]
@@ -73,7 +78,7 @@ export default function HomePage({ setPage, onSettings, onReports }) {
     { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'wedding' },
     { img: STILL.lamaran, icon: Gift, label: 'Menuju lamaran', num: lcd.days, fmt: (n) => (lcd.unset ? '–' : lcd.done ? 'Selesai' : lcd.days === 0 ? 'Hari ini' : `${Math.round(n)} hari`), sub: lcd.unset ? 'Tanggal belum diatur' : fmtDate(lamDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'lamaran' },
     { img: STILL.checklist, icon: ListChecks, label: 'Persiapan', num: pct(s.done, s.tasks), fmt: (n) => `${Math.round(n)}%`, sub: s.tasks ? `${s.done} dari ${s.tasks} tugas` : 'Belum ada tugas', pct: pct(s.done, s.tasks), go: 'checklist' },
-    { img: STILL.budget, icon: Wallet, label: 'Anggaran', num: s.spent, fmt: rupiahShort, sub: s.total ? `Dibayar dari ${rupiahShort(s.total)}` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
+    { img: STILL.budget, icon: Wallet, label: 'Biaya dibayar', num: s.spent, fmt: rupiahShort, sub: s.total ? `dari ${rupiahShort(s.total)} (nikah + lamaran)` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
     { img: STILL.guests, icon: Users, label: 'Tamu hadir', num: s.confirmed, fmt: (n) => String(Math.round(n)), sub: `Dari ${s.totalPax} orang`, pct: pct(s.confirmed, s.totalPax), go: 'guests' },
     { img: STILL.vendor, icon: Store, label: 'Vendor', num: s.booked, fmt: (n) => String(Math.round(n)), sub: `Dibooking dari ${s.vendors}`, pct: pct(s.booked, s.vendors), go: 'vendors' },
     { img: STILL.seserahan, icon: Gift, label: 'Seserahan', num: s.bought, fmt: (n) => String(Math.round(n)), sub: `Dibeli dari ${s.items}`, pct: pct(s.bought, s.items), go: 'seserahan' },
@@ -84,10 +89,11 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   const tiles = [
     { id: 'lamaran', label: 'Lamaran', icon: icLamaran, count: lamaranOpen, unit: 'persiapan lamaran belum selesai', title: data.engagement?.date ? `Lamaran ${fmtDate(data.engagement.date, { day: 'numeric', month: 'long' })}` : 'Atur acara lamaran' },
     { id: 'checklist', label: 'Checklist', icon: icChecklist, count: s.tasks, unit: 'tugas' },
-    { id: 'budget', label: 'Anggaran', icon: icBudget, count: data.transactions.length, unit: 'biaya' },
+    { id: 'budget', label: 'Anggaran', icon: icBudget, count: s.costs, unit: 'biaya (nikah + lamaran)' },
     { id: 'guests', label: 'Tamu', icon: icGuests, count: s.guests, unit: 'undangan' },
     { id: 'vendors', label: 'Vendor', icon: icVendor, count: s.vendors, unit: 'vendor' },
     { id: 'calendar', label: 'Kalender', icon: icCalendar, count: s.events, unit: 'jadwal' },
+    { id: 'rundown', label: 'Rundown', icon: icRundown, count: (data.rundown ?? []).length, unit: 'susunan acara' },
     { id: 'moodboard', label: 'Moodboard', icon: icMoodboard, count: s.moodboard, unit: 'inspirasi' },
     { id: 'seserahan', label: 'Seserahan', icon: icSeserahan, count: s.items, unit: 'barang' },
     { id: 'notes', label: 'Catatan', icon: icNotes, count: s.notes, unit: 'catatan' },
@@ -115,6 +121,27 @@ export default function HomePage({ setPage, onSettings, onReports }) {
       </header>
 
       <ReviewStrip moduleId="premarital" onOpen={onReports} />
+
+      {/* Setelah akad: lanjut ke kehidupan berkeluarga */}
+      {cd.done && (() => {
+        const left = premaritalMoney(data).left // sisa anggaran nikah + lamaran
+        const unthanked = (data.gifts_received ?? []).filter((g) => !g.thanked).length
+        const moved = data.settings.leftoverMoved
+        const moveLeft = () => {
+          const g = add('goals', { title: 'Dana awal keluarga baru', category: 'Lainnya', target: left, current: left, priority: 'Sedang', who: 'berdua', note: 'Sisa anggaran pra-nikah (pernikahan & lamaran).' }, `memindahkan sisa anggaran pra-nikah ${rupiahShort(left)} ke Goals`)
+          setPath('settings', (st) => ({ ...st, leftoverMoved: g.id }))
+          toast(g.review ? 'Sisa anggaran diajukan ke Goals, menunggu persetujuan' : 'Sisa anggaran jadi target di Goals')
+        }
+        return (
+          <section aria-label="Setelah akad" className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-r from-rose/12 to-[#62BE9A]/12 px-4 py-2.5">
+            <HeartHandshake size={18} className="shrink-0 text-rose-dark" aria-hidden="true" />
+            <p className="t-med mr-auto min-w-0 text-sm">Alhamdulillah, sudah sah! Tanggal akad otomatis jadi anniversary di modul Pernikahan.</p>
+            {unthanked > 0 && <button type="button" onClick={() => setPage('guests')} className="cursor-pointer"><InfoPill icon={Gift} tone="pink">{unthanked} ucapan terima kasih belum dikirim</InfoPill></button>}
+            {left > 0 && !moved && <button type="button" onClick={moveLeft} className="cursor-pointer"><InfoPill icon={Wallet} tone="green">Jadikan sisa {rupiahShort(left)} tabungan di Goals</InfoPill></button>}
+            {onEnter && <button type="button" onClick={() => onEnter('marriage')} className="cursor-pointer"><InfoPill icon={Heart} tone="peach">Buka modul Pernikahan</InfoPill></button>}
+          </section>
+        )
+      })()}
 
       {/* ── Kartu ringkasan pink ─────────────────────── */}
       <section aria-label="Ringkasan pra-nikah" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
@@ -159,24 +186,25 @@ export default function HomePage({ setPage, onSettings, onReports }) {
             </Panel>
 
             {/* ── Jadwal terdekat ───────────────────── */}
-            <Panel icon={CalendarHeart} title="Jadwal terdekat" className="md:h-full"
+            <Panel icon={CalendarHeart} title="Agenda terdekat" className="md:h-full"
               right={<button onClick={() => setPage('calendar')} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Kalender</button>}>
               {upcoming.length === 0 ? <p className="truncate text-xs opacity-65">Belum ada jadwal.</p> : (
                 <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
-                  {upcoming.map((e) => {
-                    const T = EVENT_TYPES[e.type] ?? EVENT_TYPES.lain
-                    return (
-                      <li key={e.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 hover:bg-rose/8">
-                        <span className="flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-lg bg-rose text-white">
-                          <span className="t-bold text-xs leading-none">{new Date(e.date).getDate()}</span>
-                          <span className="text-[8px] uppercase leading-none">{fmtDate(e.date, { month: 'short' })}</span>
+                  {upcoming.map((e) => (
+                    <li key={`${e.col}-${e.id}-${e.when}`}>
+                      <button type="button" onClick={() => setPage(e.page === 'home' ? 'calendar' : e.page)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-rose/8">
+                        <span className={cx('flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-lg text-white', e.overdue ? 'bg-[#D95F6B]' : 'bg-rose')}>
+                          <span className="t-bold text-xs leading-none">{Number(e.when.slice(8))}</span>
+                          <span className="text-[8px] uppercase leading-none">{fmtDate(e.when, { month: 'short' })}</span>
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-xs" title={`${e.title} · ${e.time} · ${T.label}`}>{e.title}</span>
-                        <span className="t-med shrink-0 whitespace-nowrap rounded-full bg-[#62BE9A]/12 px-1.5 py-0.5 text-[10px] text-[#3E9C78]">{e.time || T.label}</span>
-                        <Avatar who={e.who} size={20} />
-                      </li>
-                    )
-                  })}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs" title={e.title}>{e.title}</span>
+                          <span className="flex items-center gap-1 truncate text-[10px] opacity-60"><KindDot kind={e.kind} className="!h-1.5 !w-1.5" />{e.overdue ? 'Terlewat · ' : ''}{e.label}</span>
+                        </span>
+                        {e.time && <span className="t-med shrink-0 whitespace-nowrap rounded-full bg-[#62BE9A]/12 px-1.5 py-0.5 text-[10px] text-[#3E9C78]">{e.time}</span>}
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               )}
             </Panel>

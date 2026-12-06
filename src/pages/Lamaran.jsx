@@ -5,9 +5,9 @@ import { useStore } from '../store/store'
 import { STILL } from '../assets/icons/still'
 import { ReviewBadge } from '../components/Review'
 import { StatCard } from '../components/Dash'
-import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary } from '../components/ui'
+import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
 import { isOpen } from '../lib/approval'
-import { ENG_CATS, engagementStats, newTask } from '../lib/premarital'
+import { ENG_CATS, engagementStats, newTask, isPaid } from '../lib/premarital'
 import { useTaskActions } from '../lib/useTaskActions'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
 
@@ -88,14 +88,14 @@ function BudgetForm({ onClose }) {
 }
 
 function CostForm({ initial, onClose }) {
-  const { add, update, remove, toast, user } = useStore()
+  const { data, add, update, remove, toast, user } = useStore()
   const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial)
-    : { title: '', category: initial?.category ?? 'konsumsi', amount: '', status: 'Rencana', payer: user === 'p2' ? 'p2' : 'p1', date: addDays(0), note: '' })
+    : { title: '', category: initial?.category ?? 'konsumsi', amount: '', status: 'Rencana', payer: user === 'p2' ? 'p2' : 'p1', date: addDays(0), note: '', walletId: defaultWallet(data) })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
     if (!f.title.trim() || !num(f.amount)) return toast('Isi keterangan dan nominal', 'warn')
-    const rec = { ...f, amount: num(f.amount) }
+    const rec = { ...f, amount: num(f.amount), walletId: isPaid(f) ? f.walletId || '' : '' }
     if (initial?.id) { if (update('engagement_costs', f.id, rec, `mengubah biaya lamaran '${f.title}'`)) toast('Biaya lamaran disimpan') }
     else { add('engagement_costs', rec, `mencatat biaya lamaran ${rupiah(rec.amount)} untuk ${f.title}`); toast('Biaya lamaran dicatat') }
     onClose()
@@ -108,9 +108,10 @@ function CostForm({ initial, onClose }) {
           <Field label="Kategori"><select className="input" value={f.category} onChange={set('category')}>{ENG_CATS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Nominal"><MoneyInput value={f.amount} onChange={set('amount')} /></Field>
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><option>Rencana</option><option>DP</option><option>Lunas</option></select></Field>
-          <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
+          <Field label={isPaid(f) ? 'Tanggal bayar' : 'Jatuh tempo'}><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         </div>
         <Field label="Dibayar oleh"><WhoSelect value={f.payer} onChange={set('payer')} allowBoth={false} /></Field>
+        {isPaid(f) && <WalletSelect value={f.walletId} onChange={(v) => setF({ ...f, walletId: v })} />}
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('engagement_costs', f.id, `menghapus biaya lamaran '${f.title}'`)) toast('Biaya dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -118,13 +119,13 @@ function CostForm({ initial, onClose }) {
 }
 
 function GiftForm({ initial, onClose }) {
-  const { add, update, remove, toast, user } = useStore()
-  const [f, setF] = useState(initial?.id ? initial : { name: initial?.name ?? '', price: '', qty: '', bought: false, buyer: user })
+  const { data, add, update, remove, toast, user } = useStore()
+  const [f, setF] = useState(initial?.id ? initial : { name: initial?.name ?? '', price: '', qty: '', bought: false, buyer: user, walletId: defaultWallet(data) })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
     if (!f.name.trim()) return toast('Nama hantaran wajib diisi', 'warn')
-    const rec = { ...f, price: num(f.price) }
+    const rec = { ...f, price: num(f.price), boughtAt: f.bought ? f.boughtAt || addDays(0) : '' }
     if (initial?.id) { if (update('engagement_gifts', f.id, rec, `memperbarui hantaran '${f.name}'`)) toast('Hantaran disimpan') }
     else { add('engagement_gifts', rec, `menambahkan hantaran lamaran '${f.name}'`); toast('Hantaran ditambahkan') }
     onClose()
@@ -139,6 +140,7 @@ function GiftForm({ initial, onClose }) {
         </div>
         <Field label="Dibeli oleh"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
         <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah dibeli" off="Belum dibeli" label="Sudah dibeli" /></Field>
+        {f.bought && <WalletSelect value={f.walletId} onChange={(v) => setF({ ...f, walletId: v })} />}
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('engagement_gifts', f.id, `menghapus hantaran '${f.name}'`)) toast('Hantaran dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -319,7 +321,7 @@ export default function Lamaran({ setPage }) {
               {gifts.map((g) => (
                 <li key={g.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', g.bought && 'opacity-75')}>
                   <Check2 on={g.bought} label={g.bought ? `Tandai '${g.name}' belum dibeli` : `Tandai '${g.name}' sudah dibeli`}
-                    onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought }, !g.bought ? `membeli hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum dibeli`); if (!g.bought) toast(`'${g.name}' sudah dibeli`) }} />
+                    onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought, boughtAt: !g.bought ? addDays(0) : '' }, !g.bought ? `membeli hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum dibeli`); if (!g.bought) toast(`'${g.name}' sudah dibeli`) }} />
                   <button type="button" onClick={() => setForm({ gift: g })} className="min-w-0 flex-1 cursor-pointer text-left">
                     <span translate="no" className={cx('t-med block truncate text-sm', g.bought && 'line-through')}>{g.name}</span>
                     <span className="block truncate text-[11px] opacity-60">{[g.qty, g.price ? rupiah(g.price) : ''].filter(Boolean).join(' · ') || 'Belum ada harga'}</span>

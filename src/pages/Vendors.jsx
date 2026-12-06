@@ -9,20 +9,28 @@ import { useStore } from '../store/store'
 import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, FormActions, Empty, Stars, IconBadge, MoneyInput } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CATEGORY_ICON, VENDOR_STATUS, categoryName } from '../data/constants'
-import { rupiah, rupiahShort, cx } from '../lib/utils'
+import { rupiah, rupiahShort, cx, fmtDate } from '../lib/utils'
 import { vendorPayments } from '../lib/premarital'
+import { PRICE_UNITS, guestCounts } from '../lib/links'
 import { TxForm } from './Budget'
 
 const STATUS_COLOR = { Survei: '#9A8A88', Negosiasi: '#D9883E', Booking: '#D95F6B', Lunas: '#3E9C78' }
 
+const UNIT_SHORT = { pax: 'orang', undangan: 'undangan' }
+
 function VendorForm({ initial, onClose }) {
-  const { add, update, remove, toast } = useStore()
-  const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial) : { name: '', category: 'katering', contact: '', price: '', status: 'Survei', rating: 3, notes: '' })
+  const { data, add, update, remove, toast } = useStore()
+  const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial) : { name: '', category: 'katering', contact: '', price: '', unit: '', unitPrice: '', basePrice: '', payDue: '', status: 'Survei', rating: 3, notes: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
+  const counts = guestCounts(data)
+  const unit = PRICE_UNITS[f.unit] ? f.unit : ''
+  const qty = unit ? counts[unit] : 0
+  const autoPrice = unit ? (Number(f.unitPrice) || 0) * qty + (Number(f.basePrice) || 0) : null
   const submit = (e) => {
     e.preventDefault()
     if (!f.name.trim()) return toast('Nama vendor wajib diisi', 'warn')
-    const rec = { ...f, price: Number(f.price) || 0 }
+    // harga per orang / per undangan: total dihitung dari daftar tamu dan ikut berubah saat tamu berubah
+    const rec = { ...f, unit, unitPrice: Number(f.unitPrice) || 0, basePrice: Number(f.basePrice) || 0, price: unit ? autoPrice : Number(f.price) || 0, qty: unit ? qty : undefined }
     if (initial?.id) { update('vendors', f.id, rec, `memperbarui vendor ${f.name}`); toast('Vendor disimpan') }
     else { add('vendors', rec, `menambahkan vendor ${categoryName(f.category).toLowerCase()} baru: ${f.name}`); toast('Vendor ditambahkan') }
     onClose()
@@ -34,9 +42,19 @@ function VendorForm({ initial, onClose }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kategori"><select className="input" value={f.category} onChange={set('category')}>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Kontak"><input className="input" value={f.contact} onChange={set('contact')} /></Field>
-          <Field label="Harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>
+          <Field label="Cara hitung harga"><select className="input" value={unit} onChange={set('unit')}><option value="">Harga tetap</option>{Object.entries(PRICE_UNITS).map(([k, l]) => <option key={k} value={k}>{l[0].toUpperCase() + l.slice(1)}</option>)}</select></Field>
+          {unit
+            ? <Field label={`Harga per ${UNIT_SHORT[unit]}`}><MoneyInput value={f.unitPrice} onChange={set('unitPrice')} /></Field>
+            : <Field label="Harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>}
+          {unit && <Field label="Biaya tetap (opsional)" hint="Mis. ongkos kirim, sewa alat"><MoneyInput value={f.basePrice} onChange={set('basePrice')} /></Field>}
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}>{VENDOR_STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
+          <Field label="Tenggat pelunasan" hint="Muncul di Kalender & pengingat"><input type="date" className="input" value={f.payDue ?? ''} onChange={set('payDue')} /></Field>
         </div>
+        {unit && (
+          <p className="-mt-1 rounded-xl bg-[#62BE9A]/10 px-3 py-2 text-xs text-[#287A5A] dark:text-[#6FD8AE]">
+            {qty} {UNIT_SHORT[unit]} dari daftar Tamu{unit === 'pax' ? ' (tanpa yang tidak hadir)' : ''} × {rupiah(Number(f.unitPrice) || 0)}{Number(f.basePrice) ? ` + ${rupiah(Number(f.basePrice))}` : ''} = <b>{rupiah(autoPrice)}</b>. Total ikut berubah otomatis saat daftar tamu berubah.
+          </p>
+        )}
         <Field label="Rating pribadi"><Stars value={f.rating} onChange={(n) => setF({ ...f, rating: n })} size={24} /></Field>
         <Field label="Catatan"><textarea className="input min-h-20" value={f.notes} onChange={set('notes')} /></Field>
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('vendors', f.id, `menghapus vendor ${f.name}`)) toast('Vendor dihapus', 'delete'); onClose() } : null} />
@@ -103,6 +121,8 @@ export default function Vendors() {
                   <button onClick={() => nextStatus(v)} title="Klik untuk ubah status" className="cursor-pointer"><Pill color={STATUS_COLOR[v.status]}>{v.status}</Pill></button>
                 </div>
                 <p className="t-bold mt-3 text-2xl text-rose-dark">{rupiah(v.price)}</p>
+                {PRICE_UNITS[v.unit] && <p className="text-[11px] opacity-65">{rupiah(v.unitPrice)}/{UNIT_SHORT[v.unit]} × {v.qty ?? 0} {UNIT_SHORT[v.unit]}{Number(v.basePrice) ? ` + ${rupiahShort(v.basePrice)}` : ''} · dari daftar tamu</p>}
+                {v.payDue && v.status !== 'Lunas' && <p className="t-med mt-1 text-[11px] text-[#B5653A]">Lunasi sebelum {fmtDate(v.payDue, { day: 'numeric', month: 'short', year: 'numeric' })}</p>}
                 {(() => {
                   const vp = vendorPayments(data, v.id)
                   const price = Number(v.price) || 0

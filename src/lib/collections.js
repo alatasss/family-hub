@@ -1,5 +1,7 @@
 import { COLLECTIONS, MODULES } from '../data/modules'
-import { isoDay } from './utils'
+import { isoDay, rupiahShort } from './utils'
+import { isLive } from './finance'
+import { isPaid, vendorPayments } from './premarital'
 
 // Koleksi catatan masa lalu (diurutkan terbaru dulu, bukan pengingat)
 export const PAST_COLS = new Set(['fin_tx', 'checkins', 'milestones', 'growth', 'health_records', 'study', 'fin_zis', 'pregnancy'])
@@ -62,7 +64,8 @@ export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) continue
       const base = { col, id: it.id, module: mod?.id, page: col, title: itemTitle(col, it, data), kind, label: def.title, time: it.time || '' }
       if (ANNUAL[col]) {
-        for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) add({ ...base, when: `${y}${raw.slice(4)}` })
+        // anniversary otomatis dari tanggal akad: tahun pernikahannya sendiri sudah tampil sebagai "Akad nikah"
+        for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) if (!(it.auto && y === Number(raw.slice(0, 4)))) add({ ...base, when: `${y}${raw.slice(4)}` })
       } else add({ ...base, when: raw, done: def.done ? !!it[def.done] : false, actionable: true })
     }
   }
@@ -77,6 +80,14 @@ export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
     if (e.date) add({ col: 'lamaran', id: 'engagement', module: 'premarital', page: 'lamaran', title: `Lamaran${e.place ? ` · ${e.place}` : ''}`, when: e.date, time: e.time || '', kind: 'lamaran', label: 'Lamaran' })
     for (const ev of data.events ?? []) if (ev.date) add({ col: 'events', id: ev.id, module: 'premarital', page: 'calendar', title: ev.title, when: ev.date, time: ev.time || '', kind: ev.type === 'akad' || ev.type === 'resepsi' ? 'wedding' : 'event', label: PREMARITAL_EVENT[ev.type] ?? 'Jadwal', who: ev.who })
     for (const t of data.tasks ?? []) if (t.due) add({ col: 'tasks', id: t.id, module: 'premarital', page: 'checklist', title: t.title, when: t.due, kind: 'task', label: t.period === 'lamaran' ? 'Persiapan lamaran' : 'Checklist Pra-nikah', done: t.status === 'done', actionable: true })
+    // uang: biaya yang belum dibayar (jatuh tempo) & tenggat pelunasan vendor
+    for (const t of data.transactions ?? []) if (isLive(t) && !isPaid(t) && t.date) add({ col: 'transactions', id: t.id, module: 'premarital', page: 'budget', title: `Bayar: ${t.title} · ${rupiahShort(t.amount)}`, when: String(t.date).slice(0, 10), kind: 'money', label: 'Jatuh tempo biaya', done: false, actionable: true })
+    for (const c of data.engagement_costs ?? []) if (isLive(c) && !isPaid(c) && c.date) add({ col: 'engagement_costs', id: c.id, module: 'premarital', page: 'lamaran', title: `Bayar (lamaran): ${c.title} · ${rupiahShort(c.amount)}`, when: String(c.date).slice(0, 10), kind: 'money', label: 'Jatuh tempo biaya lamaran', done: false, actionable: true })
+    for (const v of data.vendors ?? []) {
+      if (!isLive(v) || !v.payDue || v.status === 'Lunas') continue
+      const rest = (Number(v.price) || 0) - vendorPayments(data, v.id).paid
+      add({ col: 'vendors', id: v.id, module: 'premarital', page: 'vendors', title: `Pelunasan ${v.name}${rest > 0 ? ` · sisa ${rupiahShort(rest)}` : ''}`, when: String(v.payDue).slice(0, 10), kind: 'money', label: 'Tenggat pelunasan vendor', done: rest <= 0 && Number(v.price) > 0, actionable: true })
+    }
   }
   return out.sort((a, b) => (a.when + (a.time || '')).localeCompare(b.when + (b.time || '')))
 }
@@ -108,5 +119,7 @@ export function searchAll(data, q) {
   scan('seserahan', data.seserahan, 'Mahar & Seserahan', 'premarital', ['name'])
   scan('engagement_costs', data.engagement_costs, 'Biaya Lamaran', 'premarital', ['title'])
   scan('engagement_gifts', data.engagement_gifts, 'Hantaran Lamaran', 'premarital', ['name'])
+  scan('rundown', data.rundown, 'Rundown hari H', 'premarital', ['title', 'pic', 'place', 'notes'])
+  scan('gifts_received', data.gifts_received, 'Amplop & hadiah', 'premarital', ['from', 'item', 'notes'])
   return out.slice(0, 40)
 }

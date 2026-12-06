@@ -6,7 +6,7 @@
 import { COLLECTIONS, MODULES } from '../data/modules'
 import { USERS } from '../data/constants'
 import { isoDay, rupiah, rupiahShort } from './utils'
-import { weddingBudget, vendorPayments, engagementStats } from './premarital'
+import { weddingBudget, vendorPayments, engagementStats, isPaid } from './premarital'
 import { locale } from './i18n'
 import { isLive, isIncome, isExpense, walletStats } from './finance'
 
@@ -363,7 +363,12 @@ RULES.premarital = (data) => {
     if (toWedding <= 30 && notBought) ins.push({ tone: 'warn', text: `${notBought} barang seserahan belum dibeli, ${toWedding} hari lagi menuju akad.` })
     const rsvp = (data.guests ?? []).filter((g) => !g.rsvp || g.rsvp === 'Belum').length
     if (toWedding <= 30 && rsvp) ins.push({ tone: 'info', text: `${rsvp} tamu belum konfirmasi kehadiran.` })
+    if (toWedding <= 30 && !(data.rundown ?? []).length) ins.push({ tone: 'warn', text: `Rundown hari H belum disusun, ${toWedding} hari lagi menuju akad.` })
+    const unlinked = (data.transactions ?? []).filter((t) => isLive(t) && isPaid(t) && !t.walletId).length
+    if (unlinked && (data.fin_wallets ?? []).length) ins.push({ tone: 'info', text: `${unlinked} pembayaran pernikahan belum dipilih dompetnya, jadi belum tercatat di Keuangan.` })
   }
+  const unthanked = (data.gifts_received ?? []).filter((g) => !g.thanked).length
+  if (unthanked) ins.push({ tone: 'info', text: `${unthanked} pemberi amplop/hadiah belum diberi ucapan terima kasih.` })
   // Lamaran: anggaran sendiri + persiapan
   const eg = engagementStats(data)
   if (eg.budget > 0 && eg.spent > 0) ins.push(eg.spent > eg.budget ? { tone: 'alert', text: `Anggaran lamaran terlampaui ${rupiahShort(eg.spent - eg.budget)}.` } : { tone: eg.spent / eg.budget > 0.8 ? 'warn' : 'good', text: `Anggaran lamaran terpakai ${pct(eg.spent / eg.budget)}.` })

@@ -5,7 +5,7 @@ import { ReviewButton } from './Review'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Home, ListChecks, Wallet, Users, Store, CalendarDays, Images, Gift, StickyNote,
-  Moon, Sun, LogOut, Gem, MoreHorizontal, Settings, Search, LayoutGrid, ArrowLeft,
+  Moon, Sun, LogOut, Gem, MoreHorizontal, Settings, Search, LayoutGrid, ArrowLeft, ListOrdered,
 } from 'lucide-react'
 import { COLLECTIONS, moduleById } from '../data/modules'
 import { APP_NAME } from '../data/constants'
@@ -23,6 +23,7 @@ import ic_moodboard from '../assets/icons/pre/moodboard.svg'
 import ic_seserahan from '../assets/icons/pre/seserahan.svg'
 import ic_lamaran from '../assets/icons/pre/lamaran.svg'
 import ic_notes from '../assets/icons/pre/notes.svg'
+import ic_rundown from '../assets/icons/pre/rundown.svg'
 
 export const PREMARITAL_NAV = [
   { id: 'home', label: 'Beranda', icon: Home, img: ic_beranda },
@@ -32,6 +33,7 @@ export const PREMARITAL_NAV = [
   { id: 'guests', label: 'Tamu', icon: Users, img: ic_guests },
   { id: 'vendors', label: 'Vendor', icon: Store, img: ic_vendor },
   { id: 'calendar', label: 'Kalender', icon: CalendarDays, img: ic_calendar },
+  { id: 'rundown', label: 'Rundown', icon: ListOrdered, img: ic_rundown },
   { id: 'moodboard', label: 'Moodboard', icon: Images, img: ic_moodboard },
   { id: 'seserahan', label: 'Seserahan', icon: Gift, img: ic_seserahan },
   { id: 'notes', label: 'Catatan', icon: StickyNote, img: ic_notes },

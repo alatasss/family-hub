@@ -24,11 +24,13 @@ import Moodboard from './pages/Moodboard'
 import Seserahan from './pages/Seserahan'
 import Notes from './pages/Notes'
 import Lamaran from './pages/Lamaran'
+import Rundown from './pages/Rundown'
 import { COLLECTIONS } from './data/modules'
 
 const WordCatch = lazy(() => import('./pages/WordCatch'))
+import { checkReminders } from './lib/notify'
 
-const PREMARITAL = { home: HomePage, lamaran: Lamaran, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
+const PREMARITAL = { home: HomePage, lamaran: Lamaran, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, rundown: Rundown, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
 
 export default function App() {
   const { data, user, me, session, configured, family, syncError, recovery, retryFamily, signOut, setPath } = useStore()
@@ -69,6 +71,17 @@ export default function App() {
       `menyiapkan ${snaps.map((r) => reportName(r).toLowerCase()).join(' & ')} untuk ditinjau`)
   }, [data, user]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // notifikasi perangkat: saat data berubah & tiap 15 menit (hanya bila diaktifkan di perangkat ini)
+  const dataRef = useRef(data)
+  dataRef.current = data
+  const mods = me?.member ? me.modules : undefined
+  useEffect(() => { if (data && user) checkReminders(data, mods) }, [data, user]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!user) return
+    const t = setInterval(() => checkReminders(dataRef.current, mods), 15 * 60 * 1000)
+    return () => clearInterval(t)
+  }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const openSettings = () => { setAutoNew(false); setView('settings'); setPage('home'); window.scrollTo({ top: 0 }) }
 
   let content
@@ -99,7 +112,7 @@ export default function App() {
   else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} onReports={openReports} />
   else {
     let Page
-    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
+    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onEnter={enter} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
     else if (page === 'word_catch' && view === 'games') Page = <Suspense fallback={<p className="py-10 text-center text-sm opacity-60">Memuat…</p>}><WordCatch /></Suspense>
     else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} onReports={(kind) => openReports({ kind, module: view })} />
     else if (page === 'fin_wallets') Page = <WalletsPage setPage={(p) => { setAutoNew(false); setPage(p) }} />

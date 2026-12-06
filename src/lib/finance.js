@@ -9,7 +9,7 @@
  */
 export const TRANSFER = 'Pindah dana'
 export const INCOME_CATS = ['Gaji', 'Usaha', 'Bonus/THR', 'Hadiah', 'Hasil investasi', 'Lainnya']
-export const EXPENSE_CATS = ['Makan', 'Belanja Rumah', 'Transport', 'Tagihan', 'Cicilan', 'Pendidikan', 'Kesehatan', 'Pakaian', 'Sedekah', 'Hiburan', 'Lainnya']
+export const EXPENSE_CATS = ['Makan', 'Belanja Rumah', 'Transport', 'Tagihan', 'Cicilan', 'Pendidikan', 'Kesehatan', 'Pakaian', 'Sedekah', 'Hiburan', 'Pernikahan', 'Lainnya']
 export const WALLET_KINDS = ['Rekening bank', 'Dompet tunai', 'E-wallet', 'Kantong anggaran', 'Kantong tabungan']
 
 export const isTransfer = (t) => t?.type === TRANSFER

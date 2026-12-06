@@ -7,12 +7,13 @@ import { MusicButton } from '../lib/music'
 import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+import { BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
 import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
 import { QuickPrefs } from '../components/Layout'
+import { notifyState, enableNotify, disableNotify } from '../lib/notify'
 import { MODULES, moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
 import { getReminders, getAgenda } from '../lib/collections'
@@ -40,6 +41,25 @@ function Popover({ open, onClose, children, className, label }) {
         </motion.div>
       )}
     </AnimatePresence>
+  )
+}
+
+/** Aktifkan notifikasi di perangkat ini (pengingat tagihan, tenggat, acara) */
+function NotifyToggle() {
+  const [st, setSt] = useState(() => notifyState())
+  if (st === 'unsupported') return null
+  const on = st === 'on'
+  return (
+    <div className="mx-3 mt-3 flex items-center gap-2.5 rounded-xl bg-[#62BE9A]/10 px-3 py-2">
+      {on ? <BellRing size={16} className="shrink-0 text-[#3E9C78]" aria-hidden="true" /> : <BellOff size={16} className="shrink-0 opacity-60" aria-hidden="true" />}
+      <p className="min-w-0 flex-1 text-[11px] leading-snug">{on ? 'Notifikasi perangkat aktif' : st === 'denied' ? 'Notifikasi diblokir browser. Izinkan lewat ikon gembok di bilah alamat.' : 'Dapatkan notifikasi tagihan, tenggat & acara di perangkat ini'}</p>
+      {st !== 'denied' && (
+        <button type="button" onClick={async () => setSt(on ? disableNotify() : await enableNotify())}
+          className={cx('t-med shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] transition', on ? 'ring-1 ring-charcoal/15 hover:bg-charcoal/5 dark:ring-white/20' : 'bg-[#62BE9A] text-white hover:brightness-105')}>
+          {on ? 'Matikan' : 'Aktifkan'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -320,6 +340,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                     ))}
                   </div>
                 )}
+                <NotifyToggle />
                 <div className="max-h-[360px] overflow-y-auto p-2">
                   {tab === 'reminders' || me?.member ? (
                     upcoming.length === 0 ? (

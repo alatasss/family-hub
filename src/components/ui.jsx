@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/store'
 import { USERS } from '../data/constants'
 import { cx, rupiah } from '../lib/utils'
+import { prefs } from '../store/adapter'
 
 export const Glass = ({ as: Tag = 'div', className, hover, strong, children, ...p }) => (
   <Tag className={cx(strong ? 'glass-strong' : 'glass', hover && 'glass-hover', className)} {...p}>{children}</Tag>
@@ -271,6 +272,26 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
       )}
     </AnimatePresence>,
     document.body,
+  )
+}
+
+/** Dompet terakhir yang dipilih di perangkat ini (bila masih ada) */
+export const defaultWallet = (data) => { const id = prefs.get('wed-wallet', ''); return (data?.fin_wallets ?? []).some((w) => w.id === id) ? id : '' }
+
+/** Pilih dompet Keuangan: catatan Pra-nikah ikut tercatat di Arus Kas & saldo dompet (lib/links.js) */
+export function WalletSelect({ value, onChange, label = 'Dibayar dari dompet', income, className }) {
+  const { data } = useStore()
+  const wallets = data?.fin_wallets ?? []
+  const hint = !wallets.length ? 'Belum ada dompet. Tambahkan di Keuangan → Dompet & Kantong supaya bisa tercatat otomatis.'
+    : value ? (income ? 'Otomatis tercatat sebagai pemasukan di Keuangan.' : 'Otomatis tercatat di Arus Kas Keuangan & saldo dompet berkurang.')
+      : 'Pilih dompet supaya otomatis tercatat di Keuangan.'
+  return (
+    <Field label={label} hint={hint} className={className}>
+      <select className="input" value={value ?? ''} disabled={!wallets.length} onChange={(e) => { prefs.set('wed-wallet', e.target.value); onChange(e.target.value) }}>
+        <option value="">Tidak dicatat di Keuangan</option>
+        {wallets.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+      </select>
+    </Field>
   )
 }
 

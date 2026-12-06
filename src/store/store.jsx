@@ -9,11 +9,12 @@ import {
 import { setFileScope, deleteFiles } from '../lib/files'
 import { needsReview, colInfo, freeKeys, isOpen, titleOf } from '../lib/approval'
 import { uid } from '../lib/utils'
+import { reconcileLinks } from '../lib/links'
 import { USERS, applyNames } from '../data/constants'
 import { MODULES } from '../data/modules'
 
 // Koleksi khusus modul Pra-nikah (selain koleksi generik)
-const PREMARITAL_COLS = ['tasks', 'budget', 'transactions', 'guests', 'vendors', 'events', 'moodboard', 'seserahan', 'notes', 'engagement', 'engagement_costs', 'engagement_gifts', 'engagement_tasks']
+const PREMARITAL_COLS = ['tasks', 'budget', 'transactions', 'guests', 'vendors', 'events', 'moodboard', 'seserahan', 'notes', 'engagement', 'engagement_costs', 'engagement_gifts', 'engagement_tasks', 'rundown', 'gifts_received']
 const moduleOfKey = (k) => (PREMARITAL_COLS.includes(k) ? 'premarital' : MODULES.find((m) => m.cols?.includes(k))?.id ?? null)
 const EMPTY_ROSTER = { members: [], invites: [], profiles: {} }
 
@@ -97,6 +98,13 @@ export function StoreProvider({ children }) {
     return () => { active = false; unsub.current.forEach((f) => f()); unsub.current = [] }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.uid, familyTry])
+
+  // penghubung otomatis (Keuangan, tenggat Checklist, harga vendor, anniversary): lihat lib/links.js
+  useEffect(() => {
+    if (!loaded.current || !data) return
+    const fixed = reconcileLinks(data)
+    if (fixed !== data) setData(fixed)
+  }, [data])
 
   useEffect(() => {
     if (loaded.current && data && store.current) store.current.save(data).then(() => setSyncError('')).catch((e) => setSyncError(e.message))

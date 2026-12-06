@@ -82,3 +82,27 @@ export function engagementStats(data) {
 
 /** Tugas baru untuk Checklist (dipakai Checklist & Lamaran supaya bentuknya sama) */
 export const newTask = (f) => ({ title: '', period: '6b', category: 'lain', assignee: 'berdua', due: '', priority: 'sedang', status: 'todo', notes: '', needsApproval: false, approvals: { p1: false, p2: false }, ...f })
+
+/* ── Gabungan Pra-nikah: pernikahan + lamaran (dipakai Beranda & Anggaran supaya angkanya sama) ── */
+export function premaritalMoney(data) {
+  const wb = weddingBudget(data)
+  const eg = engagementStats(data)
+  const budget = wb.total + eg.budget
+  const paid = wb.paid + eg.spent
+  const estimate = wb.estimate + eg.spent + eg.planned
+  // kontribusi per orang: semua yang sudah dibayar / dibeli
+  const by = { p1: 0, p2: 0, berdua: 0 }
+  const put = (who, v) => { by[who in by ? who : 'berdua'] += num(v) }
+  for (const t of (data.transactions ?? []).filter(isLive)) if (isPaid(t)) put(t.payer, t.amount)
+  for (const c of eg.costs) if (isPaid(c)) put(c.payer, c.amount)
+  for (const g of eg.gifts) if (g.bought) put(g.buyer, g.price)
+  for (const i of (data.seserahan ?? []).filter(isLive)) if (i.bought) put(i.buyer, i.price)
+  return { wb, eg, budget, paid, estimate, toPay: Math.max(0, estimate - paid), left: budget - paid, by }
+}
+
+/** Biaya lamaran & hantaran yang dibeli, sebagai baris di daftar biaya halaman Anggaran */
+export const lamaranRows = (data) => [
+  ...(data.engagement_costs ?? []).filter(isLive).map((c) => ({ ...c, id: `lam-${c.id}`, auto: 'lamaran', title: `Lamaran: ${c.title}`, category: 'lamaran' })),
+  ...(data.engagement_gifts ?? []).filter((g) => isLive(g) && g.bought && num(g.price) > 0)
+    .map((g) => ({ id: `han-${g.id}`, auto: 'lamaran', title: `Hantaran: ${g.name}`, category: 'lamaran', amount: num(g.price), status: 'Lunas', payer: g.buyer, date: g.boughtAt || String(g.createdAt ?? '').slice(0, 10) })),
+]

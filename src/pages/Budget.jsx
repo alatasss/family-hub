@@ -7,11 +7,11 @@ import { STILL } from '../assets/icons/still'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
 import { Wallet, Plus, AlertTriangle, PieChart as PieIcon, BarChart3, Receipt, Settings2, Landmark, PiggyBank, HandCoins, Gem, ArrowRight, Sparkles } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput, TotalSummary } from '../components/ui'
+import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CHART_COLORS, categoryName, CATEGORY_ICON, USERS } from '../data/constants'
 import { isLive } from '../lib/finance'
-import { weddingBudget, autoSeserahanRows, vendorPayments, engagementStats, isPaid, TX_STATUS, BOOKED } from '../lib/premarital'
+import { weddingBudget, autoSeserahanRows, vendorPayments, engagementStats, isPaid, TX_STATUS, BOOKED, premaritalMoney, lamaranRows } from '../lib/premarital'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
 
 const STATUS_COLOR = { Lunas: '#3E9C78', DP: '#D95F6B', Rencana: '#8A6A78' }
@@ -28,7 +28,8 @@ export function TxForm({ initial, onClose }) {
   const { data, add, update, remove, toast, user } = useStore()
   const vendors = (data.vendors ?? []).filter(isLive)
   const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial)
-    : { title: '', category: 'venue', amount: '', payer: user === 'p2' ? 'p2' : 'p1', status: 'DP', date: addDays(0), vendorId: '', ...initial })
+    : { title: '', category: 'venue', amount: '', payer: user === 'p2' ? 'p2' : 'p1', status: 'DP', date: addDays(0), vendorId: '', walletId: defaultWallet(data), ...initial })
+  const [payDue, setPayDue] = useState(() => vendors.find((v) => v.id === f.vendorId)?.payDue ?? '')
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const vendor = vendors.find((v) => v.id === f.vendorId)
   const vp = vendor ? vendorPayments(data, vendor.id) : null
@@ -36,13 +37,14 @@ export function TxForm({ initial, onClose }) {
   const pickVendor = (id) => {
     const v = vendors.find((x) => x.id === id)
     if (!v) return setF({ ...f, vendorId: '' })
+    setPayDue(v.payDue ?? '')
     const paid = vendorPayments(data, v.id).paid
     setF({ ...f, vendorId: v.id, category: v.category, title: f.title || `${paid > 0 ? 'Pelunasan' : 'DP'} ${v.name}` })
   }
   const submit = (e) => {
     e.preventDefault()
     if (!f.title.trim() || !Number(f.amount)) return toast('Isi keterangan dan nominal', 'warn')
-    const rec = { ...f, amount: Number(f.amount) }
+    const rec = { ...f, amount: Number(f.amount), walletId: isPaid(f) ? f.walletId || '' : '' }
     let saved
     if (initial?.id) { saved = update('transactions', f.id, rec, `mengubah biaya '${f.title}'`); if (saved) toast('Biaya disimpan') }
     else { saved = add('transactions', rec, `mencatat ${rec.status === 'Rencana' ? 'rencana biaya' : 'pembayaran'} ${rupiah(rec.amount)} untuk ${f.title}`); toast(rec.status === 'Rencana' ? 'Rencana biaya dicatat' : 'Pembayaran dicatat') }
@@ -53,6 +55,8 @@ export function TxForm({ initial, onClose }) {
       const next = Number(vendor.price) > 0 && total >= Number(vendor.price) ? 'Lunas' : BOOKED.includes(vendor.status) ? vendor.status : 'Booking'
       if (next !== vendor.status) { update('vendors', vendor.id, { status: next }, `status ${vendor.name} otomatis menjadi ${next}`); setTimeout(() => toast(`${vendor.name} otomatis: ${next}`, 'info'), 400) }
     }
+    // tenggat pelunasan vendor: masuk Kalender & pengingat
+    if (vendor && (payDue || '') !== (vendor.payDue || '')) update('vendors', vendor.id, { payDue }, `mengatur tenggat pelunasan ${vendor.name}`)
     onClose()
   }
   return (
@@ -69,10 +73,15 @@ export function TxForm({ initial, onClose }) {
           <Field label="Kategori"><select className="input" value={f.category} onChange={set('category')}>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Nominal"><MoneyInput value={f.amount} onChange={set('amount')} /></Field>
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}>{TX_STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
-          <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
+          <Field label={isPaid(f) ? 'Tanggal bayar' : 'Jatuh tempo'}><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         </div>
+        {!isPaid(f) && <p className="-mt-2 text-[11px] opacity-60">Jatuh tempo otomatis muncul di Kalender & pengingat.</p>}
         {vendor && rest > 0 && Number(f.amount) !== rest && <button type="button" onClick={() => setF({ ...f, amount: String(rest), status: 'Lunas' })} className="t-med -mt-2 w-fit cursor-pointer text-xs text-rose-dark hover:underline">Isi sisa tagihan {rupiah(rest)} (lunas)</button>}
+        {vendor && vendor.status !== 'Lunas' && (f.status !== 'Lunas' || Number(f.amount) < rest) && (
+          <Field label="Tenggat pelunasan vendor" hint="Muncul di Kalender & pengingat sampai vendor lunas."><input type="date" className="input" value={payDue} onChange={(e) => setPayDue(e.target.value)} /></Field>
+        )}
         <Field label="Dibayar oleh"><WhoSelect value={f.payer} onChange={set('payer')} allowBoth={false} /></Field>
+        {isPaid(f) && <WalletSelect value={f.walletId} onChange={(v) => setF({ ...f, walletId: v })} />}
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('transactions', f.id, `menghapus biaya '${f.title}'`)) toast('Biaya dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -128,23 +137,24 @@ export default function Budget({ setPage }) {
   const eng = useMemo(() => engagementStats(data), [data])
   const rows = wb.rows.map((r, i) => ({ ...r, color: CHART_COLORS[i] }))
   const overs = rows.filter((r) => r.overEst)
-  const liveTx = data.transactions.filter(isLive)
-  const byPayer = ['p1', 'p2'].map((w) => liveTx.filter((t) => t.payer === w && isPaid(t)).reduce((s, t) => s + Number(t.amount), 0))
-  const all = [...data.transactions, ...autoSeserahanRows(data)]
+  // ringkasan = pernikahan + lamaran (sama dengan Beranda); kategori & grafik = anggaran pernikahan
+  const pm = useMemo(() => premaritalMoney(data), [data])
+  const all = [...data.transactions, ...autoSeserahanRows(data), ...lamaranRows(data)]
   const list = all.filter((t) => filter === 'semua' || t.category === filter).sort((a, b) => String(b.date).localeCompare(String(a.date)))
+  const split = (a, b) => (b > 0 ? `Nikah ${rupiahShort(a)} · Lamaran ${rupiahShort(b)}` : null)
   const vendorName = (id) => data.vendors.find((v) => v.id === id)?.name
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.budget} icon={Wallet} title="Anggaran pernikahan" subtitle="Alokasi, pembayaran, dan perkiraan biaya"
+      <PageHeader img={STILL.budget} icon={Wallet} title="Anggaran pra-nikah" subtitle="Pernikahan & lamaran: alokasi, pembayaran, perkiraan biaya"
         actions={<><Button variant="ghost" icon={Settings2} onClick={() => setAlloc(true)}>Atur anggaran</Button><Button icon={Plus} onClick={() => setTx({})}>Tambah biaya</Button></>} />
 
       <section aria-label="Ringkasan anggaran" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
-          { img: STILL.finance, icon: Landmark, label: 'Total anggaran', num: wb.total, fmt: rupiahShort, sub: wb.total ? 'Rencana keseluruhan' : 'Belum diatur' },
-          { img: STILL.budget, icon: Wallet, label: 'Sudah dibayar', num: wb.paid, fmt: rupiahShort, sub: wb.total ? `${Math.round((wb.paid / wb.total) * 100)}% dari anggaran` : 'Atur anggaran dulu', pct: wb.total ? Math.min(100, (wb.paid / wb.total) * 100) : 0 },
-          { img: STILL.vault, icon: PiggyBank, label: 'Perkiraan total', num: wb.estimate, fmt: rupiahShort, sub: wb.toPay > 0 ? `Masih harus dibayar ${rupiahShort(wb.toPay)}` : wb.estimate > 0 ? 'Semua sudah dibayar' : 'Belum ada biaya tercatat', alert: wb.total > 0 && wb.estimate > wb.total },
-          { img: STILL.couple, icon: HandCoins, label: 'Kontribusi', num: wb.paid, fmt: rupiahShort, sub: `${USERS.p1.short} ${rupiahShort(byPayer[0])} · ${USERS.p2.short} ${rupiahShort(byPayer[1])}`, pct: wb.paid ? (byPayer[0] / wb.paid) * 100 : 0 },
+          { img: STILL.finance, icon: Landmark, label: 'Total anggaran', num: pm.budget, fmt: rupiahShort, sub: split(pm.wb.total, pm.eg.budget) ?? (pm.budget ? 'Anggaran pernikahan' : 'Belum diatur') },
+          { img: STILL.budget, icon: Wallet, label: 'Sudah dibayar', num: pm.paid, fmt: rupiahShort, sub: split(pm.wb.paid, pm.eg.spent) ?? (pm.budget ? `${Math.round((pm.paid / pm.budget) * 100)}% dari anggaran` : 'Atur anggaran dulu'), pct: pm.budget ? Math.min(100, (pm.paid / pm.budget) * 100) : 0 },
+          { img: STILL.vault, icon: PiggyBank, label: 'Perkiraan total', num: pm.estimate, fmt: rupiahShort, sub: pm.toPay > 0 ? `Masih harus dibayar ${rupiahShort(pm.toPay)}` : pm.estimate > 0 ? 'Semua sudah dibayar' : 'Belum ada biaya tercatat', alert: pm.budget > 0 && pm.estimate > pm.budget },
+          { img: STILL.couple, icon: HandCoins, label: 'Kontribusi', num: pm.paid, fmt: rupiahShort, sub: `${USERS.p1.short} ${rupiahShort(pm.by.p1)} · ${USERS.p2.short} ${rupiahShort(pm.by.p2)}${pm.by.berdua ? ` · berdua ${rupiahShort(pm.by.berdua)}` : ''}`, pct: pm.paid ? (pm.by.p1 / pm.paid) * 100 : 0 },
         ].map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
       </section>
 
@@ -163,7 +173,7 @@ export default function Budget({ setPage }) {
             <button type="button" onClick={() => setPage?.('lamaran')} className="glass-strong flex min-w-0 cursor-pointer items-center gap-3 p-3 text-left hover:border-rose/40 sm:w-auto max-sm:flex-1">
               <IconBadge icon={Gem} size={32} />
               <span className="min-w-0">
-                <span className="t-bold block text-sm">Anggaran lamaran (terpisah)</span>
+                <span className="t-bold block text-sm">Anggaran lamaran</span>
                 <span className="block text-xs opacity-70">Dibayar {rupiahShort(eng.spent)}{eng.budget ? ` dari ${rupiahShort(eng.budget)}` : ''}</span>
               </span>
               <ArrowRight size={14} className="shrink-0 text-rose-dark" aria-hidden="true" />
@@ -176,7 +186,7 @@ export default function Budget({ setPage }) {
         {/* Kolom 1: alokasi + per kategori */}
         <div className="flex min-h-0 flex-col gap-4">
           <Glass className="shrink-0 p-4">
-            <CardTitle icon={PieIcon} right={<button onClick={() => setAlloc(true)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Atur</button>}>Alokasi anggaran</CardTitle>
+            <CardTitle icon={PieIcon} right={<button onClick={() => setAlloc(true)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Atur</button>}>Alokasi pernikahan</CardTitle>
             {!rows.some((r) => r.plan) ? <p className="text-xs opacity-65">Alokasi belum diatur. Tentukan total & pembagian per kategori.</p> : (
               <div className="flex items-center gap-3">
                 <div className="relative h-32 w-32 shrink-0">
@@ -242,20 +252,20 @@ export default function Budget({ setPage }) {
         <Glass className="flex min-h-[360px] flex-col p-4 md:col-span-2 md:min-h-0 xl:col-span-1">
           <CardTitle icon={Receipt} right={
             <select className="select min-w-[140px]" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter kategori">
-              <option value="semua">Semua kategori</option>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              <option value="semua">Semua kategori</option>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="lamaran">Lamaran & hantaran</option>
             </select>}>Biaya & pembayaran</CardTitle>
-          {list.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty icon={Receipt} title="Belum ada biaya" text="Catat rencana biaya, DP, dan pelunasan. Seserahan yang sudah dibeli masuk otomatis." action={<Button size="sm" icon={Plus} onClick={() => setTx({})}>Tambah biaya</Button>} /></div> : (
+          {list.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty icon={Receipt} title="Belum ada biaya" text="Catat rencana biaya, DP, dan pelunasan. Seserahan, biaya lamaran & hantaran masuk otomatis." action={<Button size="sm" icon={Plus} onClick={() => setTx({})}>Tambah biaya</Button>} /></div> : (
             <ul className="fit-scroll flex-1 space-y-1 pr-1">
               {list.map((t) => {
                 const I = CATEGORY_ICON[t.category] ?? Receipt
                 const st = t.status ?? 'Lunas'
                 return (
                   <li key={t.id}>
-                    <button onClick={() => (t.auto ? setPage?.('seserahan') : setTx(t))} className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-rose/5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose/12 text-rose-dark">{t.auto ? <Sparkles size={15} /> : <I size={15} />}</span>
+                    <button onClick={() => (t.auto ? setPage?.(t.auto === 'lamaran' ? 'lamaran' : 'seserahan') : setTx(t))} className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-rose/5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose/12 text-rose-dark">{t.auto === 'lamaran' ? <Gem size={15} /> : t.auto ? <Sparkles size={15} /> : <I size={15} />}</span>
                       <span className="min-w-0 flex-1">
                         <span translate="no" className="t-med block truncate text-sm">{t.title}</span>
-                        <span className="block truncate text-[11px] opacity-60">{t.date ? `${fmtDate(t.date)} · ` : ''}{t.auto ? 'Otomatis dari Seserahan' : t.vendorId && vendorName(t.vendorId) ? `Vendor ${vendorName(t.vendorId)}` : categoryName(t.category)}</span>
+                        <span className="block truncate text-[11px] opacity-60">{t.date ? `${fmtDate(t.date)} · ` : ''}{t.auto === 'lamaran' ? 'Dari halaman Lamaran' : t.auto ? 'Otomatis dari Seserahan' : t.vendorId && vendorName(t.vendorId) ? `Vendor ${vendorName(t.vendorId)}` : categoryName(t.category)}</span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
                         <span className="t-bold whitespace-nowrap text-sm">{rupiahShort(t.amount)}</span>

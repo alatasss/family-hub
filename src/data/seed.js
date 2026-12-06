@@ -26,6 +26,9 @@ export const createSeed = () => ({
   engagement: { date: '', time: '', place: '', budget: 0, alloc: {} },
   engagement_costs: [],
   engagement_gifts: [],
+  // Hari H: susunan acara; setelah acara: amplop & hadiah dari tamu
+  rundown: [],
+  gifts_received: [],
   activity: [],
 })
 
