@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { stillOf } from '../lib/icons'
 import { Search } from 'lucide-react'
 import { useStore } from '../store/store'
 import { Modal } from './ui'
@@ -25,7 +26,7 @@ export default function SearchModal({ open, onClose, onGo }) {
         {results.map((r) => (
           <li key={r.col + r.id}>
             <button onClick={() => { onGo(r.module, PREMARITAL_PAGE[r.col] ?? r.col); onClose() }} className="glass-strong flex w-full items-center gap-3 p-3 text-left cursor-pointer hover:border-rose/40">
-              {r.module && <img src={moduleById(r.module)?.icon} alt="" className="h-8 w-8 shrink-0 rounded-lg" />}
+              {r.module && <img src={stillOf(moduleById(r.module)?.icon)} alt="" className="h-8 w-8 shrink-0 rounded-lg" />}
               <div className="min-w-0">
                 <p className="truncate text-sm">{r.title}</p>
                 <p className="t-light truncate text-xs opacity-70">{moduleById(r.module)?.name} · {r.label}</p>

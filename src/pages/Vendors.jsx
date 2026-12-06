@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ReviewBadge } from '../components/Review'
+import { isOpen } from '../lib/approval'
 import { IMG } from '../data/illus'
 import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
@@ -13,7 +15,7 @@ const STATUS_COLOR = { Survei: '#9A8A88', Negosiasi: '#D9883E', Booking: '#D95F6
 
 function VendorForm({ initial, onClose }) {
   const { add, update, remove, toast } = useStore()
-  const [f, setF] = useState(initial?.id ? initial : { name: '', category: 'katering', contact: '', price: '', status: 'Survei', rating: 3, notes: '' })
+  const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial) : { name: '', category: 'katering', contact: '', price: '', status: 'Survei', rating: 3, notes: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
@@ -35,7 +37,7 @@ function VendorForm({ initial, onClose }) {
         </div>
         <Field label="Rating pribadi"><Stars value={f.rating} onChange={(n) => setF({ ...f, rating: n })} size={24} /></Field>
         <Field label="Catatan"><textarea className="input min-h-20" value={f.notes} onChange={set('notes')} /></Field>
-        <FormActions onCancel={onClose} onDelete={initial?.id ? () => { remove('vendors', f.id, `menghapus vendor ${f.name}`); toast('Vendor dihapus', 'delete'); onClose() } : null} />
+        <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('vendors', f.id, `menghapus vendor ${f.name}`)) toast('Vendor dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
   )
@@ -103,6 +105,7 @@ export default function Vendors() {
                   <a href={`tel:${v.contact}`} className="t-med flex items-center gap-1 text-xs text-[#3E9C78] hover:underline"><Phone size={12} />{v.contact}</a>
                 </div>
                 {v.notes && <p className="mt-3 flex-1 rounded-xl bg-[#62BE9A]/8 p-3 text-xs leading-relaxed">{v.notes}</p>}
+                <ReviewBadge col="vendors" item={v} onEdit={() => setEdit(v)} compact />
                 <div className="mt-3 flex items-center justify-between border-t border-rose/10 pt-3">
                   <span className="flex items-center gap-1.5 text-xs opacity-65"><Avatar who={v.createdBy} size={18} ring={false} />Dicatat</span>
                   <div className="flex gap-1">

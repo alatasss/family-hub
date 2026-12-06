@@ -35,7 +35,7 @@ export const IMG = { finance, goals, operations, kids, vault, marriage, health, 
 
 /** Ilustrasi per koleksi (sub-menu modul) */
 export const COL_IMG = {
-  fin_tx: budget, fin_accounts: col('piggy'), fin_debts: col('card'), fin_zis: col('handheart'), fin_insurance: col('shield'), fin_assets: col('bank'),
+  fin_tx: budget, fin_wallets: col('coins'), fin_accounts: col('piggy'), fin_debts: col('card'), fin_zis: col('handheart'), fin_insurance: col('shield'), fin_assets: col('bank'),
   goals, chores: col('broom'), meals: col('bowl'), groceries: col('basket'), bills: col('receipt'), family_events: calendar,
   children: col('baby'), pregnancy: health, growth: col('ruler'), immunization: col('syringe'), school: col('school'), milestones: col('star'),
   documents: col('doc'), contacts: col('phone'), legacy: col('scroll'),

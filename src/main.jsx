@@ -4,12 +4,18 @@ import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './store/store.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { MusicProvider } from './lib/music.jsx'
+import { purgeFirebase } from './lib/purgeFirebase.js'
+
+purgeFirebase()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
       <StoreProvider>
-        <App />
+        <MusicProvider>
+          <App />
+        </MusicProvider>
       </StoreProvider>
     </ErrorBoundary>
   </StrictMode>,

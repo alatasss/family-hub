@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { stillOf } from '../lib/icons'
 import { motion, animate } from 'framer-motion'
 import { History } from 'lucide-react'
 import { moduleById } from '../data/modules'
@@ -38,11 +39,11 @@ export function StatCard({ s, i, reduce, onOpen }) {
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
       className={cx('glass group relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3.5 text-left transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
       {s.img
-        ? <img src={s.img} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-20 w-20 opacity-[0.12]" draggable="false" />
+        ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-20 w-20 opacity-[0.12]" draggable="false" />
         : <span aria-hidden="true" className={cx('pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]', ac.mark)}><s.icon size={64} strokeWidth={1.5} /></span>}
       <span className="relative flex min-w-0 items-center gap-2">
         {s.img
-          ? <img src={s.img} alt="" aria-hidden="true" className="h-9 w-9 shrink-0" draggable="false" />
+          ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0" draggable="false" />
           : <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', ac.box)}><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
         <span className="t-med truncate text-xs text-[#8A6A78] dark:text-white/70">{s.label}</span>
         {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-rose" /></span>}
@@ -61,13 +62,22 @@ export function StatCard({ s, i, reduce, onOpen }) {
 }
 
 /** Ubin ikon ilustrasi: ukuran ikon & teks sama di Dashboard dan semua modul */
-export function IconTile({ icon, label, title, badges = [], i = 0, reduce, onClick }) {
+export function IconTile({ icon, label, title, count, badges = [], i = 0, reduce, onClick }) {
   return (
     <motion.button type="button" onClick={onClick} title={title}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className="glass glass-hover flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center">
-      <img src={icon} alt="" width="48" height="48" className="h-10 w-10 sm:h-12 sm:w-12" draggable="false" />
+      className="glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center">
+      {count != null && (
+        <span aria-label={`${count} catatan`} title={`${count} catatan`}
+          className={cx('t-bold absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none tabular-nums sm:right-2 sm:top-2',
+            count ? 'bg-[#62BE9A]/15 text-[#3E9C78]' : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+      {/* diam secara default, bergerak saat disorot / difokus */}
+      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-10 w-10 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
+      <img src={icon} alt="" width="48" height="48" className="hidden h-10 w-10 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
       <span className="t-bold mt-2 w-full truncate text-[13px]">{label}</span>
       {badges.length > 0 && (
         <span className="mt-1.5 flex w-full flex-nowrap items-center justify-center gap-1 overflow-hidden">
@@ -146,7 +156,7 @@ export function ActivityFeed({ items, reduce, onOpen }) {
           <motion.li key={a.id} initial={reduce ? false : { opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}>
             <button type="button" disabled={!m || !onOpen} onClick={() => m && onOpen?.(m.id, pageOf(a.col))}
               className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1.5 text-left transition enabled:cursor-pointer enabled:hover:bg-rose/8">
-              {m ? <img src={m.icon} alt="" className="mt-0.5 h-7 w-7 shrink-0" /> : <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><History size={14} /></span>}
+              {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-7 w-7 shrink-0" /> : <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><History size={14} /></span>}
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="t-med truncate rounded-full bg-[#62BE9A]/12 px-1.5 py-px text-[10px] text-[#3E9C78]">{m?.name ?? 'Umum'}</span>

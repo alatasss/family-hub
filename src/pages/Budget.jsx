@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { ReviewBadge } from '../components/Review'
+import { isOpen } from '../lib/approval'
 import { IMG } from '../data/illus'
 import { STILL } from '../assets/icons/still'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
@@ -18,7 +20,7 @@ const TipBox = ({ active, payload, label }) => active && payload?.length ? (
 
 function TxForm({ initial, onClose }) {
   const { add, update, remove, toast, user } = useStore()
-  const [f, setF] = useState(initial?.id ? initial : { title: '', category: 'venue', amount: '', payer: user, status: 'DP', date: addDays(0) })
+  const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial) : { title: '', category: 'venue', amount: '', payer: user, status: 'DP', date: addDays(0) })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
@@ -39,7 +41,7 @@ function TxForm({ initial, onClose }) {
           <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         </div>
         <Field label="Dibayar oleh"><WhoSelect value={f.payer} onChange={set('payer')} allowBoth={false} /></Field>
-        <FormActions onCancel={onClose} onDelete={initial?.id ? () => { remove('transactions', f.id, `menghapus transaksi '${f.title}'`); toast('Transaksi dihapus', 'delete'); onClose() } : null} />
+        <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('transactions', f.id, `menghapus transaksi '${f.title}'`)) toast('Transaksi dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
   )
@@ -199,6 +201,7 @@ export default function Budget() {
                       </span>
                       <Avatar who={t.payer} size={22} />
                     </button>
+                    <div className="px-2"><ReviewBadge col="transactions" item={t} onEdit={() => setTx(t)} compact /></div>
                   </li>
                 )
               })}

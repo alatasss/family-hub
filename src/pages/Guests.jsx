@@ -101,7 +101,7 @@ export default function Guests() {
         {list.length === 0 ? <Empty icon={UserPlus} title="Tidak ada tamu yang cocok" text="Ubah filter atau tambahkan tamu baru." action={<Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button>} /> : (
           <div className="fit-scroll flex-1 overflow-x-auto scrollbar-thin">
             <table className="w-full min-w-[760px] text-sm">
-              <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur dark:bg-[#241a22]/95"><tr className="t-med text-left text-[11px] uppercase tracking-wide opacity-55">
+              <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur dark:bg-[#131316]/95"><tr className="t-med text-left text-[11px] uppercase tracking-wide opacity-55">
                 {['Nama', 'WhatsApp', 'Kategori', 'Pengundang', 'Orang', 'RSVP', 'Meja', ''].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
               </tr></thead>
               <tbody>

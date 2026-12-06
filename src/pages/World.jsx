@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { stillOf } from '../lib/icons'
+import { isLive, isIncome, isExpense } from '../lib/finance'
+import { buildReport, periodOf } from '../lib/insights'
+import { unreviewed, reportName } from '../lib/reports'
+import { MusicButton } from '../lib/music'
+import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil } from 'lucide-react'
+import { Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
@@ -26,7 +32,7 @@ function Popover({ open, onClose, children, className, label }) {
       {open && (
         <motion.div ref={ref} role="dialog" aria-label={label}
           initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }}
-          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[74px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#281824] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
+          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[74px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#141417] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
           {children}
         </motion.div>
       )}
@@ -125,7 +131,7 @@ function FamilyName({ editable, compact }) {
   )
 }
 
-export default function World({ onEnter, onSearch, onSettings }) {
+export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const { data, me, user, signOut, theme, toggleTheme } = useStore()
   const reduce = useReducedMotion()
   const [menu, setMenu] = useState(null) // 'notif' | 'add' | 'me'
@@ -153,8 +159,9 @@ export default function World({ onEnter, onSearch, onSettings }) {
   // ── Angka ringkas untuk kartu atas ──
   const month = isoDay(new Date()).slice(0, 7)
   const tx = (data.fin_tx ?? []).filter((t) => (t.date ?? '').startsWith(month))
-  const income = tx.filter((t) => t.type === 'Pemasukan').reduce((n, t) => n + (Number(t.amount) || 0), 0)
-  const expense = tx.filter((t) => t.type !== 'Pemasukan').reduce((n, t) => n + (Number(t.amount) || 0), 0)
+  // pindah dana antar dompet bukan pemasukan/pengeluaran; usulan yang belum disetujui belum dihitung
+  const income = tx.filter((t) => isLive(t) && isIncome(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
+  const expense = tx.filter((t) => isLive(t) && isExpense(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
   const unpaid = (data.bills ?? []).filter((b) => !b.paid)
   const unpaidTotal = unpaid.reduce((n, b) => n + (Number(b.amount) || 0), 0)
   const goalList = (data.goals ?? []).filter((g) => Number(g.target) > 0)
@@ -182,6 +189,9 @@ export default function World({ onEnter, onSearch, onSettings }) {
     return { count, next }
   }
 
+  const monthReview = useMemo(() => buildReport(data, periodOf('month'), allowedIds), [data, allowedIds.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const attention = monthReview.counts.alert + monthReview.counts.warn
+  const toRead = user === 'p1' || user === 'p2' ? unreviewed(data, user)[0] : null
   const greeting = (() => { const hr = new Date().getHours(); return hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam' })()
 
   return (
@@ -218,7 +228,7 @@ export default function World({ onEnter, onSearch, onSettings }) {
                     const m = moduleById(q.module)
                     return (
                       <button key={q.col} onClick={() => go(q.module, q.col, { new: true })} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8">
-                        <img src={m.icon} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
+                        <img src={stillOf(m.icon)} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
                         <span className="min-w-0 flex-1"><span className="block truncate">{q.label}</span><span className="block truncate text-[11px] opacity-60">{m.name}</span></span>
                       </button>
                     )
@@ -227,13 +237,19 @@ export default function World({ onEnter, onSearch, onSettings }) {
               </div>
             )}
 
+            <IconButton icon={BarChart3} label="Laporan & ulasan" onClick={() => onReports?.()} />
+
+            <ReviewButton />
+
+            <MusicButton />
+
             <LangSwitch />
 
             <div className="relative">
               <button onClick={openNotif} aria-label={`Notifikasi${unseen ? `, ${unseen} baru` : ''}`} title="Notifikasi" aria-expanded={menu === 'notif'}
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl cursor-pointer transition hover:bg-rose/8">
                 <Bell size={17} strokeWidth={1.7} aria-hidden="true" />
-                {unseen > 0 && <span className="t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] leading-none text-white ring-2 ring-white dark:ring-[#1E141C]">{unseen > 9 ? '9+' : unseen}</span>}
+                {unseen > 0 && <span className="t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] leading-none text-white ring-2 ring-white dark:ring-[#131316]">{unseen > 9 ? '9+' : unseen}</span>}
               </button>
               <Popover open={menu === 'notif'} onClose={close} label="Notifikasi" className="w-[360px]">
                 <div className="flex items-center justify-between border-b border-rose/10 px-4 py-3">
@@ -260,7 +276,7 @@ export default function World({ onEnter, onSearch, onSettings }) {
                       const m = moduleById(r.module)
                       return (
                         <button key={r.col + r.id} onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
-                          {m ? <img src={m.icon} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
+                          {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
                           <span className="min-w-0 flex-1"><span className="block truncate text-sm">{r.title}</span><span className="block truncate text-[11px] opacity-60">{r.label}</span></span>
                           <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
                         </button>
@@ -313,6 +329,12 @@ export default function World({ onEnter, onSearch, onSettings }) {
               <span className="truncate">{week.length ? `Ada ${week.length} agenda dalam 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}.` : 'Tidak ada agenda 7 hari ke depan. Waktunya istirahat bersama.'}</span>
             </p>
 
+            <button type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
+              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-rose/12 text-rose-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+              <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}</span>
+            </button>
+
             <p className="t-med inline-flex min-w-0 shrink items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-3 py-1.5 text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{greeting}, <span translate="no">{me?.short}</span> · {fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
@@ -333,7 +355,8 @@ export default function World({ onEnter, onSearch, onSettings }) {
                 const { count, next } = modInfo(m)
                 return (
                   <IconTile key={m.id} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
-                    badges={[{ text: `${count} catatan` }, ...(next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : [])]} />
+                    count={count}
+                    badges={next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : []} />
                 )
               })}
             </div>
@@ -348,7 +371,7 @@ export default function World({ onEnter, onSearch, onSettings }) {
                     const m = moduleById(r.module)
                     return (
                       <li key={r.col + r.id}><button onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left cursor-pointer hover:bg-rose/8">
-                        {m ? <img src={m.icon} alt="" className="h-6 w-6 shrink-0" /> : <span className="h-6 w-6 shrink-0" />}
+                        {m ? <img src={stillOf(m.icon)} alt="" className="h-6 w-6 shrink-0" /> : <span className="h-6 w-6 shrink-0" />}
                         <span title={r.label} className="min-w-0 flex-1 truncate text-xs">{r.title}</span>
                         <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlewat</span> : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
                       </button></li>

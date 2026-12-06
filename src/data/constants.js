@@ -4,21 +4,20 @@ import {
 } from 'lucide-react'
 
 export const APP_NAME = 'Family Hub'
-export const APP_TAGLINE = 'Family Hub'
 
 // Nama pasangan diisi saat pengisian data awal; objek ini diperbarui oleh store.
 export const USERS = {
-  p1: { id: 'p1', name: 'Pasangan 1', short: 'Pasangan 1', role: 'Calon Pengantin Pria', color: '#C9505C', initial: '1' },
-  p2: { id: 'p2', name: 'Pasangan 2', short: 'Pasangan 2', role: 'Calon Pengantin Wanita', color: '#E8707B', initial: '2' },
+  p1: { id: 'p1', name: 'Kepala keluarga', short: 'Kepala keluarga', role: 'Kepala keluarga', color: '#C9505C', initial: '1' },
+  p2: { id: 'p2', name: 'Pasangan', short: 'Pasangan', role: 'Pasangan', color: '#E8707B', initial: '2' },
   berdua: { id: 'berdua', name: 'Berdua', short: 'Berdua', role: 'Kalian berdua', color: '#FF8B94', initial: '♥' },
 }
 export function applyNames(settings = {}, members = []) {
   const n1 = settings.name1?.trim() || 'Saya'
-  const n2 = settings.name2?.trim() || settings.partner?.name?.trim() || 'Pasangan'
+  const n2 = settings.name2?.trim() || 'Pasangan'
   // Nama bawaan dipakai utuh agar tidak jadi "Pasangan & Pasangan"
   const short = (n, set) => (set ? n.split(/\s+/)[0] : n)
-  Object.assign(USERS.p1, { name: n1, short: short(n1, settings.name1?.trim()), initial: n1 === 'Saya' ? '1' : n1[0].toUpperCase(), role: settings.role1 || 'Calon Pengantin Pria', photo: settings.profiles?.p1?.photo || '' })
-  Object.assign(USERS.p2, { name: n2, short: short(n2, settings.name2?.trim() || settings.partner?.name?.trim()), initial: n2 === 'Pasangan' ? '2' : n2[0].toUpperCase(), role: settings.role2 || 'Calon Pengantin Wanita', photo: settings.profiles?.p2?.photo || '' })
+  Object.assign(USERS.p1, { name: n1, short: short(n1, settings.name1?.trim()), initial: n1 === 'Saya' ? '1' : n1[0].toUpperCase(), role: 'Kepala keluarga', photo: settings.profiles?.p1?.photo || '' })
+  Object.assign(USERS.p2, { name: n2, short: short(n2, settings.name2?.trim()), initial: n2 === 'Pasangan' ? '2' : n2[0].toUpperCase(), role: 'Pasangan', photo: settings.profiles?.p2?.photo || '' })
   USERS.berdua.role = `${n1} & ${n2}`
   // Anggota tambahan (mis. anak) dengan akses terbatas
   for (const k of Object.keys(USERS)) if (k.startsWith('m_')) delete USERS[k]

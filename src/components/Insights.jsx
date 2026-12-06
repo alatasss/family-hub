@@ -1,0 +1,84 @@
+/* Tampilan ulasan: daftar ulasan, kisi angka, dan strip "Ulasan" di setiap halaman ringkasan. */
+import { useMemo, useState } from 'react'
+import { TriangleAlert, AlertCircle, CircleCheck, Info, ArrowRight, TrendingUp, TrendingDown } from 'lucide-react'
+import { useStore } from '../store/store'
+import { moduleReview, periodOf, TONE, fmtMetric } from '../lib/insights'
+import { cx } from '../lib/utils'
+
+const TONE_ICON = { alert: TriangleAlert, warn: AlertCircle, good: CircleCheck, info: Info }
+
+export function InsightList({ items, empty = 'Tidak ada catatan khusus.', className }) {
+  if (!items.length) return <p className={cx('text-sm opacity-60', className)}>{empty}</p>
+  return (
+    <ul className={cx('space-y-2', className)}>
+      {items.map((x, i) => {
+        const Icon = TONE_ICON[x.tone]
+        return (
+          <li key={i} className="flex items-start gap-2.5 text-sm leading-snug">
+            <Icon size={16} className="mt-0.5 shrink-0" style={{ color: TONE[x.tone].color }} aria-label={TONE[x.tone].label} />
+            <span>{x.text}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+export function MetricGrid({ metrics }) {
+  if (!metrics.length) return null
+  return (
+    <dl className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3 xl:grid-cols-4">
+      {metrics.map((m) => (
+        <div key={m.label} className="min-w-0">
+          <dt className="flex min-w-0 items-center gap-1.5 text-xs"><span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose" /><span className="truncate opacity-65">{m.label}</span></dt>
+          <dd className="t-bold mt-0.5 truncate pl-3 text-base">{fmtMetric(m)}</dd>
+          {m.delta && (
+            <dd className={cx('mt-0.5 ml-3 inline-flex items-center gap-1 text-[11px]', m.delta.good ? 'text-[#3E9C78]' : 'text-rose-dark')} title={`dibanding ${m.delta.prevLabel}`}>
+              {m.delta.pct > 0 ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
+              {Math.round(Math.abs(m.delta.pct) * 100)}% <span className="opacity-70">vs {m.delta.prevLabel}</span>
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+const RANGES = [['week', 'Minggu ini'], ['month', 'Bulan ini'], ['year', 'Tahun ini']]
+
+/** Strip ulasan di halaman ringkasan modul */
+export function ReviewStrip({ moduleId, onOpen }) {
+  const { data } = useStore()
+  const [kind, setKind] = useState('month')
+  const r = useMemo(() => moduleReview(data, moduleId, periodOf(kind)), [data, moduleId, kind])
+  const top = r.insights.slice(0, 3)
+  const more = r.insights.length - top.length
+  return (
+    <section aria-label="Ulasan" className="glass shrink-0 p-4">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="t-bold text-sm">Ulasan</h2>
+        <div role="tablist" aria-label="Periode ulasan" className="flex rounded-lg bg-charcoal/5 p-0.5 dark:bg-white/8">
+          {RANGES.map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
+              className={cx('t-med cursor-pointer rounded-md px-2.5 py-1 text-[11px] transition', kind === k ? 'bg-white text-rose-dark shadow-sm dark:bg-white/15 dark:text-white' : 'opacity-60 hover:opacity-100')}>{l}</button>
+          ))}
+        </div>
+        <span className="flex gap-2 text-[11px]">
+          {['alert', 'warn', 'good'].map((t) => {
+            const n = r.insights.filter((x) => x.tone === t).length
+            return n ? <span key={t} className="t-med rounded-full px-2 py-0.5" style={{ background: `${TONE[t].color}1f`, color: TONE[t].color }}>{n} {TONE[t].label.toLowerCase()}</span> : null
+          })}
+        </span>
+        <button type="button" onClick={() => onOpen?.(kind)} className="t-med ml-auto inline-flex cursor-pointer items-center gap-1 text-xs text-rose-dark hover:underline">
+          Laporan lengkap <ArrowRight size={13} aria-hidden="true" />
+        </button>
+      </div>
+      {top.length ? (
+        <div className="grid gap-x-6 gap-y-2 md:grid-cols-3">
+          {top.map((x, i) => <InsightList key={i} items={[x]} />)}
+        </div>
+      ) : <p className="text-sm opacity-60">Belum ada ulasan untuk periode ini. Ulasan muncul otomatis setelah ada catatan.</p>}
+      {more > 0 && <p className="mt-2 text-[11px] opacity-60">+{more} ulasan lain di laporan lengkap</p>}
+    </section>
+  )
+}

@@ -1,13 +1,32 @@
 import { useMemo, useRef, useState } from 'react'
 import { COL_IMG } from '../data/illus'
 import { motion } from 'framer-motion'
-import { Plus, Pencil, Check, Search, Trash2, Download, Paperclip, Upload, X, Phone, MessageCircle, FileText, ImageIcon } from 'lucide-react'
+import { Plus, Pencil, Check, Search, Trash2, Download, Paperclip, Upload, X, Phone, MessageCircle, FileText, ImageIcon, WalletCards, ArrowLeftRight } from 'lucide-react'
+import { isOpen } from '../lib/approval'
+import { ReviewBadge } from '../components/Review'
 import { saveFile, deleteFiles, downloadFile, openFile, fmtSize, MAX_FILE, downloadCSV } from '../lib/files'
 import { useStore } from '../store/store'
 import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, Toggle } from '../components/ui'
 import { COLLECTIONS } from '../data/modules'
 import { PAST_COLS, ANNUAL } from '../lib/collections'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
+import { isTransfer, isIncome, isLive, walletStats, walletName } from '../lib/finance'
+
+// Form mengisi penuh: kolom lebar (textarea, file, pilihan orang, wide) satu baris penuh;
+// kolom pendek berpasangan, dan bila jumlahnya ganjil kolom terakhir dibuat melebar.
+const isFull = (x) => x.wide || x.type === 'who' || x.type === 'textarea' || x.type === 'files'
+const fullSet = (fields) => {
+  const out = new Set(); let run = []
+  const flush = () => { if (run.length % 2) out.add(run[run.length - 1].k); run = [] }
+  for (const x of fields) { if (isFull(x)) { flush(); out.add(x.k) } else run.push(x) }
+  flush()
+  return out
+}
+
+/** Kolom yang tampil untuk isian saat ini (beberapa kolom hanya muncul untuk jenis tertentu) */
+export const shownFields = (def, f) => def.fields.filter((x) => !x.when || x.when(f))
+const labelOf = (x, f) => x.labelFor?.(f) ?? x.label
+const optionsOf = (x, f) => x.optionsFor?.(f) ?? x.options
 
 const blankFor = (def, user) => Object.fromEntries(def.fields.map((f) => [f.k,
   f.type === 'bool' ? false : f.type === 'files' ? [] : f.type === 'who' ? (user?.startsWith('m_') ? 'berdua' : user ?? 'berdua') : f.type === 'select' ? f.options[0] : '']))
@@ -18,9 +37,19 @@ export function ItemForm({ col, initial, onClose }) {
   const [f, setF] = useState(() => {
     const b = blankFor(def, user)
     if (def.date && PAST_COLS.has(col)) b[def.date] = addDays(0)
-    return initial?.id ? { ...b, ...initial } : b
+    // usulan perubahan milikku yang masih menunggu: lanjutkan dari nilai usulan
+    const rv = initial?.review
+    const base = rv?.action === 'update' && isOpen(rv) ? { ...initial, ...rv.proposed } : initial
+    const start = { ...b, ...(base ?? {}) }
+    if (!base?.id) for (const fl of def.fields) if (fl.optionsFor) { const o = fl.optionsFor(start); if (!o.includes(start[fl.k])) start[fl.k] = o[0] }
+    return start
   })
-  const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
+  // kategori mengikuti jenis: bila pilihan lama tidak cocok lagi, pakai pilihan pertama
+  const set = (k, v) => setF((x) => {
+    const n = { ...x, [k]: v }
+    for (const fl of def.fields) if (fl.optionsFor && fl.k !== k) { const o = fl.optionsFor(n); if (!o.includes(n[fl.k])) n[fl.k] = o[0] }
+    return n
+  })
   const fileKeys = def.fields.filter((x) => x.type === 'files').map((x) => x.k)
   const filesOf = (rec) => fileKeys.flatMap((k) => rec?.[k] ?? [])
   // Batal: hapus file yang baru diunggah tapi tidak disimpan
@@ -31,22 +60,45 @@ export function ItemForm({ col, initial, onClose }) {
   }
   const submit = (e) => {
     e.preventDefault()
-    const missing = def.fields.find((x) => x.req && !String(f[x.k] ?? '').trim())
-    if (missing) return toast(`${missing.label} wajib diisi`, 'warn')
+    const shown = shownFields(def, f)
+    const missing = shown.find((x) => (x.req || x.reqIf?.(f)) && !String(f[x.k] ?? '').trim())
+    if (missing) return toast(`${labelOf(missing, f)} wajib diisi`, 'warn')
+    const bad = def.validate?.(f)
+    if (bad) return toast(bad, 'warn')
     const rec = { ...f }
+    // kolom yang tidak berlaku untuk jenis ini dikosongkan
+    def.fields.forEach((x) => { if (x.when && !shown.includes(x)) rec[x.k] = '' })
+    // waktu selesai dicatat untuk laporan (mis. kapan tagihan dibayar)
+    if (def.done && !!rec[def.done] !== !!initial?.[def.done]) { rec.completedAt = rec[def.done] ? new Date().toISOString() : null; rec.completedBy = rec[def.done] ? user : null }
     def.fields.forEach((x) => { if (x.type === 'money' || x.type === 'number') rec[x.k] = rec[x.k] === '' ? '' : Number(rec[x.k]) })
     const name = String(rec[def.primary] ?? def.singular).slice(0, 40)
     const now = new Set(filesOf(rec).map((x) => x.id))
-    deleteFiles(filesOf(initial).filter((x) => !now.has(x.id)))
-    if (initial?.id) { update(col, initial.id, rec, `memperbarui ${def.singular} '${name}'`); toast('Tersimpan') }
+    if (initial?.id) {
+      // file yang dilepas baru dihapus bila perubahan langsung berlaku (bukan usulan yang menunggu)
+      if (update(col, initial.id, rec, `memperbarui ${def.singular} '${name}'`)) { deleteFiles(filesOf(initial).filter((x) => !now.has(x.id))); toast('Tersimpan') }
+    }
     else { add(col, rec, `menambahkan ${def.singular} '${name}'`); toast(`${def.singular[0].toUpperCase() + def.singular.slice(1)} ditambahkan`) }
     onClose()
   }
+  const shown = shownFields(def, f)
+  const full = fullSet(shown)
   const input = (x) => {
     const v = f[x.k] ?? ''
     switch (x.type) {
       case 'textarea': return <textarea className="input min-h-24" placeholder="Tulis di sini…" value={v} onChange={(e) => set(x.k, e.target.value)} />
-      case 'select': return <select className="input" value={v} onChange={(e) => set(x.k, e.target.value)}>{x.options.map((o) => <option key={o}>{o}</option>)}</select>
+      case 'select': {
+        const o = optionsOf(x, f)
+        const list = v && !o.includes(v) ? [v, ...o] : o // nilai lama tetap terlihat
+        return <select className="input" value={v} onChange={(e) => set(x.k, e.target.value)}>{list.map((o) => <option key={o} value={o}>{o || 'Pilih'}</option>)}</select>
+      }
+      case 'wallet': {
+        const ws = (data.fin_wallets ?? []).filter((w) => x.k !== 'to_wallet' || w.id !== f.wallet)
+        return (
+          <select className="input" value={v} onChange={(e) => set(x.k, e.target.value)}>
+            <option value="">{(data.fin_wallets ?? []).length ? (x.req || x.reqIf?.(f) ? 'Pilih dompet' : 'Tanpa dompet') : 'Belum ada dompet — tambahkan di Dompet & Kantong'}</option>
+            {ws.map((w) => <option key={w.id} value={w.id}>{w.name}{w.kind ? ` · ${w.kind}` : ''}</option>)}
+          </select>)
+      }
       case 'child': return (
         <select className="input" value={v} onChange={(e) => set(x.k, e.target.value)}>
           <option value="">{data.children.length ? 'Pilih anak' : 'Tambahkan profil anak dulu'}</option>
@@ -55,22 +107,23 @@ export function ItemForm({ col, initial, onClose }) {
       case 'who': return <WhoSelect value={v} onChange={(w) => set(x.k, w)} />
       case 'files': return <FilesInput value={v || []} onChange={(list) => set(x.k, list)} accept={x.accept} />
       case 'tel': return <input type="tel" inputMode="tel" className="input" placeholder="08…" value={v} onChange={(e) => set(x.k, e.target.value)} />
-      case 'bool': return <Toggle checked={!!v} onChange={(b) => set(x.k, b)} label={x.label} on={x.label} off={/^sudah$/i.test(x.label) ? 'Belum' : `Belum ${x.label.toLowerCase()}`} />
+      case 'bool': return <Toggle checked={!!v} onChange={(b) => set(x.k, b)} label={x.label} on={x.label} off={/^sudah$/i.test(x.label) ? 'Belum' : /^sudah /i.test(x.label) ? x.label.replace(/^sudah/i, 'Belum') : `Belum ${x.label.toLowerCase()}`} />
       case 'money': return <div className="relative"><span className="t-med pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#8A6A78]">Rp</span><input type="number" inputMode="numeric" min="0" placeholder="0" className="input !pl-11" value={v} onChange={(e) => set(x.k, e.target.value)} /></div>
+      case 'email': return <input type="email" className="input" placeholder="nama@email.com" value={v} onChange={(e) => set(x.k, e.target.value)} />
       default: return <input type={x.type === 'number' ? 'number' : x.type} inputMode={x.type === 'number' ? 'decimal' : undefined} className="input" value={v} onChange={(e) => set(x.k, e.target.value)} />
     }
   }
   return (
     <Modal open onClose={cancel} img={COL_IMG[col]} title={`${initial?.id ? 'Ubah' : 'Tambah'} ${def.singular}`} subtitle={`${def.title} · ${def.empty}`}>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
-        {def.fields.map((x) => <Field key={x.k} label={x.label} req={x.req} className={x.wide || x.type === 'who' || x.type === 'textarea' || x.type === 'files' ? 'sm:col-span-2' : ''}>{input(x)}</Field>)}
-        <div className="sm:col-span-2"><FormActions onCancel={cancel} onDelete={initial?.id ? () => { deleteFiles(filesOf(initial)); remove(col, initial.id, `menghapus ${def.singular}`); toast('Dihapus', 'delete'); onClose() } : null} /></div>
+        {shown.map((x) => <Field key={x.k} label={labelOf(x, f)} req={x.req || x.reqIf?.(f)} className={full.has(x.k) ? 'sm:col-span-2' : ''}>{input(x)}</Field>)}
+        <div className="sm:col-span-2"><FormActions onCancel={cancel} onDelete={initial?.id ? () => { if (remove(col, initial.id, `menghapus ${def.singular}`)) { deleteFiles(filesOf(initial)); toast('Dihapus', 'delete') } onClose() } : null} /></div>
       </form>
     </Modal>
   )
 }
 
-/** Unggah banyak file (drag & drop atau pilih) — disimpan di perangkat (IndexedDB) */
+/** Unggah banyak file (drag & drop atau pilih) — disimpan di Supabase Storage */
 function FilesInput({ value, onChange, accept }) {
   const { toast } = useStore()
   const ref = useRef(null)
@@ -82,9 +135,12 @@ function FilesInput({ value, onChange, accept }) {
     if (big.length) toast(`${big.length} file melebihi ${fmtSize(MAX_FILE)}`, 'warn')
     setBusy(true)
     try {
-      const saved = await Promise.all(files.filter((x) => x.size <= MAX_FILE).map(saveFile))
-      onChange([...value, ...saved])
-    } catch { toast('Gagal menyimpan file', 'warn') }
+      const res = await Promise.allSettled(files.filter((x) => x.size <= MAX_FILE).map(saveFile))
+      const saved = res.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+      const failed = res.find((r) => r.status === 'rejected')
+      if (saved.length) onChange([...value, ...saved])
+      if (failed) toast(failed.reason?.message || 'Gagal mengunggah file', 'warn')
+    } catch { toast('Gagal mengunggah file', 'warn') }
     setBusy(false)
   }
   return (
@@ -95,7 +151,7 @@ function FilesInput({ value, onChange, accept }) {
         className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-left transition', over ? 'border-[#62BE9A] bg-[#62BE9A]/8' : 'border-[#EDE5E1] bg-white hover:border-[#62BE9A]/60 dark:border-white/15 dark:bg-white/5')}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><Upload size={16} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="t-med block text-sm">{busy ? 'Menyimpan…' : 'Klik atau seret file ke sini'}</span>
+          <span className="t-med block text-sm">{busy ? 'Mengunggah…' : 'Klik atau seret file ke sini'}</span>
           <span className="block text-[11px] opacity-60">Foto atau PDF · maks {fmtSize(MAX_FILE)} per file</span>
         </span>
       </button>
@@ -119,7 +175,7 @@ function FilesInput({ value, onChange, accept }) {
 /** Lampiran di baris: lihat & unduh */
 function FileChips({ files }) {
   const { toast } = useStore()
-  const run = async (fn, m) => { if (!(await fn(m))) toast('File tidak ditemukan di perangkat ini', 'warn') }
+  const run = async (fn, m) => { if (!(await fn(m))) toast('File tidak ditemukan di penyimpanan', 'warn') }
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {files.map((m) => (
@@ -154,7 +210,8 @@ export function useCollectionStats(col) {
   return useMemo(() => {
     const items = data[col] ?? []
     const total = col === 'fin_tx'
-      ? items.reduce((s, i) => s + (i.type === 'Pemasukan' ? 1 : -1) * (Number(i.amount) || 0), 0)
+      ? items.filter((i) => isLive(i) && !isTransfer(i)).reduce((s, i) => s + (isIncome(i) ? 1 : -1) * (Number(i.amount) || 0), 0)
+      : col === 'fin_wallets' ? walletStats(data).total
       : def.amount ? items.reduce((s, i) => s + (Number(i[def.amount]) || 0), 0) : null
     const open = def.done ? items.filter((i) => !i[def.done]).length : null
     return { count: items.length, total, open }
@@ -162,14 +219,20 @@ export function useCollectionStats(col) {
 }
 
 function Row({ col, item, onEdit }) {
-  const { data, update, remove, toast, celebrate } = useStore()
+  const { data, update, remove, toast, celebrate, user } = useStore()
   const [ask, setAsk] = useState(false)
   const def = COLLECTIONS[col]
   const title = def.fields.find((f) => f.k === def.primary)?.type === 'child' ? data.children.find((c) => c.id === item[def.primary])?.name ?? 'Anak' : item[def.primary]
   const meta = []
   for (const x of def.fields) {
-    if (x.k === def.primary || x.k === def.amount || x.k === def.done) continue
+    if (x.k === def.primary || x.k === def.amount || x.k === def.done || x.more || (x.when && !x.when(item))) continue
     const v = item[x.k]
+    if (x.type === 'wallet') {
+      if (x.k === 'to_wallet' || !v) continue
+      const name = walletName(data, v) ?? 'Dompet terhapus'
+      meta.push(<span key={x.k} className="inline-flex items-center gap-1 whitespace-nowrap"><WalletCards size={12} aria-hidden="true" />{isTransfer(item) ? `${name} → ${walletName(data, item.to_wallet) ?? 'Dompet terhapus'}` : name}</span>)
+      continue
+    }
     if (v === '' || v == null || x.type === 'who' || x.type === 'textarea' || x.type === 'bool' || x.type === 'files') continue
     if (x.type === 'tel') { meta.push(
       <span key={x.k} className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -185,17 +248,18 @@ function Row({ col, item, onEdit }) {
   }
   const note = def.fields.find((x) => x.type === 'textarea' && x.k !== def.primary && item[x.k])
   const who = def.fields.find((x) => x.type === 'who')
-  const isIn = def.amount === 'amount' && col === 'fin_tx' && item.type === 'Pemasukan'
+  const isIn = def.amount === 'amount' && col === 'fin_tx' && isIncome(item)
+  const isMove = col === 'fin_tx' && isTransfer(item)
   const prog = def.progress && Number(item[def.progress[1]]) > 0 ? Math.min(100, (Number(item[def.progress[0]]) || 0) / Number(item[def.progress[1]]) * 100) : null
   const done = def.done ? !!item[def.done] : false
   const files = def.fields.filter((x) => x.type === 'files').flatMap((x) => item[x.k] ?? [])
-  const del = () => { deleteFiles(files); remove(col, item.id, `menghapus ${def.singular} '${String(title).slice(0, 40)}'`); toast('Dihapus', 'delete'); setAsk(false) }
+  const del = () => { if (remove(col, item.id, `menghapus ${def.singular} '${String(title).slice(0, 40)}'`)) { deleteFiles(files); toast('Dihapus', 'delete') } setAsk(false) }
   const toggle = () => {
-    update(col, item.id, { [def.done]: !done }, !done ? `menandai '${String(title).slice(0, 40)}' selesai` : null)
+    update(col, item.id, { [def.done]: !done, completedAt: !done ? new Date().toISOString() : null, completedBy: !done ? user : null }, !done ? `menandai '${String(title).slice(0, 40)}' selesai` : null)
     if (!done) { toast('Selesai'); celebrate() }
   }
   return (
-    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-4', done && 'opacity-60')}>
+    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-4', done && 'opacity-60', item.review?.action === 'delete' && item.review.status === 'pending' && 'opacity-70')}>
       {def.done && (
         <button onClick={toggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done}
           className={cx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition cursor-pointer', done ? 'rose-grad border-transparent text-white' : 'border-rose/50 hover:bg-rose/10')}>
@@ -206,7 +270,7 @@ function Row({ col, item, onEdit }) {
         <div className="flex items-start justify-between gap-3">
           <p translate="no" className={cx('min-w-0 break-words text-[15px] leading-snug', done && 'line-through')}>{title}</p>
           {def.amount && item[def.amount] !== '' && item[def.amount] != null && (
-            <p className={cx('t-med shrink-0 whitespace-nowrap text-[15px]', isIn && 'text-rose')}>{isIn ? '+' : ''}{rupiah(item[def.amount])}</p>
+            <p className={cx('t-med inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[15px]', isIn && 'text-rose', isMove && 'opacity-70')}>{isMove && <ArrowLeftRight size={13} aria-hidden="true" />}{isIn ? '+' : ''}{rupiah(item[def.amount])}</p>
           )}
         </div>
         {meta.length > 0 && <div className="t-light mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] opacity-80">{meta}</div>}
@@ -219,6 +283,7 @@ function Row({ col, item, onEdit }) {
         {def.progress && <p className="t-light mt-1 text-xs opacity-70">{fmtVal(def, item, def.progress[0])} dari {fmtVal(def, item, def.progress[1])}</p>}
         {note && <p translate="no" className="t-light mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-relaxed opacity-80">{item[note.k]}</p>}
         {files.length > 0 && <FileChips files={files} />}
+        <ReviewBadge col={col} item={item} onEdit={() => onEdit(item)} />
       </div>
       {who && item[who.k] && <Avatar who={item[who.k]} size={24} />}
       <div className="flex shrink-0 items-center gap-0.5">
@@ -256,7 +321,7 @@ export default function CollectionPage({ col, autoNew }) {
   const all = data[col] ?? []
   const exportCSV = () => {
     const cols = def.fields.filter((x) => x.type !== 'files')
-    const val = (x, it) => x.type === 'child' ? data.children.find((c) => c.id === it[x.k])?.name ?? '' : x.type === 'bool' ? (it[x.k] ? 'Ya' : 'Tidak') : it[x.k]
+    const val = (x, it) => x.type === 'wallet' ? walletName(data, it[x.k]) ?? '' : x.type === 'child' ? data.children.find((c) => c.id === it[x.k])?.name ?? '' : x.type === 'bool' ? (it[x.k] ? 'Ya' : 'Tidak') : it[x.k]
     const hasFiles = def.fields.some((x) => x.type === 'files')
     downloadCSV(`${def.title.toLowerCase().replace(/\W+/g, '-')}.csv`, [
       [...cols.map((x) => x.label), ...(hasFiles ? ['Lampiran'] : [])],

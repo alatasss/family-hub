@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { stillOf } from '../lib/icons'
+import { MusicButton } from '../lib/music'
+import { ReviewButton } from './Review'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Home, ListChecks, Wallet, Users, Store, CalendarDays, Images, Gift, StickyNote,
@@ -40,19 +43,12 @@ function navFor(moduleId) {
 /** Ikon menu: ilustrasi tanpa latar */
 const NavIcon = ({ n, active }) => (
   <span className="relative flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
-    {n.img ? <img src={n.img} alt="" className="h-7 w-7" draggable="false" /> : <n.icon size={16} strokeWidth={1.8} className="text-rose-dark" />}
+    {n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-7 w-7" draggable="false" /> : <n.icon size={16} strokeWidth={1.8} className="text-rose-dark" />}
   </span>
 )
 
-export const Background = () => (
-  <>
-    <div className="mesh" />
-    <motion.div className="blob" style={{ width: 380, height: 380, background: '#FFAAA5', top: '-6%', left: '-6%' }} animate={{ x: [0, 60, 0], y: [0, 40, 0] }} transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }} />
-    <motion.div className="blob" style={{ width: 320, height: 320, background: '#A8E6CF', bottom: '5%', right: '-4%' }} animate={{ x: [0, -50, 0], y: [0, -60, 0] }} transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }} />
-    <motion.div className="blob" style={{ width: 260, height: 260, background: '#FFD3B6', bottom: '-6%', left: '30%' }} animate={{ x: [0, 40, -20, 0], y: [0, -30, 0] }} transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }} />
-    <motion.div className="blob" style={{ width: 240, height: 240, background: '#DCEDC1', top: '30%', left: '55%' }} animate={{ x: [0, -40, 0], y: [0, 50, 0] }} transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }} />
-  </>
-)
+/** Latar polos: putih di mode terang, hitam pekat di mode gelap (tanpa animasi supaya ringan) */
+export const Background = () => <div className="mesh" />
 
 export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onSettings, children }) {
   const { me, theme, toggleTheme, signOut, data } = useStore()
@@ -94,17 +90,21 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
             )
           })}
         </nav>
-        <div className="glass-strong mt-3 flex shrink-0 items-center gap-2 p-2">
-          <button onClick={onSettings} title="Profil & pengaturan" className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-left transition hover:opacity-80">
+        <div className="glass-strong mt-3 shrink-0 space-y-1.5 p-2">
+          <button onClick={onSettings} title="Profil & pengaturan" className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-1 text-left transition hover:bg-charcoal/5 dark:hover:bg-white/5">
             <Avatar who={me.id} size={32} />
             <span className="min-w-0 flex-1">
               <span translate="no" className="t-med block truncate text-sm leading-tight">{me.name}</span>
               <span className="block truncate text-[11px] opacity-65">{me.role}</span>
             </span>
           </button>
-          <LangSwitch up />
-          <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} className="!h-8 !w-8" />
-          <IconButton icon={LogOut} label="Keluar" onClick={signOut} className="!h-8 !w-8" />
+          <div className="flex items-center justify-between border-t border-charcoal/10 pt-1.5 dark:border-white/10">
+            <ReviewButton />
+            <MusicButton />
+            <LangSwitch up />
+            <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} className="!h-9 !w-9" />
+            <IconButton icon={LogOut} label="Keluar" onClick={signOut} className="!h-9 !w-9" />
+          </div>
         </div>
       </aside>
 
@@ -112,10 +112,12 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
       <header className="glass sticky top-0 z-30 m-3 flex items-center justify-between px-4 py-2.5 md:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <button onClick={onWorld} aria-label="Kembali ke Dashboard" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-charcoal dark:text-white"><ArrowLeft size={18} /></button>
-          <img src={mod.icon} alt="" className="h-8 w-8 shrink-0 rounded-lg" /><span className="t-bold truncate">{mod.name}</span>
+          <img src={stillOf(mod.icon)} alt="" className="h-8 w-8 shrink-0 rounded-lg" /><span className="t-bold truncate">{mod.name}</span>
         </div>
         <div className="flex items-center gap-1">
           <IconButton icon={Search} label="Cari" onClick={onSearch} />
+          <ReviewButton />
+          <MusicButton />
           <LangSwitch />
           <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
           <button onClick={onSettings} aria-label="Profil & pengaturan" className="cursor-pointer"><Avatar who={me.id} size={30} /></button>
@@ -137,7 +139,7 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
           return (
             <button key={n.id} onClick={() => (n.id === '__more' ? setMore(true) : go(n.id))} aria-current={active ? 'page' : undefined}
               className={cx('flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] t-med transition cursor-pointer', active ? 'text-rose' : 'opacity-70')}>
-              <span className={cx('flex h-8 w-8 items-center justify-center rounded-xl transition', active && 'bg-white shadow-md ring-2 ring-rose')}>{n.img ? <img src={n.img} alt="" className="h-7 w-7" /> : <n.icon size={17} strokeWidth={1.7} />}</span>
+              <span className={cx('flex h-8 w-8 items-center justify-center rounded-xl transition', active && 'bg-white shadow-md ring-2 ring-rose')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-7 w-7" /> : <n.icon size={17} strokeWidth={1.7} />}</span>
               {n.label}
             </button>
           )
@@ -151,7 +153,7 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
             <motion.div className="modal-glass absolute inset-x-3 bottom-3 grid grid-cols-3 gap-2 p-4" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
               {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).map((n) => (
                 <button key={n.id} onClick={() => go(n.id)} className={cx('flex flex-col items-center gap-1.5 rounded-2xl p-3 text-xs t-med cursor-pointer', page === n.id ? 'rose-grad' : 'hover:bg-white/40 dark:hover:bg-white/10')}>
-                  {n.img ? <img src={n.img} alt="" className="h-9 w-9" /> : <n.icon size={20} strokeWidth={1.6} />}{n.label}
+                  {n.img ? <img src={stillOf(n.img)} alt="" className="h-9 w-9" /> : <n.icon size={20} strokeWidth={1.6} />}{n.label}
                 </button>
               ))}
               <button onClick={() => { setMore(false); onWorld() }} className="col-span-3 t-bold mt-1 flex h-10 items-center justify-start gap-1.5 px-2 text-sm text-charcoal dark:text-white cursor-pointer"><ArrowLeft size={14} /> Kembali</button>
@@ -176,6 +178,8 @@ export function ProfileShell({ onWorld, children }) {
           <ArrowLeft size={16} aria-hidden="true" /> Kembali
         </motion.button>
         <div className="flex items-center gap-1.5">
+          <ReviewButton />
+          <MusicButton />
           <LangSwitch />
           <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
           <IconButton icon={LogOut} label="Keluar" onClick={signOut} />

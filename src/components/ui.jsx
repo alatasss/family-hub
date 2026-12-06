@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe } from 'lucide-react'
 import { illuOf } from '../data/illus'
@@ -90,7 +91,7 @@ export const InfoLabel = ({ icon: Icon, tone = 'green', children, className }) =
 /** Kepala halaman: ikon pink diam, judul 1 baris, keterangan sebagai label info */
 export const PageHeader = ({ icon: Icon, img, title, subtitle, actions, info }) => (
   <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div className="flex min-w-0 flex-1 items-center gap-3">
+    <div className="flex min-w-[min(100%,16rem)] flex-1 items-center gap-3">
       {(img || illuOf(Icon))
         ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-12 w-12 shrink-0" draggable="false" />
         : Icon && <Icon size={28} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-rose-dark" />}
@@ -185,17 +186,18 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
     }, 50)
     return () => clearTimeout(timer)
   }, [open])
-  return (
+  // Dirender langsung di <body> supaya tidak terpotong / bertumpuk di dalam kartu yang punya transform atau blur
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <div className="absolute inset-0 bg-charcoal/30 backdrop-blur-sm" onClick={onClose} />
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
             className={cx('modal-glass relative max-h-[90vh] w-full overflow-y-auto scrollbar-thin px-6 pb-6 rounded-b-none sm:rounded-b-[20px]', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 26, stiffness: 300 }}
           >
-            <div className="sticky top-0 z-10 -mx-6 mb-5 flex items-center gap-3 border-b border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#281824]">
+            <div className="sticky top-0 z-10 -mx-6 mb-5 flex items-center gap-3 border-b border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417]">
               {(img || illuOf(icon)) && <img src={img || illuOf(icon)} alt="" aria-hidden="true" className="h-10 w-10 shrink-0" draggable="false" />}
               <div className="min-w-0 flex-1">
                 <h3 className="t-bold truncate text-lg leading-tight">{title}</h3>
@@ -207,12 +209,13 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
 
 export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan' }) => (
-  <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-6 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#281824] sm:col-span-full">
+  <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417] sm:col-span-full">
     {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : <span />}
     <div className="flex gap-2">
       <Button type="button" variant="ghost" onClick={onCancel}>Batal</Button>
@@ -321,7 +324,7 @@ export function LangSwitch({ className, up }) {
       <AnimatePresence>
         {open && (
           <motion.div role="menu" initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}
-            className={cx('absolute z-50 w-56 rounded-2xl border border-charcoal/[0.06] bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(60,30,40,0.35)] dark:border-white/10 dark:bg-[#281824]', up ? 'bottom-11 left-0' : 'right-0 top-11')}>
+            className={cx('absolute z-50 w-56 rounded-2xl border border-charcoal/[0.06] bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(60,30,40,0.35)] dark:border-white/10 dark:bg-[#141417]', up ? 'bottom-11 left-0' : 'right-0 top-11')}>
             {LANGS.map((l) => (
               <button key={l.id} type="button" role="menuitemradio" aria-checked={lang === l.id} onClick={() => { setLang(l.id); setOpen(false) }}
                 className={cx('flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition', lang === l.id ? 'bg-[#62BE9A]/12 text-[#3E9C78]' : 'hover:bg-charcoal/5 dark:hover:bg-white/10')}>

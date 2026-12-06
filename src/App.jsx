@@ -1,14 +1,19 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { startTranslator, useLang } from './lib/i18n'
 import { useStore } from './store/store'
 import { Background, Layout, ProfileShell } from './components/Layout'
 import { Confetti, Toasts } from './components/ui'
 import SearchModal from './components/SearchModal'
-import { Splash, AuthPage } from './pages/Welcome'
+import { Splash, AuthPage, NewPassword } from './pages/Welcome'
+import { takeAuthUrlError } from './store/auth'
+import { ReviewCenter } from './components/Review'
 import SettingsPage, { JoinFamily } from './pages/Setup'
 import World from './pages/World'
 import ModuleHome from './pages/ModuleHome'
 import CollectionPage from './pages/Collection'
+import WalletsPage from './pages/Wallets'
+import ReportsPage from './pages/Reports'
+import { dueAutoReports, snapshot, reportName } from './lib/reports'
 import HomePage from './pages/Home'
 import Checklist from './pages/Checklist'
 import Budget from './pages/Budget'
@@ -23,10 +28,12 @@ import { COLLECTIONS } from './data/modules'
 const PREMARITAL = { home: HomePage, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
 
 export default function App() {
-  const { data, user, me, session, setUser, setPath, cloud, family, syncError } = useStore()
+  const { data, user, me, session, configured, family, syncError, recovery, retryFamily, signOut, setPath } = useStore()
   const [view, setView] = useState('world') // 'world' atau id modul
   const [page, setPage] = useState('home')
-  const [entry, setEntry] = useState(() => (new URLSearchParams(location.search).get('invite') ? 'signup' : null))
+  // Error dari tautan email / Google (mis. tautan kedaluwarsa) langsung ditampilkan di halaman Masuk
+  const [urlError] = useState(() => (configured ? takeAuthUrlError() : ''))
+  const [entry, setEntry] = useState(() => (urlError ? 'login' : new URLSearchParams(location.search).get('invite') ? 'signup' : null))
   const [search, setSearch] = useState(false)
   const [lang] = useLang()
   useEffect(() => { startTranslator() }, [])
@@ -37,24 +44,6 @@ export default function App() {
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   }, [session, user])
 
-  // Satu pemilik: akun pertama yang masuk menjadi pemilik keluarga (profil p1).
-  // Pasangan & anak bergabung lewat kode undangan, lalu otomatis memakai profilnya sendiri.
-  const profileOf = (d, email) => {
-    const mail = email?.trim().toLowerCase()
-    if (!mail) return null
-    if (!d.settings.ownerEmail || d.settings.ownerEmail === mail) return 'p1'
-    if (d.settings.partner?.status === 'joined' && d.settings.partner.email === mail) return 'p2'
-    return d.members.find((m) => m.status === 'joined' && m.email === mail)?.id ?? null
-  }
-  const profile = session && data ? profileOf(data, session.email) : null
-  useEffect(() => {
-    if (!session || !data) return
-    if (!data.settings.ownerEmail) {
-      setPath('settings', (s) => ({ ...s, ownerEmail: session.email.trim().toLowerCase(), name1: s.name1 || session.name || '' }))
-    }
-    if (profile && user !== profile) setUser(profile)
-  }, [session, data, profile, user]) // eslint-disable-line react-hooks/exhaustive-deps
-
   const allowed = (id) => !me?.member || me.modules.includes(id)
   const [autoNew, setAutoNew] = useState(false)
   const enter = (moduleId, p = 'home', opts) => {
@@ -62,22 +51,54 @@ export default function App() {
     setAutoNew(!!opts?.new); setView(moduleId); setPage(p); window.scrollTo({ top: 0 })
   }
   const toWorld = () => { setAutoNew(false); setView('world'); setPage('home'); window.scrollTo({ top: 0 }) }
+  const [reportInit, setReportInit] = useState(null)
+  const openReports = (init = {}) => { setAutoNew(false); setReportInit(init); setView('reports'); setPage('home'); window.scrollTo({ top: 0 }) }
+
+  // Laporan otomatis: saat minggu/bulan/tahun berakhir, buat laporannya sekali (oleh kepala keluarga / pasangan)
+  const autoDone = useRef(false)
+  useEffect(() => {
+    if (autoDone.current || !data || (user !== 'p1' && user !== 'p2')) return
+    autoDone.current = true
+    const due = dueAutoReports(data)
+    if (!due.length) return
+    const snaps = due.map((p) => snapshot(data, p, { auto: true, by: user }))
+    setPath('reports', (list = []) => [...snaps, ...list.filter((r) => !snaps.some((x) => x.id === r.id))].slice(0, 150),
+      `menyiapkan ${snaps.map((r) => reportName(r).toLowerCase()).join(' & ')} untuk ditinjau`)
+  }, [data, user]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const openSettings = () => { setAutoNew(false); setView('settings'); setPage('home'); window.scrollTo({ top: 0 }) }
 
   let content
   const loading = <div className="flex min-h-screen items-center justify-center opacity-70">Memuat…</div>
-  if (session === undefined) content = loading
-  else if (!session) content = entry ? <AuthPage key={entry} initialMode={entry} onBack={() => setEntry(null)} /> : <Splash onStart={() => setEntry('signup')} onLogin={() => setEntry('login')} />
-  else if (cloud && family === null) content = <JoinFamily />
-  else if (!data) content = loading
-  else if (!profile) content = <JoinFamily />
-  else if (user !== profile) content = <div className="flex min-h-screen items-center justify-center opacity-70">Memuat…</div>
+  if (!configured) content = (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-3 px-6">
+      <p className="t-bold text-2xl">Supabase belum terhubung</p>
+      <p className="text-sm leading-relaxed opacity-75">Isi <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (atau <code>VITE_SUPABASE_ANON_KEY</code>) di file <code>.env.local</code>, lalu jalankan ulang aplikasi.</p>
+    </div>
+  )
+  else if (session === undefined) content = loading
+  else if (!session) content = entry ? <AuthPage key={entry} initialMode={entry} initialError={urlError} onBack={() => setEntry(null)} /> : <Splash onStart={() => setEntry('signup')} onLogin={() => setEntry('login')} />
+  else if (recovery) content = <NewPassword />
+  else if (family === 'error') content = (
+    <div className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
+      <p className="t-bold text-xl">Data keluarga belum bisa dimuat</p>
+      <p className="text-sm opacity-70">Periksa koneksi internet, lalu coba lagi.</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={retryFamily} className="t-med h-11 cursor-pointer rounded-xl bg-[#62BE9A] px-5 text-sm text-white hover:brightness-105">Coba lagi</button>
+        <button type="button" onClick={signOut} className="t-med h-11 cursor-pointer rounded-xl px-5 text-sm ring-1 ring-black/10 hover:bg-black/5">Keluar</button>
+      </div>
+    </div>
+  )
+  else if (family === null) content = <JoinFamily />
+  else if (!data || !user) content = loading
+  else if (view === 'reports') content = <ProfileShell onWorld={toWorld}><ReportsPage key={JSON.stringify(reportInit)} initial={reportInit} /></ProfileShell>
   else if (view === 'settings') content = <ProfileShell onWorld={toWorld}><SettingsPage /></ProfileShell>
-  else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} />
+  else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} onReports={openReports} />
   else {
     let Page
-    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onSettings={openSettings} /> }
-    else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} />
+    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
+    else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} onReports={(kind) => openReports({ kind, module: view })} />
+    else if (page === 'fin_wallets') Page = <WalletsPage setPage={(p) => { setAutoNew(false); setPage(p) }} />
     else Page = <CollectionPage key={page} col={page} autoNew={autoNew} />
     content = <Layout module={view} page={page} setPage={(p) => { setAutoNew(false); setPage(p) }} onWorld={toWorld} onSearch={() => setSearch(true)} onSettings={openSettings}>{Page}</Layout>
   }
@@ -86,12 +107,13 @@ export default function App() {
     <>
       <Background />
       <Toasts />
-      {syncError && <div role="alert" className="fixed left-1/2 top-3 z-[100] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-2xl border border-red-300 bg-white px-4 py-3 text-sm text-red-800 shadow-lg dark:border-red-400/30 dark:bg-[#281824] dark:text-red-200">
+      {syncError && <div role="alert" className="fixed left-1/2 top-3 z-[100] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-2xl border border-red-300 bg-white px-4 py-3 text-sm text-red-800 shadow-lg dark:border-red-400/30 dark:bg-[#141417] dark:text-red-200">
         Sinkronisasi Supabase gagal: {syncError}
       </div>}
       <Confetti />
       <Fragment key={lang}>{content}</Fragment>
       <SearchModal open={search} onClose={() => setSearch(false)} onGo={(m, p) => enter(m, p)} />
+      {session && data && user && <ReviewCenter key={`review-${lang}`} onGo={(m, p) => (p === 'reports' ? openReports() : m ? enter(m, p) : toWorld())} />}
     </>
   )
 }

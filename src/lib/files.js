@@ -1,95 +1,60 @@
-// Penyimpanan file lampiran.
-// Mode cloud (Supabase): bucket privat family-files di {fid}/files/{id}.
-// Mode lokal / gagal unggah: IndexedDB di perangkat ini.
-// Catatan hanya menyimpan metadata: { id, name, size, type, cloud? }.
-import { supabase, supabaseEnabled } from './supabase'
+// Lampiran disimpan di Supabase Storage, bucket privat family-files, path {familyId}/files/{id}.
+// Catatan hanya menyimpan metadata: { id, name, size, type, cloud: true, fid }.
+import { supabase } from './supabase'
 
 let scope = null // id keluarga aktif
 export const setFileScope = (fid) => { scope = fid }
-const cloudPath = (meta) => `${meta.fid}/files/${meta.id}`
-const cloudBucket = 'family-files'
-const DB = 'family-hub-files'
-const STORE = 'files'
+const bucket = () => supabase.storage.from('family-files')
+const pathOf = (meta) => `${meta.fid}/files/${meta.id}`
 export const MAX_FILE = 15 * 1024 * 1024 // 15 MB per file
 
-let dbp
-const db = () => (dbp ??= new Promise((res, rej) => {
-  const r = indexedDB.open(DB, 1)
-  r.onupgradeneeded = () => r.result.createObjectStore(STORE)
-  r.onsuccess = () => res(r.result)
-  r.onerror = () => rej(r.error)
-}))
-const tx = async (mode, fn) => {
-  const d = await db()
-  return new Promise((res, rej) => {
-    const t = d.transaction(STORE, mode)
-    const out = fn(t.objectStore(STORE))
-    t.oncomplete = () => res(out?.result)
-    t.onerror = () => rej(t.error)
-  })
-}
-
 export async function saveFile(file) {
+  if (!scope) throw new Error('Keluarga belum terhubung.')
+  if (file.size > MAX_FILE) throw new Error(`${file.name} lebih dari 15 MB.`)
   const id = 'f_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-  const meta = { id, name: file.name, size: file.size, type: file.type || 'application/octet-stream' }
-  if (supabaseEnabled && scope) {
-    try {
-      const { error } = await supabase.storage.from(cloudBucket).upload(`${scope}/files/${id}`, file, {
-        contentType: meta.type,
-        upsert: false,
-      })
-      if (error) throw error
-      return { ...meta, cloud: true, fid: scope }
-    } catch (e) { console.warn('Unggah ke Cloud Storage gagal, disimpan di perangkat', e) }
-  }
-  await tx('readwrite', (s) => s.put(file, id))
+  const meta = { id, name: file.name, size: file.size, type: file.type || 'application/octet-stream', cloud: true, fid: scope }
+  const { error } = await bucket().upload(pathOf(meta), file, { contentType: meta.type, upsert: false })
+  if (error) throw new Error(`Gagal mengunggah ${file.name}: ${error.message}`)
   return meta
 }
-export const getFile = async (meta) => {
-  if (meta.cloud && supabaseEnabled) {
-    try {
-      const { data, error } = await supabase.storage.from(cloudBucket).download(cloudPath(meta))
-      if (error) throw error
-      return data
-    } catch { return null }
-  }
-  return tx('readonly', (s) => s.get(meta.id))
+export async function getFile(meta) {
+  if (!meta?.fid) return null // lampiran lama dari sebelum Supabase
+  const { data, error } = await bucket().download(pathOf(meta))
+  return error ? null : data
 }
-export const deleteFile = async (meta) => {
-  if (meta.cloud && supabaseEnabled) {
-    const { error } = await supabase.storage.from(cloudBucket).remove([cloudPath(meta)])
-    if (error) throw error
-    return
-  }
-  await tx('readwrite', (s) => s.delete(meta.id))
+export async function deleteFile(meta) {
+  if (!meta?.fid) return
+  const { error } = await bucket().remove([pathOf(meta)])
+  if (error) throw error
 }
 export async function deleteFiles(list) {
   const results = await Promise.allSettled((list ?? []).map(deleteFile))
-  const failed = results.filter((result) => result.status === 'rejected')
-  if (failed.length) console.warn(`${failed.length} lampiran gagal dihapus dari Supabase atau perangkat lokal`, failed)
+  const failed = results.filter((r) => r.status === 'rejected')
+  if (failed.length) console.warn(`${failed.length} lampiran gagal dihapus dari Supabase`, failed)
   return failed.length === 0
 }
 
-export async function downloadFile(meta) {
-  const blob = await getFile(meta)
+export async function downloadFile(meta, got) {
+  const blob = got ?? await getFile(meta)
   if (!blob) return false
-  const url = URL.createObjectURL(blob)
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: meta.name })
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 4000)
   return true
 }
+// Hanya jenis berkas yang tidak bisa menjalankan skrip yang dibuka di tab baru.
+// Blob URL berasal dari origin aplikasi: file HTML/SVG/XML yang dibuka langsung bisa mencuri sesi login.
+const SAFE_VIEW = /^(image\/(png|jpe?g|gif|webp|avif|bmp|heic|heif)|application\/pdf|text\/plain|text\/csv|audio\/[\w.+-]+|video\/[\w.+-]+)$/i
 export async function openFile(meta) {
   const blob = await getFile(meta)
   if (!blob) return false
-  const url = URL.createObjectURL(blob)
+  const type = (blob.type || meta.type || '').split(';')[0].trim()
+  if (!SAFE_VIEW.test(type)) return downloadFile(meta, blob)
+  const url = URL.createObjectURL(new Blob([blob], { type }))
   window.open(url, '_blank', 'noopener')
   setTimeout(() => URL.revokeObjectURL(url), 60000)
   return true
-}
-export async function fileURL(meta) {
-  const blob = await getFile(meta)
-  return blob ? URL.createObjectURL(blob) : null
 }
 
 export const fmtSize = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`)

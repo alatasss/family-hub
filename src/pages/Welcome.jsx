@@ -8,6 +8,7 @@ import sceneImg from '../assets/icons/scene.svg'
 import balloonImg from '../assets/icons/balloon.svg'
 import { LYRICS } from '../data/lyrics'
 import { cx } from '../lib/utils'
+import { useMusic, MusicButton } from '../lib/music'
 
 /* Grid modul: ikon bisa di-drag */
 function ModuleGrid() {
@@ -33,88 +34,6 @@ function ModuleGrid() {
   )
 }
 
-/* Musik latar dari YouTube: diputar lewat tombol di matahari */
-const SONG_ID = 'qzv9YqrTqFQ'
-const SONG_START = 145 // mulai dari menit 2:25
-
-function loadYouTubeApi() {
-  if (window.YT?.Player) return Promise.resolve(window.YT)
-  if (!window.__ytApiPromise) {
-    window.__ytApiPromise = new Promise((resolve) => {
-      const prev = window.onYouTubeIframeAPIReady
-      window.onYouTubeIframeAPIReady = () => { prev?.(); resolve(window.YT) }
-      const tag = document.createElement('script')
-      tag.src = 'https://www.youtube.com/iframe_api'
-      document.head.appendChild(tag)
-    })
-  }
-  return window.__ytApiPromise
-}
-// mulai muat API YouTube sedini mungkin, supaya lagu siap begitu halaman tampil
-if (typeof window !== 'undefined') loadYouTubeApi()
-
-function useSong(videoId) {
-  const holder = useRef(null)
-  const player = useRef(null)
-  const [playing, setPlaying] = useState(false)
-  const [ready, setReady] = useState(false)
-  const justUnmuted = useRef(false)
-  useEffect(() => {
-    let alive = true
-    let fallback
-    loadYouTubeApi().then((YT) => {
-      if (!alive || !holder.current) return
-      player.current = new YT.Player(holder.current, {
-        videoId,
-        width: 1,
-        height: 1,
-        playerVars: { autoplay: 1, controls: 0, start: SONG_START, playsinline: 1 },
-        events: {
-          onReady: (e) => {
-            if (!alive) return
-            setReady(true)
-            const p = e.target
-            p.unMute(); p.setVolume(100); p.playVideo() // coba putar otomatis dengan suara
-            // kalau browser menolak, putar tanpa suara dulu; suara menyala di interaksi pertama
-            fallback = setTimeout(() => {
-              if (alive && p.getPlayerState() !== YT.PlayerState.PLAYING) { p.mute(); p.playVideo() }
-            }, 700)
-          },
-          onStateChange: (e) => {
-            if (!alive) return
-            // selesai: ulangi lagi dari 2:25
-            if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(SONG_START, true); e.target.playVideo() }
-            setPlaying(e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING)
-          },
-        },
-      })
-    })
-    // Browser sering memblokir suara otomatis: putar pada interaksi pertama pengguna
-    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll']
-    const kick = () => {
-      events.forEach((ev) => window.removeEventListener(ev, kick, true))
-      const p = player.current
-      if (!p?.getPlayerState) return
-      const isPlaying = p.getPlayerState() === window.YT?.PlayerState?.PLAYING
-      if (p.isMuted?.() || !isPlaying) {
-        p.unMute(); p.playVideo()
-        justUnmuted.current = true // klik pertama di tombol matahari jangan malah menjeda
-        setTimeout(() => { justUnmuted.current = false }, 400)
-      }
-    }
-    events.forEach((ev) => window.addEventListener(ev, kick, { capture: true, passive: true }))
-    return () => { alive = false; clearTimeout(fallback); events.forEach((ev) => window.removeEventListener(ev, kick, true)); player.current?.destroy?.() }
-  }, [videoId])
-  const toggle = () => {
-    const p = player.current
-    if (!p?.playVideo) return
-    if (justUnmuted.current) return
-    if (playing) p.pauseVideo()
-    else p.playVideo()
-  }
-  const getTime = () => player.current?.getCurrentTime?.() ?? 0
-  return { holder, playing, ready, toggle, getTime }
-}
 
 /* Lirik karaoke: baris aktif tersorot pelan-pelan mengikuti waktu lagu */
 function Karaoke({ song, lyrics }) {
@@ -189,12 +108,11 @@ function WelcomePlane({ onDone }) {
   if (phase === 'wait' || phase === 'done') return null
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden" role="dialog" aria-modal="true" aria-label="Ucapan selamat datang">
-      <AnimatePresence>
-        {(phase === 'in' || phase === 'hold') && ( // blur sejak pesawat mulai masuk
-          <motion.div key="dim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}
-            className="pointer-events-auto absolute inset-0 bg-charcoal/10 backdrop-blur-[5px]" />
-        )}
-      </AnimatePresence>
+      {/* blur sejak pesawat masuk, memudar bersama pesawat yang pergi */}
+      <motion.div initial={{ opacity: 0 }}
+        animate={phase === 'out' ? { opacity: 0, transition: { duration: 2.2, ease: [0.55, 0, 0.75, 0.2] } } : { opacity: 1, transition: { duration: 0.6 } }}
+        onClick={phase === 'out' ? undefined : close}
+        className={`absolute inset-0 bg-charcoal/10 backdrop-blur-[5px] ${phase === 'out' ? 'pointer-events-none' : 'pointer-events-auto'}`} />
       <motion.div
         initial={{ x: '-110vw', y: 0, rotate: 0 }}
         animate={
@@ -291,12 +209,6 @@ function HeartBurst({ show, onDone }) {
         <motion.div key="burst" initial={{ opacity: 1 }} exit={{ opacity: 0, filter: 'blur(10px)', transition: { duration: 0.7 } }}
           className="pointer-events-none fixed inset-0 z-[60] overflow-hidden" aria-hidden="true">
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 bg-rose/20 backdrop-blur-[6px]" />
-          <motion.div initial={{ scale: 0, filter: 'blur(16px)' }} animate={{ scale: [0, 1.25, 1], filter: 'blur(0px)' }} transition={{ duration: 0.8, ease: 'easeOut' }}
-            className="absolute inset-0 flex items-center justify-center">
-            <motion.span animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 0.9, repeat: Infinity, delay: 0.8 }}>
-              <Heart className="h-48 w-48 text-rose drop-shadow-[0_20px_40px_rgba(255,139,148,0.6)] md:h-72 md:w-72" fill="currentColor" strokeWidth={0} />
-            </motion.span>
-          </motion.div>
           {hearts.map((h) => (
             <motion.span
               key={h.id}
@@ -317,7 +229,7 @@ function HeartBurst({ show, onDone }) {
 
 /* Halaman pembuka */
 export function Splash({ onLogin }) {
-  const song = useSong(SONG_ID)
+  const song = useMusic()
   const [noteOpen, setNoteOpen] = useState(false)
   const [burst, setBurst] = useState(false)
   return (
@@ -345,27 +257,26 @@ export function Splash({ onLogin }) {
             type="button"
             onClick={song.toggle}
             disabled={!song.ready}
-            aria-label={song.playing ? 'Jeda lagu' : 'Putar lagu'}
-            aria-pressed={song.playing}
+            aria-label={song.playing && song.enabled ? 'Matikan lagu' : 'Putar lagu'}
+            aria-pressed={song.playing && song.enabled}
             className="group absolute left-[83.2%] top-[10.9%] flex aspect-square w-[8.5%] -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full disabled:cursor-wait"
           >
             <span className="flex h-[70%] w-[70%] items-center justify-center text-charcoal transition group-hover:scale-110 group-active:scale-95">
-              {song.playing ? <Pause className="h-3/5 w-3/5" fill="currentColor" strokeWidth={0} /> : <Play className="ml-[8%] h-3/5 w-3/5" fill="currentColor" strokeWidth={0} />}
+              {song.playing && song.enabled ? <Pause className="h-3/5 w-3/5" fill="currentColor" strokeWidth={0} /> : <Play className="ml-[8%] h-3/5 w-3/5" fill="currentColor" strokeWidth={0} />}
             </span>
           </button>
-          {song.playing && <Karaoke song={song} lyrics={LYRICS} />}
-          <div className="pointer-events-none absolute -left-[9999px] top-0 h-px w-px overflow-hidden" aria-hidden="true"><div ref={song.holder} /></div>
+          {song.playing && song.enabled && <Karaoke song={song} lyrics={LYRICS} />}
         </div>
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }} className="mx-auto w-full max-w-[480px]">
         <div className="text-left">
           <div>
-            <h1 className="t-bold text-4xl md:text-5xl">Ali&rsquo;s Family</h1>
+            <h1 translate="no" className="t-bold text-4xl md:text-5xl">Assalamu&rsquo;alaikum</h1>
             <figure className="mt-4">
               <blockquote className="t-light text-[15px] leading-relaxed opacity-80">
                 &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.&rdquo;{' '}
-                <cite className="t-med whitespace-nowrap text-xs not-italic opacity-75">(QS. Ar-Rum: 21)</cite>
+                <cite className="whitespace-nowrap not-italic">(QS. Ar-Rum: 21)</cite>
               </blockquote>
             </figure>
           </div>
@@ -380,50 +291,50 @@ export function Splash({ onLogin }) {
 }
 
 /* Masuk / Daftar */
-export function AuthPage({ initialMode = 'login', onBack }) {
-  const { signIn, signUp, signInWithGoogle, toast, joinWithCode, checkInvite, checkInviteAsync, cloud } = useStore()
+export function AuthPage({ initialMode = 'login', initialError = '', onBack }) {
+  const { signIn, signUp, signInWithGoogle, resetPassword, toast } = useStore()
   const [mode, setMode] = useState(initialMode)
-  const inviteFromLink = new URLSearchParams(location.search).get('invite')?.trim() ?? ''
-  const [f, setF] = useState(() => ({ name: '', email: '', password: '', code: inviteFromLink.toUpperCase().slice(0, 6) }))
+  const inviteFromLink = (new URLSearchParams(location.search).get('invite') ?? '').trim().toUpperCase().slice(0, 6)
+  const [f, setF] = useState(() => ({ name: '', email: '', password: '', code: inviteFromLink }))
   const [show, setShow] = useState(false)
-  const [err, setErr] = useState('')
+  const [err, setErr] = useState(initialError)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
+  // Kode undangan disimpan sementara; setelah masuk, akun otomatis bergabung dengan kode ini
+  const keepCode = () => {
+    const code = f.code.trim().toUpperCase()
+    if (code && code.length !== 6) throw new Error('Kode undangan terdiri dari 6 karakter.')
+    try { if (code) sessionStorage.setItem('fh-invite', code); else sessionStorage.removeItem('fh-invite') } catch { /* abaikan */ }
+    return code
+  }
   const run = async (fn, { emailConfirmation = false } = {}) => {
     setErr(''); setNotice(''); setBusy(true)
     try {
       const s = await fn()
-      if (s) toast(`Selamat datang, ${s.name}`)
-      else if (emailConfirmation) setNotice(`Akun berhasil didaftarkan. Konfirmasi lewat tautan di email sebelum masuk. Data keluarga tersimpan setelah Anda membuat atau bergabung ke keluarga.${f.code.trim() ? ' Kode undangan akan tetap terisi setelah konfirmasi.' : ''}`)
+      if (s?.name) toast(`Selamat datang, ${s.name}`)
+      else if (emailConfirmation) setNotice(`Akun dibuat. Buka email dari kami dan klik tautan konfirmasi untuk masuk.${f.code.trim() ? ' Setelah itu kamu otomatis bergabung dengan kode undangan.' : ''} Periksa juga folder spam.`)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const submit = (e) => {
     e.preventDefault()
-    run(async () => {
-      if (mode === 'login') return signIn(f)
-      // Daftar dengan kode undangan: cek dulu kodenya, lalu gabung setelah akun dibuat
-      const code = f.code.trim().toUpperCase()
-      if (inviteFromLink && code.length < 4) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
-      if (code && code.length < 4) throw new Error('Kode undangan minimal 4 karakter.')
-      if (cloud) {
-        // Mode cloud: kode dipakai setelah akun dibuat, di layar "Gabung dengan kode" (sudah terisi otomatis)
-        if (code) { try { sessionStorage.setItem('fh-invite', code) } catch { /* abaikan */ } }
-        return signUp({ ...f, code })
-      }
-      if (code && !checkInvite(code)) throw new Error('Kode undangan tidak ditemukan atau sudah dipakai.')
-      const s = await signUp(f)
-      if (code) joinWithCode(code, f.email, f.name)
-      return s
-    }, { emailConfirmation: mode === 'signup' && cloud })
+    if (mode === 'login') return run(() => { keepCode(); return signIn(f) })
+    run(() => {
+      const code = keepCode()
+      if (inviteFromLink && !code) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
+      return signUp({ ...f, code })
+    }, { emailConfirmation: true })
   }
 
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col">
         <div className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-25px_rgba(98,190,154,0.6)] ring-1 ring-[#62BE9A]/20 md:p-6 dark:bg-white/5 dark:ring-white/10">
-          <button onClick={onBack} className="t-med inline-flex cursor-pointer items-center gap-1.5 text-sm text-rose-dark transition hover:opacity-75"><ArrowLeft size={16} /> Kembali</button>
+          <div className="flex items-center justify-between">
+            <button onClick={onBack} className="t-med inline-flex cursor-pointer items-center gap-1.5 text-sm text-rose-dark transition hover:opacity-75"><ArrowLeft size={16} /> Kembali</button>
+            <MusicButton />
+          </div>
           <h1 className="t-bold mt-5 text-[34px] leading-tight">{mode === 'login' ? 'Masuk' : 'Buat akun'}</h1>
           <p className="t-light mt-2 text-[15px] opacity-75">{mode === 'login' ? 'Selamat datang kembali.' : 'Gratis, tanpa kartu kredit.'}</p>
           <div className="mb-5 mt-6 grid grid-cols-2 rounded-2xl bg-[#62BE9A]/12 p-1" role="tablist">
@@ -434,8 +345,8 @@ export function AuthPage({ initialMode = 'login', onBack }) {
           </div>
           <form onSubmit={submit} className="grid gap-4" noValidate>
             {mode === 'signup' && <Field label="Nama"><input className="input" autoComplete="name" value={f.name} onChange={set('name')} /></Field>}
-            {mode === 'signup' && <Field label={inviteFromLink ? 'Kode undangan (wajib)' : 'Kode undangan (jika bergabung dengan keluarga)'} req={!!inviteFromLink} hint="Kosongkan hanya jika membuat keluarga baru.">
-              <input className="input t-bold uppercase tracking-[0.25em]" maxLength={6} required={!!inviteFromLink} placeholder={inviteFromLink ? 'Wajib diisi' : 'Kosongkan untuk keluarga baru'} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
+            {mode === 'signup' && <Field label="Kode undangan" req={!!inviteFromLink} hint={inviteFromLink ? 'Terisi otomatis dari tautan undangan.' : 'Isi jika kamu diundang pasangan atau keluarga. Kosongkan untuk membuat keluarga baru.'}>
+              <input className="input t-bold uppercase tracking-[0.25em]" maxLength={6} required={!!inviteFromLink} placeholder="ABC234" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />
             </Field>}
             <Field label="Email"><input className="input" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></Field>
             <Field label="Kata sandi">
@@ -446,6 +357,14 @@ export function AuthPage({ initialMode = 'login', onBack }) {
                 </button>
               </div>
             </Field>
+            {mode === 'login' && (
+              <button type="button" disabled={busy} className="t-med -mt-2 w-fit cursor-pointer justify-self-end text-xs text-[#3E9C78] hover:underline disabled:opacity-60"
+                onClick={async () => {
+                  setErr(''); setNotice(''); setBusy(true)
+                  try { await resetPassword(f.email); setNotice('Tautan untuk membuat kata sandi baru sudah dikirim ke email Anda. Periksa juga folder spam.') }
+                  catch (e) { setErr(e.message) } finally { setBusy(false) }
+                }}>Lupa kata sandi?</button>
+            )}
             {err && <p role="alert" className="tone-pink tone-bg tone-fg rounded-xl px-3 py-2 text-sm">{err}</p>}
             {notice && <p role="status" className="rounded-xl bg-[#62BE9A]/12 px-3 py-2 text-sm text-[#287A5A] dark:text-[#A8E6CF]">{notice}</p>}
             <button type="submit" disabled={busy} className="t-med flex h-12 cursor-pointer items-center justify-center rounded-xl bg-[#62BE9A] text-sm text-white shadow-[0_10px_24px_-10px_rgba(98,190,154,0.95)] transition hover:brightness-105 active:brightness-95 disabled:opacity-60">
@@ -454,11 +373,9 @@ export function AuthPage({ initialMode = 'login', onBack }) {
           </form>
           <div className="my-4 flex items-center gap-3 text-xs opacity-60"><span className="h-px flex-1 bg-current opacity-30" />atau<span className="h-px flex-1 bg-current opacity-30" /></div>
           <button type="button" disabled={busy} onClick={() => run(async () => {
-            const inviteCode = f.code.trim().toUpperCase()
-            if (mode === 'signup' && inviteFromLink && inviteCode.length < 4) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
-            if (inviteCode && inviteCode.length < 4) throw new Error('Kode undangan minimal 4 karakter.')
-            if (inviteCode) { try { sessionStorage.setItem('fh-invite', inviteCode) } catch { /* abaikan */ } }
-            return signInWithGoogle({ inviteCode })
+            const code = keepCode()
+            if (mode === 'signup' && inviteFromLink && !code) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
+            return signInWithGoogle({ inviteCode: code })
           })}
             className="t-med flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white text-sm ring-1 ring-[#62BE9A]/30 transition hover:bg-[#62BE9A]/5 disabled:opacity-60 dark:bg-white/5">
             <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -466,6 +383,47 @@ export function AuthPage({ initialMode = 'login', onBack }) {
           </button>
         </div>
       </motion.div>
+    </div>
+  )
+}
+
+/* Dibuka dari tautan "Lupa kata sandi" di email: buat kata sandi baru */
+export function NewPassword() {
+  const { updatePassword, cancelRecovery, session } = useStore()
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [show, setShow] = useState(false)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault(); setErr('')
+    if (pw.length < 6) return setErr('Kata sandi minimal 6 karakter.')
+    if (pw !== pw2) return setErr('Konfirmasi kata sandi belum sama.')
+    setBusy(true)
+    try { await updatePassword(pw) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
+      <div className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-25px_rgba(98,190,154,0.6)] ring-1 ring-[#62BE9A]/20 md:p-6 dark:bg-white/5 dark:ring-white/10">
+        <h1 className="t-bold text-[30px] leading-tight">Kata sandi baru</h1>
+        <p className="t-light mt-2 text-[15px] opacity-75">Untuk akun <span translate="no">{session?.email}</span></p>
+        <form onSubmit={submit} className="mt-6 grid gap-4" noValidate>
+          <Field label="Kata sandi baru">
+            <div className="relative">
+              <input className="input !pr-11" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+              <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-lg p-1.5 text-[#3E9C78] opacity-70 hover:opacity-100">
+                {show ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </Field>
+          <Field label="Ulangi kata sandi"><input className="input" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
+          {err && <p role="alert" className="tone-pink tone-bg tone-fg rounded-xl px-3 py-2 text-sm">{err}</p>}
+          <button type="submit" disabled={busy} className="t-med flex h-12 cursor-pointer items-center justify-center rounded-xl bg-[#62BE9A] text-sm text-white shadow-[0_10px_24px_-10px_rgba(98,190,154,0.95)] transition hover:brightness-105 disabled:opacity-60">
+            {busy ? 'Menyimpan…' : 'Simpan kata sandi'}
+          </button>
+          <button type="button" onClick={cancelRecovery} className="t-med cursor-pointer text-xs opacity-60 hover:opacity-100">Lewati</button>
+        </form>
+      </div>
     </div>
   )
 }

@@ -2,15 +2,13 @@
 import { ALL_COLLECTION_KEYS } from './modules'
 import { APP_NAME } from './constants'
 
-const code = () => Math.random().toString(36).slice(2, 8).toUpperCase()
-
 export const createSeed = () => ({
   version: 4,
   ...Object.fromEntries(ALL_COLLECTION_KEYS.map((k) => [k, []])),
   members: [],
   settings: {
-    name1: '', name2: '', role1: 'Calon Pengantin Pria', role2: 'Calon Pengantin Wanita',
-    weddingDate: '', akadVenue: '', resepsiVenue: '', inviteCode: code(),
+    name1: '', name2: '',
+    weddingDate: '', akadVenue: '', resepsiVenue: '',
   },
   tasks: [],
   budget: {
@@ -33,12 +31,20 @@ export const migrate = (d) => {
   const base = createSeed()
   const familyName = d.settings?.familyName?.trim()
   const previousDefaultNames = ["Ali's Family", 'Ali’s Family']
+  // Status undangan & kode kini dikelola server (Supabase), bukan di data keluarga.
+  // Peran juga tetap: kepala keluarga & pasangan.
+  // eslint-disable-next-line no-unused-vars
+  const { partner, ownerEmail, inviteCode, role1, role2, ...settings } = d.settings ?? {}
+  // eslint-disable-next-line no-unused-vars
+  const members = (d.members ?? []).map(({ code, status, ...m }) => m)
   return {
     ...base,
     ...d,
+    members,
     settings: {
       ...base.settings,
-      ...d.settings,
+      ...settings,
+      name2: settings.name2 || partner?.name || '',
       ...(previousDefaultNames.includes(familyName) ? { familyName: APP_NAME } : {}),
     },
     budget: d.budget ?? base.budget,

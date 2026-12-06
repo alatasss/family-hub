@@ -1,4 +1,6 @@
 import { locale } from '../lib/i18n'
+import { stillOf } from '../lib/icons'
+import { isLive, isIncome, isTransfer } from '../lib/finance'
 import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { ArrowRight, Bell, Plus, Check, BarChart3 } from 'lucide-react'
@@ -10,6 +12,7 @@ import { COL_IMG } from '../data/illus'
 import { getReminders } from '../lib/collections'
 import { rupiah, rupiahShort, fmtDate, cx } from '../lib/utils'
 import { CollectionList, ItemForm, useCollectionStats } from './Collection'
+import { ReviewStrip } from '../components/Insights'
 
 function Tile({ col, onOpen, i = 0 }) {
   const def = COLLECTIONS[col]
@@ -28,7 +31,7 @@ function FinanceSummary() {
   const s = useMemo(() => {
     const now = new Date()
     const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, name: d.toLocaleDateString(locale(), { month: 'short' }), Pemasukan: 0, Pengeluaran: 0 } })
-    for (const t of data.fin_tx) { const m = months.find((x) => t.date?.startsWith(x.key)); if (m) m[t.type === 'Pemasukan' ? 'Pemasukan' : 'Pengeluaran'] += Number(t.amount) || 0 }
+    for (const t of data.fin_tx) { if (!isLive(t) || isTransfer(t)) continue; const m = months.find((x) => t.date?.startsWith(x.key)); if (m) m[isIncome(t) ? 'Pemasukan' : 'Pengeluaran'] += Number(t.amount) || 0 }
     const cur = months[5]
     const emergency = data.fin_accounts.filter((a) => a.kind === 'Dana Darurat')
     const efBal = emergency.reduce((x, a) => x + (Number(a.balance) || 0), 0)
@@ -83,7 +86,7 @@ function FinanceSummary() {
   )
 }
 
-export default function ModuleHome({ moduleId, setPage }) {
+export default function ModuleHome({ moduleId, setPage, onReports }) {
   const { data } = useStore()
   const mod = moduleById(moduleId)
   const [adding, setAdding] = useState(null)
@@ -94,6 +97,8 @@ export default function ModuleHome({ moduleId, setPage }) {
     <div className="fit flex flex-col gap-4">
       <PageHeader img={mod.icon} title={mod.name} subtitle={mod.desc}
         actions={<Button icon={Plus} onClick={() => setAdding(first)}>Tambah {COLLECTIONS[first].singular}</Button>} />
+
+      <ReviewStrip moduleId={moduleId} onOpen={onReports} />
 
       <section aria-label="Ringkasan" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': n }}>
         {mod.cols.map((c, i) => <Tile key={c} i={i} col={c} onOpen={() => setPage(c)} />)}
@@ -115,7 +120,7 @@ export default function ModuleHome({ moduleId, setPage }) {
               {reminders.map((r) => (
                 <li key={r.col + r.id}>
                   <button onClick={() => setPage(r.col)} className="glass-strong flex w-full cursor-pointer items-center gap-3 p-3 text-left hover:border-rose/40">
-                    <img src={COL_IMG[r.col]} alt="" className="h-8 w-8 shrink-0" />
+                    <img src={stillOf(COL_IMG[r.col])} alt="" className="h-8 w-8 shrink-0" />
                     <div className="min-w-0 flex-1">
                       <p translate="no" className="truncate text-sm">{r.title}</p>
                       <p className="truncate text-xs opacity-65">{r.overdue ? 'Terlewat · ' : ''}{r.label}</p>

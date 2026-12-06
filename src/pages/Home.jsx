@@ -3,10 +3,13 @@ import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Wallet, Users, Store, ListChecks, CalendarHeart, Quote, Check, MapPin, Hourglass, Gift, Sun, Moon,
-  ListTodo, History, HeartHandshake, AlertCircle,
+  ListTodo, History, HeartHandshake, AlertCircle, Pencil,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Avatar, ApprovalBadge } from '../components/ui'
+import { Avatar, ApprovalBadge, Modal } from '../components/ui'
+import { WeddingForm } from './Setup'
+import { ReviewStrip } from '../components/Insights'
+import { IMG } from '../data/illus'
 import { StatCard, InfoPill, Panel, ActivityFeed, IconTile } from '../components/Dash'
 import { QUOTES, EVENT_TYPES, USERS } from '../data/constants'
 import { fmtDate, rupiahShort, addDays, cx } from '../lib/utils'
@@ -29,12 +32,13 @@ function useCountdown(target) {
 const pad = (n) => String(n).padStart(2, '0')
 const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0)
 
-export default function HomePage({ setPage, onSettings }) {
+export default function HomePage({ setPage, onSettings, onReports }) {
   const { data, me } = useStore()
   const reduce = useReducedMotion()
   const { toggle, approve } = useTaskActions()
   const cd = useCountdown(data.settings.weddingDate)
   const [qi, setQi] = useState(() => new Date().getDate() % QUOTES.length)
+  const [wedding, setWedding] = useState(false)
   useEffect(() => { const t = setInterval(() => setQi((i) => (i + 1) % QUOTES.length), 12000); return () => clearInterval(t) }, [])
 
   const s = useMemo(() => {
@@ -60,7 +64,7 @@ export default function HomePage({ setPage, onSettings }) {
   const night = hr >= 18 || hr < 4
 
   const stats = [
-    { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'settings' },
+    { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'wedding' },
     { img: STILL.checklist, icon: ListChecks, label: 'Persiapan', num: pct(s.done, s.tasks), fmt: (n) => `${Math.round(n)}%`, sub: s.tasks ? `${s.done} dari ${s.tasks} tugas` : 'Belum ada tugas', pct: pct(s.done, s.tasks), go: 'checklist' },
     { img: STILL.budget, icon: Wallet, label: 'Anggaran', num: s.spent, fmt: rupiahShort, sub: s.total ? `Terpakai dari ${rupiahShort(s.total)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.spent > s.total, go: 'budget' },
     { img: STILL.guests, icon: Users, label: 'Tamu hadir', num: s.confirmed, fmt: (n) => String(Math.round(n)), sub: `Dari ${s.totalPax} orang`, pct: pct(s.confirmed, s.totalPax), go: 'guests' },
@@ -87,21 +91,24 @@ export default function HomePage({ setPage, onSettings }) {
         <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
           <InfoPill icon={night ? Moon : Sun} tone="peach">Assalamu&rsquo;alaikum, <span translate="no">{me.short}</span></InfoPill>
           {cd.unset ? (
-            <button type="button" onClick={onSettings} className="cursor-pointer"><InfoPill icon={Hourglass} tone="pink">Atur tanggal pernikahan untuk hitung mundur</InfoPill></button>
+            <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Hourglass} tone="pink">Atur tanggal pernikahan untuk hitung mundur</InfoPill></button>
           ) : (
             <InfoPill icon={Hourglass} tone="green">
               {cd.done ? 'Hari bahagia telah tiba' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span> menuju akad</>}
             </InfoPill>
           )}
+          {!cd.unset && <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Pencil} tone="peach">Ubah data pernikahan</InfoPill></button>}
           {data.settings.akadVenue && <InfoPill icon={MapPin} tone="green">Akad: {data.settings.akadVenue}</InfoPill>}
           {data.settings.resepsiVenue && <InfoPill icon={MapPin} tone="green">Resepsi: {data.settings.resepsiVenue}</InfoPill>}
           {pendingApprovals.length > 0 && <button type="button" onClick={() => setPage('checklist')} className="cursor-pointer"><InfoPill icon={HeartHandshake} tone="pink">{pendingApprovals.length} keputusan menunggu persetujuan berdua</InfoPill></button>}
         </div>
       </header>
 
+      <ReviewStrip moduleId="premarital" onOpen={onReports} />
+
       {/* ── Kartu ringkasan pink ─────────────────────── */}
       <section aria-label="Ringkasan pra-nikah" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {stats.map((st, i) => <StatCard key={st.label} s={st} i={i} reduce={reduce} onOpen={() => setPage(st.go)} />)}
+        {stats.map((st, i) => <StatCard key={st.label} s={st} i={i} reduce={reduce} onOpen={() => (st.go === 'wedding' ? setWedding(true) : setPage(st.go))} />)}
       </section>
 
       <div className="fit-fill grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -185,6 +192,9 @@ export default function HomePage({ setPage, onSettings }) {
           </Panel>
         </div>
       </div>
+      <Modal open={wedding} onClose={() => setWedding(false)} img={IMG.premarital} title="Data pernikahan" subtitle="Untuk hitung mundur & info akad">
+        {wedding && <WeddingForm onDone={() => setWedding(false)} />}
+      </Modal>
     </div>
   )
 }

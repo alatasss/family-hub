@@ -17,7 +17,7 @@ function MoodForm({ onClose }) {
   const [f, setF] = useState({ title: '', tag: 'Dekorasi', image: '' })
   const onFile = (e) => {
     const file = e.target.files?.[0]; if (!file) return
-    if (file.size > 1.5e6) return toast('Gambar maks. 1,5 MB untuk versi demo', 'warn')
+    if (file.size > 1.5e6) return toast('Gambar maks. 1,5 MB', 'warn')
     const r = new FileReader(); r.onload = () => setF((x) => ({ ...x, image: r.result })); r.readAsDataURL(file)
   }
   const submit = (e) => {
