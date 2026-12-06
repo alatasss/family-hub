@@ -158,7 +158,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           {/* ── Pintasan halaman ───────────────────── */}
           {/* 9 halaman: 3 kolom di ponsel, 5 kolom di layar lebar supaya tetap 2 baris dan panel bawah tidak terpotong */}
-          <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-5 gap-1.5 sm:gap-3">
+          <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3">
             {tiles.map((t, i) => <IconTile key={t.id} hue={SEQ_HUES[i % SEQ_HUES.length]} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
           </section>
 

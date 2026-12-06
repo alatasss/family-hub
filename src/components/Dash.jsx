@@ -56,13 +56,13 @@ export function StatCard({ s, i, reduce, onOpen }) {
 }
 
 /** Ubin ikon ilustrasi: ukuran ikon & teks sama di Dashboard dan semua modul */
-export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick, hue }) {
+export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick, hue, className }) {
   return (
     <motion.button type="button" onClick={onClick} title={title} style={hue ? hueVars(hue) : undefined}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift')}>
-      {/* di ponsel (5 kolom): ikon 32px + nama kecil; angka jadi lencana di sudut, pengingat jadi titik */}
+      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift', className)}>
+      {/* di ponsel (4 kolom): ikon 32px + nama kecil; angka jadi lencana di sudut, pengingat jadi titik */}
       {badges.length > 0 && (
         <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-blush' : 'bg-[#F2A774]')} />
       )}

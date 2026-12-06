@@ -7,7 +7,7 @@ import { MusicButton } from '../lib/music'
 import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { HeartHandshake, BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+import { HeartHandshake, BellRing, LayoutGrid, ChevronUp, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, ActIcon, Avatar, LangSwitch } from '../components/ui'
@@ -218,6 +218,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const { data, me, user, signOut, theme, toggleTheme } = useStore()
   const reduce = useReducedMotion()
   const [menu, setMenu] = useState(null) // 'notif' | 'add' | 'me'
+  const [allMods, setAllMods] = useState(false) // ponsel: grid 4×3, sisanya di balik "Lainnya"
   const [tab, setTab] = useState('reminders')
   const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) ?? [] } catch { return [] } })
   const close = () => setMenu(null)
@@ -477,15 +478,24 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
           {/* ── Modul ─────────────────────────────────── */}
           <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-3 md:h-full md:grid-rows-3">
+            {/* ponsel: 4 kolom × 3 baris, ubin terakhir "Lainnya" membuka sisanya; layar lebar: 5 × 3 semua tampil */}
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3 md:h-full md:grid-rows-3">
               {allowed.map((m, i) => {
                 const { count, next } = modInfo(m)
                 return (
                   <IconTile key={m.id} hue={MODULE_HUE[m.id]} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
+                    className={!allMods && allowed.length > 12 && i >= 11 ? 'max-sm:!hidden' : undefined}
                     count={count}
                     badges={next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : []} />
                 )
               })}
+              {allowed.length > 12 && (
+                <button type="button" onClick={() => setAllMods((v) => !v)} aria-expanded={allMods}
+                  className="glass flex cursor-pointer flex-col items-center justify-center !rounded-xl px-0.5 py-2 text-center sm:hidden">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark dark:text-[#7FD3B0]">{allMods ? <ChevronUp size={18} aria-hidden="true" /> : <LayoutGrid size={18} aria-hidden="true" />}</span>
+                  <span className="t-bold mt-1 text-[10px] leading-tight">{allMods ? 'Tutup' : `Lainnya · ${allowed.length - 11}`}</span>
+                </button>
+              )}
             </div>
           </section>
 
