@@ -338,7 +338,6 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
             <FamilyLogo editable={!me?.member} />
             <div className="min-w-0">
               <FamilyName editable={!me?.member} compact />
-              <p className="truncate text-[11px] leading-tight opacity-55">{`${allowed.length} modul · ${me?.role ?? ""}`}</p>
             </div>
           </div>
 
