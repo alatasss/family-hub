@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.ck{animation:draw 2.6s ease-in-out infinite}.ck2{animation-delay:.35s}.ck3{animation-delay:.7s}.ring{animation:bob 1s ease-in-out infinite alternate}.sp{animation:tw 1.6s ease-in-out infinite}</style>
+<rect x="18" y="18" width="56" height="70" rx="10" fill="#FF8B94"/><rect x="24" y="26" width="44" height="56" rx="6" fill="#fff"/>
+<rect x="34" y="12" width="24" height="12" rx="5" fill="#2B2233"/>
+<rect x="31" y="34" width="9" height="9" rx="3" fill="#62BE9A"/><g class="a ck " style="--l:12;stroke-dasharray:12"><path d="M33 38.5 l2.2 2.3 l3.6 -4.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="45" y="36" width="16" height="5" rx="2.5" fill="#FFD3B6"/><rect x="31" y="50" width="9" height="9" rx="3" fill="#62BE9A"/><g class="a ck ck2" style="--l:12;stroke-dasharray:12"><path d="M33 54.5 l2.2 2.3 l3.6 -4.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="45" y="52" width="13" height="5" rx="2.5" fill="#FFD3B6"/><rect x="31" y="66" width="9" height="9" rx="3" fill="#62BE9A"/><g class="a ck ck3" style="--l:12;stroke-dasharray:12"><path d="M33 70.5 l2.2 2.3 l3.6 -4.3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><rect x="45" y="68" width="16" height="5" rx="2.5" fill="#FFD3B6"/>
+<g class="a ring"><circle cx="72" cy="24" r="8" fill="none" stroke="#F2C14E" stroke-width="3.5"/><path d="M68.5 17 l3.5 -4.5 l3.5 4.5 z" fill="#8ED1B5"/></g>
+<g class="a sp"><path d="M14 40 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#F2C14E"/></g></svg>

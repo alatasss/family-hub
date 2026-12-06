@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.sp{animation:tw 1.6s ease-in-out infinite}.bo{animation:bob 1.1s ease-in-out infinite alternate}</style>
+<path d="M48 12 l36 18 h-72 z" fill="#FF8B94"/><rect x="12" y="30" width="72" height="6" rx="2" fill="#FFAAA5"/><rect x="20" y="40" width="8" height="32" rx="2" fill="#FFD3B6"/><rect x="36" y="40" width="8" height="32" rx="2" fill="#FFD3B6"/><rect x="52" y="40" width="8" height="32" rx="2" fill="#FFD3B6"/><rect x="68" y="40" width="8" height="32" rx="2" fill="#FFD3B6"/><rect x="10" y="74" width="76" height="10" rx="3" fill="#62BE9A"/><circle cx="48" cy="24" r="3" fill="#F2C14E"/></svg>

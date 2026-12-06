@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.pulse{animation:draw 1.6s linear infinite}.cross{animation:beat 1.6s ease-in-out infinite}</style><path d="M34 26 V18 a5 5 0 0 1 5 -5 h18 a5 5 0 0 1 5 5 v8" fill="none" stroke="#2B2233" stroke-width="5"/><rect x="10" y="24" width="76" height="58" rx="11" fill="#62BE9A"/><g class="a cross"><rect x="41" y="35" width="14" height="36" rx="3.5" fill="#fff"/><rect x="30" y="46" width="36" height="14" rx="3.5" fill="#fff"/></g><circle cx="78" cy="76" r="12" fill="#FF8B94"/><g class="a pulse" style="--l:26;stroke-dasharray:26"><path d="M72 76 h3 l2 -4 l3 8 l2 -4 h3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>

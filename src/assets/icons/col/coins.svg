@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.sp{animation:tw 1.6s ease-in-out infinite}.bo{animation:bob 1.1s ease-in-out infinite alternate}</style>
+<ellipse cx="34" cy="70" rx="20" ry="7" fill="#F2A774"/><rect x="14" y="56" width="40" height="14" fill="#F2C14E"/><ellipse cx="34" cy="56" rx="20" ry="7" fill="#F8D774"/><ellipse cx="34" cy="50" rx="20" ry="7" fill="#F2A774"/><rect x="14" y="40" width="40" height="10" fill="#F2C14E"/><ellipse cx="34" cy="40" rx="20" ry="7" fill="#F8D774"/><g class="a bo"><circle cx="66" cy="40" r="16" fill="#F2C14E"/><circle cx="66" cy="40" r="11" fill="#F8D774"/><path d="M60 40 h12 M66 34 v12" stroke="#F2A774" stroke-width="3" stroke-linecap="round"/></g><g class="a sp"><path d="M80 72 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#FF8B94"/></g></svg>

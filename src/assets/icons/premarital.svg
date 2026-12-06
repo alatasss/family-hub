@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.tw{animation:tw 1.6s ease-in-out infinite}.gem{animation:bob 1s ease-in-out infinite alternate}</style><circle cx="48" cy="60" r="24" fill="none" stroke="#FF8B94" stroke-width="9"/><g class="a gem"><polygon points="32,24 41,12 55,12 64,24 48,40" fill="#62BE9A"/><polygon points="41,12 55,12 64,24 32,24" fill="#FFD3B6"/></g><g class="a tw"><path d="M76 8 L78 14 L84 16 L78 18 L76 24 L74 18 L68 16 L74 14 Z" fill="#2B2233"/></g></svg>

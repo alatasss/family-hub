@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.b1,.b2{animation:talk 1.4s ease-in-out infinite}.b2{animation-delay:.7s}@keyframes talk{0%,50%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(-3px) scale(1.04)}}</style><g class="a b1"><path d="M14 14 H56 a8 8 0 0 1 8 8 V46 a8 8 0 0 1 -8 8 H30 L18 64 V54 H14 a8 8 0 0 1 -8 -8 V22 a8 8 0 0 1 8 -8 Z" fill="#FF8B94"/><rect x="33" y="22" width="6" height="16" rx="3" fill="#fff"/><circle cx="36" cy="45" r="3.5" fill="#fff"/></g><g class="a b2"><path d="M82 36 H44 a8 8 0 0 0 -8 8 V68 a8 8 0 0 0 8 8 H66 L78 86 V76 H82 a8 8 0 0 0 8 -8 V44 a8 8 0 0 0 -8 -8 Z" fill="#62BE9A"/><path d="M63 67 c-6 -4 -11 -7.5 -11 -12 c0 -5 6 -6.5 11 -2 c5 -4.5 11 -3 11 2 c0 4.5 -5 8 -11 12 Z" fill="#fff"/></g></svg>

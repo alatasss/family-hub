@@ -1,0 +1,368 @@
+import { useEffect, useRef, useState } from 'react'
+import { STILL } from '../assets/icons/still'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil } from 'lucide-react'
+import { useStore } from '../store/store'
+import { APP_NAME } from '../data/constants'
+import { IconButton, Avatar, LangSwitch } from '../components/ui'
+import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
+import { MODULES, moduleById } from '../data/modules'
+import { USERS } from '../data/constants'
+import { getReminders } from '../lib/collections'
+import { fmtDate, timeAgo, cx, rupiahShort, isoDay } from '../lib/utils'
+
+/** Menu melayang kecil: tutup saat klik di luar atau tekan Escape */
+function Popover({ open, onClose, children, className, label }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const click = (e) => { if (ref.current && !ref.current.parentElement.contains(e.target)) onClose() }
+    const key = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', click); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', key) }
+  }, [open, onClose])
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div ref={ref} role="dialog" aria-label={label}
+          initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }}
+          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[74px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#281824] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+const QUICK = [
+  { label: 'Transaksi', module: 'finance', col: 'fin_tx' },
+  { label: 'Tagihan', module: 'operations', col: 'bills' },
+  { label: 'Goal keluarga', module: 'goals', col: 'goals' },
+  { label: 'Acara keluarga', module: 'operations', col: 'family_events' },
+  { label: 'Dokumen', module: 'vault', col: 'documents' },
+  { label: 'Catatan kesehatan', module: 'health', col: 'health_records' },
+]
+
+const SEEN_KEY = 'aw-pref-notif-seen'
+
+/** Perkecil gambar jadi persegi 160px (data URL) supaya ringan disimpan */
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = reject
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = reject
+      img.onload = () => {
+        const size = 160
+        const c = document.createElement('canvas'); c.width = size; c.height = size
+        const k = Math.max(size / img.width, size / img.height)
+        const w = img.width * k, h = img.height * k
+        c.getContext('2d').drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+        resolve(c.toDataURL('image/png'))
+      }
+      img.src = reader.result
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+/** Logo keluarga: kosong secara bawaan, klik untuk unggah / ganti, x untuk hapus */
+function FamilyLogo({ editable }) {
+  const { data, setPath, toast } = useStore()
+  const input = useRef(null)
+  const logo = data.settings.familyLogo
+  const pick = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (!f.type.startsWith('image/')) return toast('Pilih file gambar', 'warn')
+    try { const url = await shrinkImage(f); setPath('settings', (st) => ({ ...st, familyLogo: url })); toast('Logo keluarga diperbarui') }
+    catch { toast('Gambar tidak bisa dibaca', 'warn') }
+  }
+  return (
+    <div className="group relative shrink-0">
+      <button type="button" disabled={!editable} onClick={() => input.current?.click()}
+        aria-label={logo ? 'Ganti logo keluarga' : 'Unggah logo keluarga'} title={editable ? (logo ? 'Ganti logo' : 'Unggah logo') : undefined}
+        className={cx('flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl transition', logo ? '' : 'border-2 border-dashed border-rose/40 text-rose hover:border-rose hover:bg-rose/8', editable && 'cursor-pointer')}>
+        {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : editable && <ImagePlus size={16} aria-hidden="true" />}
+      </button>
+      {logo && editable && (
+        <button type="button" onClick={() => setPath('settings', (st) => ({ ...st, familyLogo: '' }))} aria-label="Hapus logo"
+          className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-charcoal text-white group-hover:flex"><X size={10} /></button>
+      )}
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} />
+    </div>
+  )
+}
+
+/** Nama keluarga yang bisa diganti langsung di judul */
+function FamilyName({ editable, compact }) {
+  const { data, setPath, toast } = useStore()
+  const name = data.settings.familyName?.trim() || APP_NAME
+  const [edit, setEdit] = useState(false)
+  const [v, setV] = useState(name)
+  const save = () => {
+    const n = v.trim()
+    setEdit(false)
+    if (!n || n === name) return setV(name)
+    setPath('settings', (st) => ({ ...st, familyName: n })); toast('Nama keluarga disimpan')
+  }
+  if (edit) return (
+    <form onSubmit={(e) => { e.preventDefault(); save() }} className="min-w-0">
+      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Escape') { setV(name); setEdit(false) } }}
+        maxLength={40} aria-label="Nama keluarga"
+        className={cx('t-bold w-full max-w-[520px] rounded-lg border border-rose/30 bg-white/70 px-2 leading-tight outline-none focus:border-rose dark:bg-white/5', compact ? 'text-lg' : 'text-[28px] md:text-[32px]')} />
+    </form>
+  )
+  return (
+    <h1 className="group flex min-w-0 items-center gap-1">
+      <span translate="no" className={cx('t-bold truncate leading-tight', compact ? 'text-lg' : 'text-[28px] md:text-[32px]')}>{name}</span>
+      {editable && (
+        <button type="button" onClick={() => { setV(name); setEdit(true) }} aria-label="Ganti nama keluarga" title="Ganti nama keluarga"
+          className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-rose opacity-0 transition hover:bg-rose/8 group-hover:opacity-70 focus:opacity-100"><Pencil size={14} /></button>
+      )}
+    </h1>
+  )
+}
+
+export default function World({ onEnter, onSearch, onSettings }) {
+  const { data, me, user, signOut, theme, toggleTheme } = useStore()
+  const reduce = useReducedMotion()
+  const [menu, setMenu] = useState(null) // 'notif' | 'add' | 'me'
+  const [tab, setTab] = useState('reminders')
+  const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) ?? [] } catch { return [] } })
+  const close = () => setMenu(null)
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [])
+
+  const allowed = me?.member ? MODULES.filter((m) => me.modules.includes(m.id)) : MODULES
+  const allowedIds = allowed.map((m) => m.id)
+  const upcoming = getReminders(data, { days: 30, modules: allowedIds })
+  const week = upcoming.filter((r) => r.overdue || r.when <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10))
+  const unseen = week.filter((r) => !seen.includes(r.col + r.id + r.when)).length
+  const quick = QUICK.filter((q) => allowedIds.includes(q.module))
+
+  const openNotif = () => {
+    if (menu === 'notif') return close()
+    setMenu('notif')
+    const ids = [...new Set([...seen, ...week.map((r) => r.col + r.id + r.when)])].slice(-300)
+    setSeen(ids); localStorage.setItem(SEEN_KEY, JSON.stringify(ids))
+  }
+
+  const go = (id, page, opts) => { close(); onEnter(id, page, opts) }
+
+  // ── Angka ringkas untuk kartu atas ──
+  const month = isoDay(new Date()).slice(0, 7)
+  const tx = (data.fin_tx ?? []).filter((t) => (t.date ?? '').startsWith(month))
+  const income = tx.filter((t) => t.type === 'Pemasukan').reduce((n, t) => n + (Number(t.amount) || 0), 0)
+  const expense = tx.filter((t) => t.type !== 'Pemasukan').reduce((n, t) => n + (Number(t.amount) || 0), 0)
+  const unpaid = (data.bills ?? []).filter((b) => !b.paid)
+  const unpaidTotal = unpaid.reduce((n, b) => n + (Number(b.amount) || 0), 0)
+  const goalList = (data.goals ?? []).filter((g) => Number(g.target) > 0)
+  const goalPct = goalList.length ? Math.round(goalList.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / goalList.length * 100) : 0
+  const overdue = week.filter((r) => r.overdue).length
+  const accounts = data.fin_accounts ?? []
+  const saved = accounts.reduce((n, a) => n + (Number(a.balance) || 0), 0)
+  const worship = (data.worship_goals ?? []).filter((g) => Number(g.target) > 0)
+  const worshipPct = worship.length ? Math.round(worship.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / worship.length * 100) : 0
+  const pctFmt = (n) => `${Math.round(n)}%`
+  const numFmt = (n) => String(Math.round(n))
+  const stats = [
+    allowedIds.includes('finance') && { img: STILL.finance, icon: Wallet, label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `Masuk ${rupiahShort(income)} · Keluar ${rupiahShort(expense)}`, to: ['finance', 'fin_tx'] },
+    allowedIds.includes('finance') && { img: STILL.vault, icon: PiggyBank, label: 'Tabungan', num: saved, fmt: rupiahShort, sub: accounts.length ? `${accounts.length} pos tabungan` : 'Belum ada tabungan', to: ['finance', 'fin_accounts'] },
+    { img: STILL.calendar, icon: CalendarDays, label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
+    allowedIds.includes('operations') && { img: STILL.operations, icon: ReceiptText, label: 'Tagihan', num: unpaid.length, fmt: numFmt, sub: unpaid.length ? `Belum dibayar · ${rupiahShort(unpaidTotal)}` : 'Semua lunas', to: ['operations', 'bills'] },
+    allowedIds.includes('goals') && { img: STILL.goals, icon: Target, label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
+    allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
+  ].filter(Boolean)
+
+  // ── Info per modul ──
+  const modInfo = (m) => {
+    const count = (m.cols ?? []).reduce((n, c) => n + (data[c]?.length ?? 0), 0) + (m.id === 'premarital' ? (data.tasks?.length ?? 0) : 0)
+    const next = upcoming.find((r) => r.module === m.id)
+    return { count, next }
+  }
+
+  const greeting = (() => { const hr = new Date().getHours(); return hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam' })()
+
+  return (
+    <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden">
+      {/* ── Header ─────────────────────────────────────────── */}
+      <header className="relative z-40">
+        <motion.div initial={reduce ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex h-[72px] w-full items-center gap-4 border-b border-charcoal/[0.06] px-4 md:px-8 dark:border-white/10">
+          <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none md:basis-[280px]">
+            <FamilyLogo editable={!me?.member} />
+            <div className="min-w-0">
+              <FamilyName editable={!me?.member} compact />
+              <p className="truncate text-[11px] leading-tight opacity-55">{`${allowed.length} modul · ${me?.role ?? ""}`}</p>
+            </div>
+          </div>
+
+          <button onClick={onSearch} className="glass-strong mx-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-xl px-3.5 text-left text-sm cursor-pointer transition hover:border-rose/40 md:flex">
+            <Search size={16} className="shrink-0 opacity-50" aria-hidden="true" />
+            <span className="flex-1 truncate opacity-60">Cari di Family Hub</span>
+            <span className="t-med shrink-0 rounded-md border border-rose/15 bg-white px-1.5 py-0.5 text-[11px] text-[#7A5A68] dark:bg-white/5 dark:text-white/60">Ctrl K</span>
+          </button>
+
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0 md:basis-[280px] md:justify-end">
+            <IconButton icon={Search} label="Cari (Ctrl+K)" onClick={onSearch} className="md:hidden" />
+
+            {quick.length > 0 && (
+              <div className="relative">
+                <button onClick={() => setMenu(menu === 'add' ? null : 'add')} aria-expanded={menu === 'add'} aria-haspopup="true"
+                  className="rose-grad t-med inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm text-white cursor-pointer transition hover:brightness-105 sm:px-3.5">
+                  <Plus size={16} aria-hidden="true" /><span className="hidden sm:inline">Tambah</span><span className="sr-only sm:hidden">Tambah cepat</span>
+                </button>
+                <Popover open={menu === 'add'} onClose={close} label="Tambah cepat" className="w-60 p-1.5">
+                  <p className="t-med px-2.5 pb-1 pt-1.5 text-[11px] uppercase tracking-wide opacity-50">Tambah cepat</p>
+                  {quick.map((q) => {
+                    const m = moduleById(q.module)
+                    return (
+                      <button key={q.col} onClick={() => go(q.module, q.col, { new: true })} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8">
+                        <img src={m.icon} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
+                        <span className="min-w-0 flex-1"><span className="block truncate">{q.label}</span><span className="block truncate text-[11px] opacity-60">{m.name}</span></span>
+                      </button>
+                    )
+                  })}
+                </Popover>
+              </div>
+            )}
+
+            <LangSwitch />
+
+            <div className="relative">
+              <button onClick={openNotif} aria-label={`Notifikasi${unseen ? `, ${unseen} baru` : ''}`} title="Notifikasi" aria-expanded={menu === 'notif'}
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl cursor-pointer transition hover:bg-rose/8">
+                <Bell size={17} strokeWidth={1.7} aria-hidden="true" />
+                {unseen > 0 && <span className="t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] leading-none text-white ring-2 ring-white dark:ring-[#1E141C]">{unseen > 9 ? '9+' : unseen}</span>}
+              </button>
+              <Popover open={menu === 'notif'} onClose={close} label="Notifikasi" className="w-[360px]">
+                <div className="flex items-center justify-between border-b border-rose/10 px-4 py-3">
+                  <p className="t-bold text-sm">Notifikasi</p>
+                  <button onClick={close} aria-label="Tutup" className="inline-flex h-7 w-7 items-center justify-center rounded-lg cursor-pointer hover:bg-rose/8"><X size={15} /></button>
+                </div>
+                {!me?.member && (
+                  <div className="flex gap-1 px-3 pt-3" role="tablist">
+                    {[['reminders', 'Pengingat'], ['activity', 'Aktivitas']].map(([k, l]) => (
+                      <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                        className={cx('t-med h-8 flex-1 rounded-lg text-xs cursor-pointer transition', tab === k ? 'bg-rose/12 text-rose' : 'opacity-60 hover:opacity-100')}>{l}</button>
+                    ))}
+                  </div>
+                )}
+                <div className="max-h-[360px] overflow-y-auto p-2">
+                  {tab === 'reminders' || me?.member ? (
+                    upcoming.length === 0 ? (
+                      <div className="px-4 py-8 text-center">
+                        <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose/10 text-rose"><Check size={20} /></span>
+                        <p className="t-med text-sm">Tidak ada notifikasi</p>
+                        
+                      </div>
+                    ) : upcoming.slice(0, 20).map((r) => {
+                      const m = moduleById(r.module)
+                      return (
+                        <button key={r.col + r.id} onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
+                          {m ? <img src={m.icon} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
+                          <span className="min-w-0 flex-1"><span className="block truncate text-sm">{r.title}</span><span className="block truncate text-[11px] opacity-60">{r.label}</span></span>
+                          <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+                        </button>
+                      )
+                    })
+                  ) : (
+                    (data.activity ?? []).length === 0 ? <p className="px-4 py-8 text-center text-xs opacity-60">Belum ada aktivitas.</p>
+                      : data.activity.slice(0, 20).map((a) => (
+                        <div key={a.id} className="flex items-start gap-3 rounded-xl px-2.5 py-2.5">
+                          <Avatar who={a.user} size={28} />
+                          <span className="min-w-0 flex-1 text-sm"><span translate="no" className="t-med">{USERS[a.user]?.short ?? 'Seseorang'}</span> <span className="">{a.text}</span><span className="block text-[11px] opacity-55">{timeAgo(a.at)}</span></span>
+                        </div>
+                      ))
+                  )}
+                </div>
+              </Popover>
+            </div>
+
+            <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
+
+            <div className="relative">
+              <button onClick={() => setMenu(menu === 'me' ? null : 'me')} aria-label="Menu akun" aria-expanded={menu === 'me'} className="ml-0.5 inline-flex items-center gap-1 rounded-full p-0.5 pr-1.5 cursor-pointer transition hover:bg-rose/8">
+                <Avatar who={user} size={32} />
+                <ChevronDown size={14} className="opacity-50" aria-hidden="true" />
+              </button>
+              <Popover open={menu === 'me'} onClose={close} label="Menu akun" className="w-64 p-1.5">
+                <div className="flex items-center gap-3 px-2.5 py-2.5">
+                  <Avatar who={user} size={36} />
+                  <div className="min-w-0"><p translate="no" className="t-med truncate text-sm">{me?.name}</p><p className="truncate text-xs opacity-60">{me?.role}</p></div>
+                </div>
+                <div className="my-1 h-px bg-rose/10" />
+                {!me?.member && (
+                  <button onClick={() => { close(); onSettings() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8"><Settings size={16} /> Pengaturan & anggota</button>
+                )}
+                <button onClick={() => { close(); signOut() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8"><LogOut size={16} /> Keluar</button>
+              </Popover>
+            </div>
+          </div>
+        </motion.div>
+      </header>
+
+      <motion.main className="w-full px-4 pb-16 md:flex md:min-h-0 md:flex-1 md:flex-col md:px-8 md:pb-6"
+        initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+
+        {/* ── Sapaan ───────────────────────────────────── */}
+        <section className="pt-4">
+          <div className="flex min-w-0 flex-nowrap items-center gap-3">
+            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs', overdue ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+              <Info size={14} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">{week.length ? `Ada ${week.length} agenda dalam 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}.` : 'Tidak ada agenda 7 hari ke depan. Waktunya istirahat bersama.'}</span>
+            </p>
+
+            <p className="t-med inline-flex min-w-0 shrink items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-3 py-1.5 text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
+              {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
+              <span className="truncate">{greeting}, <span translate="no">{me?.short}</span> · {fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            </p>
+          </div>
+        </section>
+
+        {/* ── Kartu ringkasan ──────────────────────────── */}
+        <section aria-label="Ringkasan" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} reduce={reduce} onOpen={s.to ? () => go(s.to[0], s.to[1]) : null} />)}
+        </section>
+
+        <div className="mt-4 grid gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
+          {/* ── Modul ─────────────────────────────────── */}
+          <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
+            <div className="grid grid-cols-5 gap-2 sm:gap-3 md:h-full md:grid-rows-3">
+              {allowed.map((m, i) => {
+                const { count, next } = modInfo(m)
+                return (
+                  <IconTile key={m.id} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
+                    badges={[{ text: `${count} catatan` }, ...(next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : [])]} />
+                )
+              })}
+            </div>
+          </section>
+
+          {/* ── Agenda + aktivitas ───────────────────── */}
+          <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-2 md:content-stretch lg:col-span-2">
+            <Panel icon={CalendarDays} title="Agenda terdekat">
+              {upcoming.length === 0 ? <p className="truncate text-xs opacity-65">Belum ada agenda 30 hari ke depan.</p> : (
+                <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
+                  {upcoming.map((r) => {
+                    const m = moduleById(r.module)
+                    return (
+                      <li key={r.col + r.id}><button onClick={() => go(r.module, r.col === 'tasks' ? 'checklist' : r.col)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left cursor-pointer hover:bg-rose/8">
+                        {m ? <img src={m.icon} alt="" className="h-6 w-6 shrink-0" /> : <span className="h-6 w-6 shrink-0" />}
+                        <span title={r.label} className="min-w-0 flex-1 truncate text-xs">{r.title}</span>
+                        <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlewat</span> : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+                      </button></li>
+                    )
+                  })}
+                </ul>
+              )}
+            </Panel>
+            <Panel icon={History} title="Aktivitas terbaru" tone="mint">
+              <ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} />
+            </Panel>
+          </div>
+        </div>
+      </motion.main>
+    </div>
+  )
+}

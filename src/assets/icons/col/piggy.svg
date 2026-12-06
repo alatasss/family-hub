@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.sp{animation:tw 1.6s ease-in-out infinite}.bo{animation:bob 1.1s ease-in-out infinite alternate}</style>
+<ellipse cx="48" cy="54" rx="28" ry="22" fill="#FFAAA5"/><circle cx="70" cy="54" r="8" fill="#FF8B94"/><circle cx="68" cy="53" r="1.5" fill="#2B2233"/><circle cx="72" cy="53" r="1.5" fill="#2B2233"/><path d="M30 36 l-6 -10 l12 6 z" fill="#FF8B94"/><circle cx="58" cy="46" r="2.5" fill="#2B2233"/><rect x="32" y="70" width="8" height="12" rx="3" fill="#FF8B94"/><rect x="54" y="70" width="8" height="12" rx="3" fill="#FF8B94"/><rect x="40" y="33" width="14" height="4" rx="2" fill="#2B2233"/><g class="a bo"><circle cx="47" cy="20" r="9" fill="#F2C14E"/><text x="47" y="24" font-size="11" font-family="Arial" font-weight="700" text-anchor="middle" fill="#fff">$</text></g></svg>

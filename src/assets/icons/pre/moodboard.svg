@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.p1{animation:sw1 2.4s ease-in-out infinite alternate}.p2{animation:sw2 2.8s ease-in-out infinite alternate}@keyframes sw1{from{transform:rotate(-12deg)}to{transform:rotate(-6deg)}}@keyframes sw2{from{transform:rotate(8deg)}to{transform:rotate(14deg)}}.sun{animation:beat 2s ease-in-out infinite}.pin{animation:bob .8s ease-in-out infinite alternate}</style>
+<g class="a p1"><rect x="10" y="24" width="42" height="50" rx="4" fill="#fff" stroke="#FFD3B6" stroke-width="2"/><rect x="15" y="29" width="32" height="30" rx="2" fill="#8ED1B5"/><path d="M15 59 l10 -12 l8 8 l6 -6 l8 10 z" fill="#62BE9A"/></g>
+<g class="a p2"><rect x="44" y="18" width="42" height="52" rx="4" fill="#fff" stroke="#FFD3B6" stroke-width="2"/><rect x="49" y="23" width="32" height="32" rx="2" fill="#FFD3B6"/><g class="a sun"><circle cx="65" cy="38" r="7" fill="#FF8B94"/></g><rect x="52" y="60" width="22" height="4" rx="2" fill="#FF8B94"/></g>
+<g class="a pin"><circle cx="31" cy="24" r="4.5" fill="#F26B78"/><circle cx="65" cy="18" r="4.5" fill="#62BE9A"/></g>
+<path d="M30 84 c-3 -2.2 -6 -4.3 -6 -6.8 c0 -3 3.7 -3.8 6 -1.3 c2.3 -2.5 6 -1.7 6 1.3 c0 2.5 -3 4.6 -6 6.8 Z" fill="#FF8B94"/></svg>

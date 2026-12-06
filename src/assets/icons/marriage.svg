@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.12)}30%{transform:scale(.96)}45%{transform:scale(1.06)}}
+@keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.h1,.h2{animation:beat 1.4s ease-in-out infinite}.h2{animation-delay:.35s}.tw{animation:tw 1.6s ease-in-out infinite}</style><g class="a h1"><path d="M48 80 C20 62 12 46 22 34 C30 24 42 26 48 36 C54 26 66 24 74 34 C84 46 76 62 48 80Z" fill="#62BE9A" transform="translate(-2 -6) scale(0.78)"/></g><g class="a h2"><path d="M48 80 C20 62 12 46 22 34 C30 24 42 26 48 36 C54 26 66 24 74 34 C84 46 76 62 48 80Z" fill="#FF8B94" transform="translate(28 18) scale(0.78)"/></g><g class="a tw"><path d="M80 12 L82 18 L88 20 L82 22 L80 28 L78 22 L72 20 L78 18 Z" fill="#2B2233"/></g><circle cx="18" cy="76" r="4" fill="#FFD3B6"/></svg>

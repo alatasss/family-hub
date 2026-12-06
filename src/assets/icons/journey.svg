@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 82 240 52">
+<style>
+  .road-line { animation: road 0.6s linear infinite; }
+  .bus { animation: bump 0.35s ease-in-out infinite alternate; }
+  .puff { transform-box: fill-box; transform-origin: center; animation: puff 1.2s ease-out infinite; opacity: 0; }
+  .puff.p2 { animation-delay: 0.6s; }
+  @keyframes road { to { stroke-dashoffset: 16; } }
+  @keyframes bump { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+  @keyframes puff { 0% { transform: translate(0,0) scale(0.4); opacity: 0.8; } 100% { transform: translate(-14px,-6px) scale(1.4); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+
+<!-- jalan -->
+<rect x="0" y="124" width="240" height="8" rx="4" fill="#2B2233"/>
+<line class="road-line" x1="0" y1="128" x2="240" y2="128" stroke="#FFD3B6" stroke-width="1.5" stroke-dasharray="8 8"/>
+
+<!-- Ka'bah -->
+<rect x="190" y="88" width="36" height="36" rx="2" fill="#2B2233"/>
+<rect x="190" y="96" width="36" height="5" fill="#F2C14E"/>
+<rect x="212" y="106" width="8" height="18" rx="1" fill="#F2C14E"/>
+
+<!-- papan penunjuk -->
+<rect x="160" y="100" width="3" height="24" fill="#2B2233"/>
+<path d="M144 90 H178 L184 96 L178 102 H144 Z" fill="#62BE9A"/>
+<text x="161" y="98.6" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="7.5" font-weight="700" fill="#fff">Makkah</text>
+
+<!-- bus -->
+<circle class="puff" cx="22" cy="114" r="3.5" fill="#FFD3B6"/>
+<circle class="puff p2" cx="22" cy="114" r="3.5" fill="#FFD3B6"/>
+<g class="bus">
+  <rect x="28" y="88" width="76" height="30" rx="7" fill="#FF8B94"/>
+  <rect x="28" y="108" width="76" height="4" fill="#62BE9A"/>
+  <rect x="35" y="93" width="12" height="10" rx="2" fill="#FFD3B6"/><rect x="51" y="93" width="12" height="10" rx="2" fill="#FFD3B6"/>
+  <rect x="67" y="93" width="12" height="10" rx="2" fill="#FFD3B6"/>
+  <path d="M84 93 H96 a4 4 0 0 1 4 4 V103 H84 Z" fill="#FFD3B6"/>
+  <circle cx="101" cy="112" r="2" fill="#F2C14E"/>
+</g>
+<circle cx="46" cy="120" r="7" fill="#2B2233"/><circle cx="46" cy="120" r="2.5" fill="#FFD3B6"/>
+<circle cx="88" cy="120" r="7" fill="#2B2233"/><circle cx="88" cy="120" r="2.5" fill="#FFD3B6"/>
+</svg>
