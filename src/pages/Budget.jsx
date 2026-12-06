@@ -7,7 +7,7 @@ import { STILL } from '../assets/icons/still'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
 import { Wallet, Plus, AlertTriangle, PieChart as PieIcon, BarChart3, Receipt, Settings2, Landmark, PiggyBank, HandCoins, Gem, ArrowRight, Sparkles } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput } from '../components/ui'
+import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput, TotalSummary } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CHART_COLORS, categoryName, CATEGORY_ICON, USERS } from '../data/constants'
 import { isLive } from '../lib/finance'
@@ -79,29 +79,41 @@ export function TxForm({ initial, onClose }) {
   )
 }
 
+/* Total anggaran = jumlah semua kategori (otomatis). Total lama yang diketik manual
+   dan belum dibagi dimasukkan ke Lain-lain supaya angkanya tidak hilang. */
 function AllocForm({ onClose }) {
   const { data, setPath, toast } = useStore()
-  const [total, setTotal] = useState(data.budget.total)
-  const [al, setAl] = useState(data.budget.allocations)
-  const sum = Object.values(al).reduce((s, v) => s + Number(v || 0), 0)
+  const wb = weddingBudget(data)
+  const [legacy] = useState(() => {
+    const al = { ...data.budget?.allocations }
+    const sum = BUDGET_CATEGORIES.reduce((s, c) => s + Number(al[c.id] || 0), 0)
+    const rest = Number(data.budget?.total || 0) - sum
+    if (rest > 0) al.lain = Number(al.lain || 0) + rest
+    return { al, rest: rest > 0 ? rest : 0 }
+  })
+  const [al, setAl] = useState(legacy.al)
+  const sum = BUDGET_CATEGORIES.reduce((s, c) => s + Number(al[c.id] || 0), 0)
   const submit = (e) => {
     e.preventDefault()
-    setPath('budget', { total: Number(total), allocations: Object.fromEntries(Object.entries(al).map(([k, v]) => [k, Number(v || 0)])) }, 'memperbarui alokasi anggaran')
+    const allocations = Object.fromEntries(BUDGET_CATEGORIES.map((c) => [c.id, Number(al[c.id] || 0)]))
+    setPath('budget', { total: sum, allocations }, 'memperbarui anggaran pernikahan')
     toast('Anggaran disimpan'); onClose()
   }
+  const over = wb.estimate > sum
   return (
-    <Modal img={IMG.budget} open onClose={onClose} title="Atur anggaran pernikahan" subtitle="Anggaran lamaran diatur di halaman Lamaran" wide>
+    <Modal img={IMG.budget} open onClose={onClose} title="Atur anggaran pernikahan" subtitle="Isi per kategori, totalnya dihitung otomatis. Anggaran lamaran diatur di halaman Lamaran." wide>
       <form onSubmit={submit}>
-        <Field label="Total anggaran"><MoneyInput className="t-bold" value={total} onChange={setTotal} /></Field>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {BUDGET_CATEGORIES.map((c) => (
-            <Field key={c.id} label={c.name}><MoneyInput value={al[c.id] ?? 0} onChange={(d) => setAl({ ...al, [c.id]: d })} /></Field>
-          ))}
+        {legacy.rest > 0 && <p className="mb-4 rounded-xl bg-[#F2A774]/12 px-3 py-2 text-xs text-[#B5653A]">Total lama {rupiah(legacy.rest)} yang belum dibagi dimasukkan ke Lain-lain. Pindahkan ke kategori yang sesuai.</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {BUDGET_CATEGORIES.map((c) => {
+            const r = wb.rows.find((x) => x.id === c.id)
+            const plan = Number(al[c.id] || 0)
+            const hint = r && r.estimate > 0 ? `${r.paid ? `Dibayar ${rupiahShort(r.paid)} · ` : ''}Perkiraan ${rupiahShort(r.estimate)}${r.estimate > plan ? ' · melebihi alokasi' : ''}` : null
+            return <Field key={c.id} label={c.name} hint={hint}><MoneyInput value={al[c.id] ?? 0} onChange={(d) => setAl({ ...al, [c.id]: d })} /></Field>
+          })}
         </div>
-        <p className={cx('t-med mt-4 text-xs', sum > total ? 'text-rose-dark' : 'opacity-70')}>
-          Teralokasi {rupiah(sum)} dari {rupiah(total)} {sum > total ? '· melebihi total!' : `· sisa ${rupiah(total - sum)}`}
-        </p>
-        <FormActions onCancel={onClose} />
+        <FormActions onCancel={onClose} summary={<TotalSummary value={sum} tone={over ? 'alert' : undefined}
+          note={wb.estimate > 0 ? (over ? `Perkiraan biaya ${rupiahShort(wb.estimate)}, kurang ${rupiahShort(wb.estimate - sum)}` : `Perkiraan biaya ${rupiahShort(wb.estimate)}`) : 'Jumlah semua kategori'} />} />
       </form>
     </Modal>
   )
@@ -130,8 +142,8 @@ export default function Budget({ setPage }) {
       <section aria-label="Ringkasan anggaran" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
           { img: STILL.finance, icon: Landmark, label: 'Total anggaran', num: wb.total, fmt: rupiahShort, sub: wb.total ? 'Rencana keseluruhan' : 'Belum diatur' },
-          { img: STILL.budget, icon: Wallet, label: 'Sudah dibayar', num: wb.paid, fmt: rupiahShort, sub: wb.total ? `${Math.round((wb.paid / wb.total) * 100)}% dari anggaran` : 'Atur total dulu', pct: wb.total ? Math.min(100, (wb.paid / wb.total) * 100) : 0 },
-          { img: STILL.vault, icon: PiggyBank, label: 'Perkiraan total', num: wb.estimate, fmt: rupiahShort, sub: wb.toPay > 0 ? `Masih harus dibayar ${rupiahShort(wb.toPay)}` : 'Semua sudah dibayar', alert: wb.total > 0 && wb.estimate > wb.total },
+          { img: STILL.budget, icon: Wallet, label: 'Sudah dibayar', num: wb.paid, fmt: rupiahShort, sub: wb.total ? `${Math.round((wb.paid / wb.total) * 100)}% dari anggaran` : 'Atur anggaran dulu', pct: wb.total ? Math.min(100, (wb.paid / wb.total) * 100) : 0 },
+          { img: STILL.vault, icon: PiggyBank, label: 'Perkiraan total', num: wb.estimate, fmt: rupiahShort, sub: wb.toPay > 0 ? `Masih harus dibayar ${rupiahShort(wb.toPay)}` : wb.estimate > 0 ? 'Semua sudah dibayar' : 'Belum ada biaya tercatat', alert: wb.total > 0 && wb.estimate > wb.total },
           { img: STILL.couple, icon: HandCoins, label: 'Kontribusi', num: wb.paid, fmt: rupiahShort, sub: `${USERS.p1.short} ${rupiahShort(byPayer[0])} · ${USERS.p2.short} ${rupiahShort(byPayer[1])}`, pct: wb.paid ? (byPayer[0] / wb.paid) * 100 : 0 },
         ].map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
       </section>

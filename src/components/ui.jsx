@@ -6,7 +6,7 @@ import { LANGS, useLang } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/store'
 import { USERS } from '../data/constants'
-import { cx } from '../lib/utils'
+import { cx, rupiah } from '../lib/utils'
 
 export const Glass = ({ as: Tag = 'div', className, hover, strong, children, ...p }) => (
   <Tag className={cx(strong ? 'glass-strong' : 'glass', hover && 'glass-hover', className)} {...p}>{children}</Tag>
@@ -274,11 +274,21 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
   )
 }
 
-export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan' }) => (
+/** Total otomatis untuk footer form: label kecil + angka besar */
+export const TotalSummary = ({ label = 'Total anggaran', value, note, tone }) => (
+  <div className="min-w-0" aria-live="polite">
+    <span className="block text-[11px] opacity-60">{label}</span>
+    <span className="t-bold block truncate text-lg leading-tight tabular-nums text-rose-dark">{rupiah(value)}</span>
+    {note && <span className={cx('block truncate text-[11px]', tone === 'alert' ? 't-med text-rose-dark' : 'opacity-60')}>{note}</span>}
+  </div>
+)
+
+/** summary = ringkasan di kiri footer (mis. total otomatis), selalu terlihat karena footer menempel di bawah */
+export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan', summary }) => (
   // -bottom-6: modal punya padding bawah 24px; sticky dihitung dari tepi konten, jadi tanpa ini footer naik menutupi isi form
   <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-6 py-4 dark:border-white/10 dark:bg-[#141417] sm:col-span-full">
-    {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : <span />}
-    <div className="flex gap-2">
+    {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : summary ? <div className="min-w-0">{summary}</div> : <span />}
+    <div className="flex shrink-0 gap-2">
       <Button type="button" variant="ghost" onClick={onCancel}>Batal</Button>
       <Button type="submit">{submitLabel}</Button>
     </div>

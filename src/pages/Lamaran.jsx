@@ -5,7 +5,7 @@ import { useStore } from '../store/store'
 import { STILL } from '../assets/icons/still'
 import { ReviewBadge } from '../components/Review'
 import { StatCard } from '../components/Dash'
-import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput } from '../components/ui'
+import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary } from '../components/ui'
 import { isOpen } from '../lib/approval'
 import { ENG_CATS, engagementStats, newTask } from '../lib/premarital'
 import { useTaskActions } from '../lib/useTaskActions'
@@ -49,29 +49,39 @@ function EventForm({ onClose }) {
   )
 }
 
+/* Total anggaran lamaran = jumlah semua kategori (otomatis) */
 function BudgetForm({ onClose }) {
   const { data, setPath, toast } = useStore()
   const e = data.engagement ?? {}
-  const [total, setTotal] = useState(e.budget ?? '')
-  const [al, setAl] = useState(e.alloc ?? {})
+  const st = engagementStats(data)
+  const [legacy] = useState(() => {
+    const al = { ...e.alloc }
+    const rest = num(e.budget) - ENG_CATS.reduce((s, c) => s + num(al[c.id]), 0)
+    if (rest > 0) al.lain = num(al.lain) + rest
+    return { al, rest: rest > 0 ? rest : 0 }
+  })
+  const [al, setAl] = useState(legacy.al)
   const sum = ENG_CATS.reduce((s, c) => s + num(al[c.id]), 0)
+  const used = st.spent + st.planned
   const submit = (ev) => {
     ev.preventDefault()
-    setPath('engagement', { ...e, budget: num(total), alloc: Object.fromEntries(ENG_CATS.map((c) => [c.id, num(al[c.id])])) }, 'mengatur anggaran lamaran')
+    setPath('engagement', { ...e, budget: sum, alloc: Object.fromEntries(ENG_CATS.map((c) => [c.id, num(al[c.id])])) }, 'mengatur anggaran lamaran')
     toast('Anggaran lamaran disimpan'); onClose()
   }
   return (
-    <Modal img={STILL.budget} open onClose={onClose} title="Anggaran lamaran" subtitle="Terpisah dari anggaran pernikahan">
+    <Modal img={STILL.budget} open onClose={onClose} title="Anggaran lamaran" subtitle="Isi per kategori, totalnya dihitung otomatis. Terpisah dari anggaran pernikahan.">
       <form onSubmit={submit} className="grid gap-4">
-        <Field label="Total anggaran lamaran" hint="Kosongkan bila ingin memakai jumlah alokasi per kategori."><MoneyInput className="t-bold" value={total} onChange={setTotal} /></Field>
-        <p className="t-bold -mb-1 text-sm">Alokasi per kategori</p>
+        {legacy.rest > 0 && <p className="rounded-xl bg-[#F2A774]/12 px-3 py-2 text-xs text-[#B5653A]">Total lama {rupiah(legacy.rest)} yang belum dibagi dimasukkan ke Lain-lain. Pindahkan ke kategori yang sesuai.</p>}
         <div className="grid grid-cols-2 gap-3">
-          {ENG_CATS.map((c) => <Field key={c.id} label={c.name}><MoneyInput value={al[c.id] ?? ''} onChange={(d) => setAl({ ...al, [c.id]: d })} /></Field>)}
+          {ENG_CATS.map((c) => {
+            const r = st.per[c.id]
+            const est = r.spent + r.planned
+            const hint = est > 0 ? `Tercatat ${rupiahShort(est)}${est > num(al[c.id]) ? ' · melebihi' : ''}` : null
+            return <Field key={c.id} label={c.name} hint={hint}><MoneyInput value={al[c.id] ?? ''} onChange={(d) => setAl({ ...al, [c.id]: d })} /></Field>
+          })}
         </div>
-        <p className={cx('rounded-xl px-3 py-2 text-xs', num(total) && sum > num(total) ? 'bg-rose/10 text-rose-dark' : 'bg-charcoal/[0.04] opacity-80 dark:bg-white/5')}>
-          Teralokasi {rupiah(sum)}{num(total) ? ` dari ${rupiah(num(total))}${sum > num(total) ? ` · lebih ${rupiah(sum - num(total))}` : ` · sisa ${rupiah(num(total) - sum)}`}` : ''}
-        </p>
-        <FormActions onCancel={onClose} />
+        <FormActions onCancel={onClose} summary={<TotalSummary label="Total anggaran lamaran" value={sum} tone={used > sum ? 'alert' : undefined}
+          note={used > 0 ? (used > sum ? `Biaya tercatat ${rupiahShort(used)}, kurang ${rupiahShort(used - sum)}` : `Biaya tercatat ${rupiahShort(used)}`) : 'Jumlah semua kategori'} />} />
       </form>
     </Modal>
   )
@@ -266,8 +276,7 @@ export default function Lamaran({ setPage }) {
               )
             })}
           </ul>
-          {!st.allocSum && !st.spent && !st.planned && <p className="text-sm opacity-60">Belum ada anggaran. Tetapkan total dan alokasi per kategori lewat <b>Atur anggaran</b>.</p>}
-          {st.budget > 0 && st.allocSum > st.budget && <p className="mt-3 rounded-xl bg-rose/10 px-3 py-2 text-xs text-rose-dark">Alokasi kategori ({rupiahShort(st.allocSum)}) melebihi total anggaran ({rupiahShort(st.budget)}).</p>}
+          {!st.allocSum && !st.spent && !st.planned && <p className="text-sm opacity-60">Belum ada anggaran. Isi alokasi per kategori lewat <b>Atur anggaran</b>, totalnya dihitung otomatis.</p>}
         </Collapsible>
         </div>
 

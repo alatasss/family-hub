@@ -39,7 +39,8 @@ export function weddingBudget(data) {
     return { ...c, plan, paid, estimate, toPay: estimate - paid, overPaid: plan > 0 && paid > plan, overEst: plan > 0 && estimate > plan }
   })
   const allocSum = sum(rows, (r) => r.plan)
-  const total = num(data.budget?.total) || allocSum
+  // total = jumlah alokasi (otomatis); total lama yang diketik manual hanya dipakai bila belum ada alokasi
+  const total = allocSum || num(data.budget?.total)
   const paid = sum(rows, (r) => r.paid)
   const estimate = sum(rows, (r) => r.estimate)
   return { rows, total, allocSum, paid, estimate, toPay: estimate - paid, left: total - paid }
@@ -68,7 +69,7 @@ export function engagementStats(data) {
   const gifts = (data.engagement_gifts ?? []).filter(isLive)
   const alloc = e.alloc ?? {}
   const allocSum = ENG_CATS.reduce((s, c) => s + num(alloc[c.id]), 0)
-  const budget = num(e.budget) || allocSum
+  const budget = allocSum || num(e.budget)
   const per = Object.fromEntries(ENG_CATS.map((c) => [c.id, { alloc: num(alloc[c.id]), spent: 0, planned: 0 }]))
   for (const c of costs) { const r = per[c.category] ?? per.lain; if (isPaid(c)) r.spent += num(c.amount); else r.planned += num(c.amount) }
   for (const g of gifts) { if (g.bought) per.hantaran.spent += num(g.price); else per.hantaran.planned += num(g.price) }
