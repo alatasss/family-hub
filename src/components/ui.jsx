@@ -166,6 +166,36 @@ export const Empty = ({ icon: Icon, img, title, text, action }) => (
   </div>
 )
 
+/** Input nominal rupiah: ada awalan "Rp" dan titik ribuan otomatis (1.500.000). onChange menerima angka mentah ("1500000"). */
+const digitsOf = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? String(Math.round(Math.abs(v))) : '') : String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, ''))
+const groupId = (d) => d.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+export function MoneyInput({ value, onChange, className, small, placeholder = '0', ...rest }) {
+  const ref = useRef(null)
+  const caret = useRef(null)
+  const shown = groupId(digitsOf(value))
+  useEffect(() => {
+    const el = ref.current
+    if (caret.current == null || !el || document.activeElement !== el) return
+    // letakkan kursor setelah jumlah digit yang sama seperti sebelum diformat ulang
+    let n = caret.current, i = 0
+    while (i < el.value.length && n > 0) { if (/\d/.test(el.value[i])) n--; i++ }
+    el.setSelectionRange(i, i)
+    caret.current = null
+  }, [shown])
+  return (
+    <div className="relative">
+      <span aria-hidden="true" className={cx('t-med pointer-events-none absolute top-1/2 -translate-y-1/2 text-[#8A6A78] dark:text-white/55', small ? 'left-3 text-xs' : 'left-3.5 text-sm')}>Rp</span>
+      <input ref={ref} type="text" inputMode="numeric" autoComplete="off" placeholder={placeholder} {...rest}
+        className={cx('input tabular-nums', small ? '!pl-9' : '!pl-11', className)} value={shown}
+        onChange={(e) => {
+          const el = e.target
+          caret.current = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/\D/g, '').length
+          onChange?.(digitsOf(el.value))
+        }} />
+    </div>
+  )
+}
+
 export const Field = ({ label, children, className, req, hint }) => (
   <label className={cx('block min-w-0', className)}>
     <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#6E5562] dark:text-white/70">{label}{req && <span className="text-rose" aria-hidden="true">*</span>}</span>

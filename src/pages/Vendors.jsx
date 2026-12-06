@@ -6,7 +6,7 @@ import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
 import { Store, Plus, Phone, Pencil, Scale, X, Search as SearchIcon, Handshake, BadgeCheck, Star } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, FormActions, Empty, Stars, IconBadge } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, FormActions, Empty, Stars, IconBadge, MoneyInput } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CATEGORY_ICON, VENDOR_STATUS, categoryName } from '../data/constants'
 import { rupiah, rupiahShort, cx } from '../lib/utils'
@@ -32,7 +32,7 @@ function VendorForm({ initial, onClose }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kategori"><select className="input" value={f.category} onChange={set('category')}>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <Field label="Kontak"><input className="input" value={f.contact} onChange={set('contact')} /></Field>
-          <Field label="Harga (Rp)"><input type="number" className="input" value={f.price} onChange={set('price')} /></Field>
+          <Field label="Harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}>{VENDOR_STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
         </div>
         <Field label="Rating pribadi"><Stars value={f.rating} onChange={(n) => setF({ ...f, rating: n })} size={24} /></Field>

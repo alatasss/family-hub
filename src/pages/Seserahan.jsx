@@ -4,7 +4,7 @@ import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
 import { Gift, Plus, Check, Pencil, Gem, ShoppingBag, Wallet } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, CardTitle, Toggle } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, CardTitle, Toggle, MoneyInput } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { rupiah, rupiahShort, cx } from '../lib/utils'
 
@@ -26,7 +26,7 @@ function ItemForm({ initial, onClose }) {
         <Field label="Nama barang"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Jenis"><select className="input" value={f.type} onChange={set('type')}><option>Mahar</option><option>Seserahan</option></select></Field>
-          <Field label="Harga (Rp)"><input type="number" className="input" value={f.price} onChange={set('price')} /></Field>
+          <Field label="Harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>
         </div>
         <Field label="Yang membeli"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
         <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah dibeli" off="Belum dibeli" label="Sudah dibeli" /></Field>

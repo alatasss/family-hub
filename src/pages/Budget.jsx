@@ -6,7 +6,7 @@ import { STILL } from '../assets/icons/still'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
 import { Wallet, Plus, AlertTriangle, PieChart as PieIcon, BarChart3, Receipt, Settings2, Pencil, Landmark, PiggyBank, HandCoins } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge } from '../components/ui'
+import { Glass, PageHeader, Button, CardTitle, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, MoneyInput } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CHART_COLORS, categoryName, CATEGORY_ICON, USERS } from '../data/constants'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
@@ -36,7 +36,7 @@ function TxForm({ initial, onClose }) {
         <Field label="Keterangan"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kategori"><select className="input" value={f.category} onChange={set('category')}>{BUDGET_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <Field label="Nominal (Rp)"><input type="number" min="0" className="input" value={f.amount} onChange={set('amount')} /></Field>
+          <Field label="Nominal"><MoneyInput value={f.amount} onChange={set('amount')} /></Field>
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><option>DP</option><option>Lunas</option></select></Field>
           <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         </div>
@@ -60,10 +60,10 @@ function AllocForm({ onClose }) {
   return (
     <Modal img={IMG.budget} open onClose={onClose} title="Atur Anggaran" wide>
       <form onSubmit={submit}>
-        <Field label="Total anggaran (Rp)"><input type="number" className="input t-bold" value={total} onChange={(e) => setTotal(e.target.value)} /></Field>
+        <Field label="Total anggaran"><MoneyInput className="t-bold" value={total} onChange={setTotal} /></Field>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {BUDGET_CATEGORIES.map((c) => (
-            <Field key={c.id} label={c.name}><input type="number" min="0" className="input" value={al[c.id] ?? 0} onChange={(e) => setAl({ ...al, [c.id]: e.target.value })} /></Field>
+            <Field key={c.id} label={c.name}><MoneyInput value={al[c.id] ?? 0} onChange={(d) => setAl({ ...al, [c.id]: d })} /></Field>
           ))}
         </div>
         <p className={cx('t-med mt-4 text-xs', sum > total ? 'text-rose-dark' : 'opacity-70')}>

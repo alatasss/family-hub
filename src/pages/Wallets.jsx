@@ -6,7 +6,7 @@ import {
   TriangleAlert, ChevronDown, ArrowDownLeft, ArrowUpRight, Sparkles,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Modal, Field, FormActions, Empty, ProgressBar, Pill, Avatar, CardTitle } from '../components/ui'
+import { Glass, PageHeader, Button, Modal, Field, FormActions, Empty, ProgressBar, Pill, Avatar, CardTitle, MoneyInput } from '../components/ui'
 import { ReviewBadge } from '../components/Review'
 import { COL_IMG } from '../data/illus'
 import { ItemForm } from './Collection'
@@ -312,10 +312,9 @@ function SplitModal({ onClose }) {
                   <span translate="no" className="t-med block truncate text-sm">{w.name}</span>
                   <span className="block truncate text-[11px] opacity-60">{[w.kind, Number(w.budget) > 0 && `jatah ${rupiahShort(w.budget)}/bln`, `saldo ${rupiahShort(st.by.get(w.id)?.balance ?? 0)}`].filter(Boolean).join(' · ')}</span>
                 </span>
-                <div className="relative w-36 shrink-0">
-                  <span className="t-med pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#8A6A78]">Rp</span>
-                  <input type="number" inputMode="numeric" min="0" placeholder="0" aria-label={`Nominal untuk ${w.name}`} className="input !h-10 !pl-9 text-sm"
-                    value={amounts[w.id] ?? ''} onChange={(e) => setAmounts((a) => ({ ...a, [w.id]: e.target.value }))} />
+                <div className="w-36 shrink-0">
+                  <MoneyInput small aria-label={`Nominal untuk ${w.name}`} className="!h-10 text-sm"
+                    value={amounts[w.id] ?? ''} onChange={(d) => setAmounts((a) => ({ ...a, [w.id]: d }))} />
                 </div>
               </li>
             ))}

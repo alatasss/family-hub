@@ -8,7 +8,7 @@ import {
   Mail, MessageCircle, MessageSquare, Share2, Link2, Download, Upload, Palette, Database, Sun, Moon, Globe, ShieldCheck, RefreshCw, UserMinus,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Button, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible } from '../components/ui'
+import { Button, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible, MoneyInput } from '../components/ui'
 import { approvalCfg, REVIEW_COLS, colInfo } from '../lib/approval'
 import { APP_NAME, USERS } from '../data/constants'
 import { MODULES } from '../data/modules'
@@ -444,8 +444,7 @@ function ApprovalCard() {
         <Toggle checked={f.enabled} onChange={(b) => setF({ ...f, enabled: b })} label="Wajib persetujuan" on="Persetujuan aktif" off="Persetujuan nonaktif" />
         {f.enabled && <>
           <Field label="Butuh persetujuan jika nominal ≥" hint="Kosongkan atau 0 untuk menonaktifkan batas nominal.">
-            <div className="relative"><span className="t-med pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#8A6A78]">Rp</span>
-              <input type="number" inputMode="numeric" min="0" className="input !pl-11" value={f.threshold} onChange={(e) => setF({ ...f, threshold: e.target.value })} /></div>
+            <MoneyInput value={f.threshold} onChange={(d) => setF({ ...f, threshold: d })} />
           </Field>
           <Field label={`Selalu butuh persetujuan · ${f.cols.length}`}>
             <div className="flex flex-wrap gap-1.5">

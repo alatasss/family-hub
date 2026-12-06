@@ -6,7 +6,7 @@ import { isOpen } from '../lib/approval'
 import { ReviewBadge } from '../components/Review'
 import { saveFile, deleteFiles, downloadFile, openFile, fmtSize, MAX_FILE, downloadCSV } from '../lib/files'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, Toggle } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, Toggle, MoneyInput } from '../components/ui'
 import { COLLECTIONS } from '../data/modules'
 import { PAST_COLS, ANNUAL } from '../lib/collections'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
@@ -108,7 +108,7 @@ export function ItemForm({ col, initial, onClose }) {
       case 'files': return <FilesInput value={v || []} onChange={(list) => set(x.k, list)} accept={x.accept} />
       case 'tel': return <input type="tel" inputMode="tel" className="input" placeholder="08…" value={v} onChange={(e) => set(x.k, e.target.value)} />
       case 'bool': return <Toggle checked={!!v} onChange={(b) => set(x.k, b)} label={x.label} on={x.label} off={/^sudah$/i.test(x.label) ? 'Belum' : /^sudah /i.test(x.label) ? x.label.replace(/^sudah/i, 'Belum') : `Belum ${x.label.toLowerCase()}`} />
-      case 'money': return <div className="relative"><span className="t-med pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#8A6A78]">Rp</span><input type="number" inputMode="numeric" min="0" placeholder="0" className="input !pl-11" value={v} onChange={(e) => set(x.k, e.target.value)} /></div>
+      case 'money': return <MoneyInput value={v} onChange={(d) => set(x.k, d)} />
       case 'email': return <input type="email" className="input" placeholder="nama@email.com" value={v} onChange={(e) => set(x.k, e.target.value)} />
       default: return <input type={x.type === 'number' ? 'number' : x.type} inputMode={x.type === 'number' ? 'decimal' : undefined} className="input" value={v} onChange={(e) => set(x.k, e.target.value)} />
     }
