@@ -37,14 +37,14 @@ export function StatCard({ s, i, reduce, onOpen }) {
       initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.06 + i * 0.06, type: 'spring', stiffness: 240, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
-      className={cx('glass group relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
+      className={cx('glass group @container relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
       {s.img
         ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-16 w-16 opacity-[0.10] sm:h-20 sm:w-20 sm:opacity-[0.12]" draggable="false" />
         : <span aria-hidden="true" className={cx('pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]', ac.mark)}><s.icon size={64} strokeWidth={1.5} /></span>}
       <span className="relative flex min-w-0 items-center gap-2">
         {s.img
-          ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" draggable="false" />
-          : <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', ac.box)}><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
+          ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9 @max-[135px]:hidden" draggable="false" />
+          : <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @max-[135px]:hidden', ac.box)}><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
         <span className="t-med truncate text-xs text-[#8A6A78] dark:text-white/70">{s.label}</span>
         {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-rose" /></span>}
       </span>

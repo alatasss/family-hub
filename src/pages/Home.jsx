@@ -39,6 +39,9 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   const reduce = useReducedMotion()
   const { toggle, approve } = useTaskActions()
   const cd = useCountdown(data.settings.weddingDate)
+  // hitung mundur lamaran, cara hitungnya sama dengan akad
+  const lamDate = String(data.engagement?.date ?? '').slice(0, 10)
+  const lcd = useCountdown(lamDate ? `${lamDate}T${data.engagement?.time || '00:00'}` : null)
   const [qi, setQi] = useState(() => new Date().getDate() % QUOTES.length)
   const [wedding, setWedding] = useState(false)
   useEffect(() => { const t = setInterval(() => setQi((i) => (i + 1) % QUOTES.length), 12000); return () => clearInterval(t) }, [])
@@ -68,11 +71,12 @@ export default function HomePage({ setPage, onSettings, onReports }) {
 
   const stats = [
     { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'wedding' },
+    { img: STILL.lamaran, icon: Gift, label: 'Menuju lamaran', num: lcd.days, fmt: (n) => (lcd.unset ? '–' : lcd.done ? 'Selesai' : lcd.days === 0 ? 'Hari ini' : `${Math.round(n)} hari`), sub: lcd.unset ? 'Tanggal belum diatur' : fmtDate(lamDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'lamaran' },
     { img: STILL.checklist, icon: ListChecks, label: 'Persiapan', num: pct(s.done, s.tasks), fmt: (n) => `${Math.round(n)}%`, sub: s.tasks ? `${s.done} dari ${s.tasks} tugas` : 'Belum ada tugas', pct: pct(s.done, s.tasks), go: 'checklist' },
     { img: STILL.budget, icon: Wallet, label: 'Anggaran', num: s.spent, fmt: rupiahShort, sub: s.total ? `Dibayar dari ${rupiahShort(s.total)}` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
     { img: STILL.guests, icon: Users, label: 'Tamu hadir', num: s.confirmed, fmt: (n) => String(Math.round(n)), sub: `Dari ${s.totalPax} orang`, pct: pct(s.confirmed, s.totalPax), go: 'guests' },
     { img: STILL.vendor, icon: Store, label: 'Vendor', num: s.booked, fmt: (n) => String(Math.round(n)), sub: `Dibooking dari ${s.vendors}`, pct: pct(s.booked, s.vendors), go: 'vendors' },
-    { img: STILL.seserahan, icon: Gift, label: 'Seserahan', num: s.bought, fmt: (n) => String(Math.round(n)), sub: `Dibeli dari ${s.items} barang`, pct: pct(s.bought, s.items), go: 'seserahan' },
+    { img: STILL.seserahan, icon: Gift, label: 'Seserahan', num: s.bought, fmt: (n) => String(Math.round(n)), sub: `Dibeli dari ${s.items}`, pct: pct(s.bought, s.items), go: 'seserahan' },
   ]
 
   // lencana bulat di sudut: cukup angka, satuannya di tooltip
@@ -113,7 +117,7 @@ export default function HomePage({ setPage, onSettings, onReports }) {
       <ReviewStrip moduleId="premarital" onOpen={onReports} />
 
       {/* ── Kartu ringkasan pink ─────────────────────── */}
-      <section aria-label="Ringkasan pra-nikah" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Ringkasan pra-nikah" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {stats.map((st, i) => <StatCard key={st.label} s={st} i={i} reduce={reduce} onOpen={() => (st.go === 'wedding' ? setWedding(true) : setPage(st.go))} />)}
       </section>
 
