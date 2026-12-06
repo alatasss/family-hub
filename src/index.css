@@ -131,16 +131,21 @@ html:not(.dark) .mesh::after { display: none; }
 }
 
 /* Aksen per warna (lib/palette.js): elemen memberi --h (warna) & --hi (tinta) lewat style */
-.hue-wash { background: color-mix(in srgb, var(--h) 11%, #FFFFFF) !important; } /* warna solid, tanpa gradasi */
-.dark .hue-wash { background: color-mix(in srgb, var(--h) 13%, #18181C) !important; }
+.hue-wash { background: color-mix(in srgb, var(--h) 24%, #FFFFFF) !important; } /* warna solid pekat, tanpa gradasi */
+.dark .hue-wash { background: color-mix(in srgb, var(--h) 24%, #18181C) !important; }
+/* teks di atas kartu berwarna: tinta lebih gelap dari warnanya sendiri (kontras ±6:1) */
+.hue-text { color: color-mix(in srgb, var(--hi) 80%, #000); }
+.dark .hue-text { color: color-mix(in srgb, var(--h) 45%, #FFFFFF); }
+.hue-alert { color: #9E2F3B; }
+.dark .hue-alert { color: #FFB3BA; }
 .hue-ink { color: var(--hi); }
 .dark .hue-ink { color: color-mix(in srgb, var(--h) 72%, white); }
 .hue-soft { background-color: color-mix(in srgb, var(--h) 15%, transparent); }
 .dark .hue-soft { background-color: color-mix(in srgb, var(--h) 22%, transparent); }
 .hue-dot { background-color: var(--h); }
 .hue-bar { background-color: var(--h); }
-.hue-edge { border-color: color-mix(in srgb, var(--h) 22%, #E3EEE8) !important; }
-.dark .hue-edge { border-color: color-mix(in srgb, var(--h) 22%, rgba(255,255,255,.08)) !important; }
+.hue-edge { border-color: color-mix(in srgb, var(--h) 38%, #FFFFFF) !important; }
+.dark .hue-edge { border-color: color-mix(in srgb, var(--h) 35%, #18181C) !important; }
 .hue-lift:hover { border-color: color-mix(in srgb, var(--h) 50%, transparent) !important; box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 16px 32px -14px color-mix(in srgb, var(--h) 45%, transparent) !important; }
 
 /* Nama lama dipertahankan; kini warna solid, bukan gradien */

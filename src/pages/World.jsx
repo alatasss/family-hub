@@ -11,7 +11,7 @@ import { HeartHandshake, BellRing, LayoutGrid, ChevronUp, BellOff, Search, Bell,
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, ActIcon, Avatar, LangSwitch } from '../components/ui'
-import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
+import { StatCard, ActivityFeed, ActivityTicker, Panel, InfoPill, IconTile } from '../components/Dash'
 import { MODULE_HUE } from '../lib/palette'
 import { QuickPrefs } from '../components/Layout'
 import { notifyState, enableNotify, disableNotify } from '../lib/notify'
@@ -183,12 +183,13 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
   return (
     <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none overflow-hidden"
       right={day && <ActIcon icon={X} label="Tampilkan semua hari" onClick={() => setDay(null)} />}>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+      {/* ponsel: kalender 35% · daftar 65%; layar lebar: kalender sedikit lebih besar */}
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,35fr)_minmax(0,65fr)] gap-2.5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3">
         <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} size="sm" fill />
-        <div className="flex min-h-0 min-w-0 flex-col border-l border-charcoal/[0.07] pl-3 dark:border-white/10">
+        <div className="flex min-h-0 min-w-0 flex-col border-l border-charcoal/[0.07] pl-2.5 dark:border-white/10 md:pl-3">
           <p className="t-med mb-1 shrink-0 truncate text-[10px] uppercase tracking-wide opacity-55">{day ? fmtDate(day, { weekday: 'short', day: 'numeric', month: 'short' }) : '30 hari ke depan'}</p>
           <div ref={box} className="min-h-0 flex-1 overflow-hidden">
-            {list.length === 0 ? <p className="text-[11px] leading-snug opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda. Tanggal nikah, lamaran, tagihan, dan jadwal otomatis muncul di sini.'}</p> : (
+            {list.length === 0 ? <p className="text-[11px] leading-snug opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda.'}</p> : (
               <ul>
                 {shown.map((r) => (
                   <li key={r.col + r.id + r.when}><button onClick={() => open(r)} className="flex h-[38px] w-full items-center gap-1.5 rounded-lg px-1 text-left cursor-pointer hover:bg-rose/8">
@@ -527,7 +528,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               })}
               {allowed.length > 12 && (
                 <button type="button" onClick={() => setAllMods((v) => !v)} aria-expanded={allMods}
-                  className="glass flex cursor-pointer flex-col items-center justify-center !rounded-xl px-0.5 py-2 text-center sm:hidden">
+                  className="glass flex aspect-square cursor-pointer flex-col items-center justify-center !rounded-xl px-0.5 py-2 text-center sm:hidden">
                   <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark dark:text-[#7FD3B0]">{allMods ? <ChevronUp size={18} aria-hidden="true" /> : <LayoutGrid size={18} aria-hidden="true" />}</span>
                   <span className="t-bold mt-1 text-[10px] leading-tight">{allMods ? 'Tutup' : `Lainnya · ${allowed.length - 11}`}</span>
                 </button>
@@ -539,7 +540,9 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
           <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-[3fr_2fr] md:content-stretch lg:col-span-2">
             <AgendaPanel data={data} modules={allowedIds} upcoming={upcoming} go={go} onMore={() => { setTab('reminders'); window.scrollTo({ top: 0, behavior: 'smooth' }); openNotif() }} />
             <Panel icon={History} title="Aktivitas terbaru" tone="mint">
-              <ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} />
+              {/* layar lebar: daftar; ponsel: slider bergantian seperti notifikasi */}
+              <div className="hidden min-h-0 flex-1 flex-col md:flex"><ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} /></div>
+              <ActivityTicker className="md:hidden" items={data.activity ?? []} reduce={reduce} onOpen={go} />
             </Panel>
           </div>
         </div>

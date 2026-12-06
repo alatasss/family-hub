@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { stillOf } from '../lib/icons'
-import { motion, animate } from 'framer-motion'
+import { motion, animate, AnimatePresence } from 'framer-motion'
 import { History } from 'lucide-react'
 import { moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
@@ -32,24 +32,21 @@ export function StatCard({ s, i, reduce, onOpen }) {
       transition={{ delay: 0.06 + i * 0.06, type: 'spring', stiffness: 240, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
       className={cx('glass hue-wash hue-edge hue-lift group @container relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow', onOpen && 'cursor-pointer')}>
-      {s.img
-        ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-16 w-16 opacity-[0.10] sm:h-20 sm:w-20 sm:opacity-[0.12]" draggable="false" />
-        : <span aria-hidden="true" className="hue-ink pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]"><s.icon size={64} strokeWidth={1.5} /></span>}
       <span className="relative flex min-w-0 items-center gap-2">
         {s.img
           ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9 @max-[135px]:hidden" draggable="false" />
-          : <span className="hue-soft hue-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @max-[135px]:hidden"><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
-        <span className="t-med truncate text-xs text-[#5F7268] dark:text-white/70">{s.label}</span>
+          : <span className="hue-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/70 dark:bg-white/10 @max-[135px]:hidden"><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
+        <span className="hue-text t-med truncate text-xs">{s.label}</span>
         {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blush opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-blush" /></span>}
       </span>
       <span className="hue-ink t-bold relative mt-2 truncate text-xl leading-none sm:mt-2.5 sm:text-2xl"><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
       <span className="relative mt-auto pt-1.5 sm:pt-2">
         {s.pct != null && (
-          <span className="mb-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-charcoal/[0.06] dark:bg-white/10">
+          <span className="mb-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-white/70 dark:bg-white/10">
             <motion.span className="hue-bar block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
           </span>
         )}
-        <span className={cx('block truncate text-[11px]', s.alert ? 't-med text-blush-dark dark:text-[#FF9AA3]' : 'text-[#7A8C83] dark:text-white/55')}>{s.sub}</span>
+        <span className={cx('block truncate text-[11px]', s.alert ? 'hue-alert t-med' : 'hue-text opacity-90')}>{s.sub}</span>
       </span>
     </Tag>
   )
@@ -61,7 +58,7 @@ export function IconTile({ icon, label, title, count, unit = 'catatan', badges =
     <motion.button type="button" onClick={onClick} title={title} style={hue ? hueVars(hue) : undefined}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift', className)}>
+      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift', className)}>
       {/* di ponsel (4 kolom): ikon 32px + nama kecil; angka jadi lencana di sudut, pengingat jadi titik */}
       {badges.length > 0 && (
         <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-blush' : 'bg-[#F2A774]')} />
@@ -139,6 +136,40 @@ export function Panel({ icon: Icon, img, title, tone = 'pink', right, children, 
       </div>
       {children}
     </section>
+  )
+}
+
+/** Ponsel: aktivitas tampil satu per satu bergantian, masuk dari bawah seperti notifikasi. Berhenti sebentar saat disentuh. */
+export function ActivityTicker({ items, reduce, onOpen, className }) {
+  const list = items.slice(0, 10)
+  const [i, setI] = useState(0)
+  const [hold, setHold] = useState(false)
+  const t = useRef(null)
+  useEffect(() => () => clearTimeout(t.current), [])
+  useEffect(() => {
+    if (list.length < 2 || hold || reduce) return
+    const id = setInterval(() => setI((x) => (x + 1) % list.length), 4500)
+    return () => clearInterval(id)
+  }, [list.length, hold, reduce])
+  if (!list.length) return <div className={className}><ActivityFeed items={[]} /></div>
+  if (reduce) return <div className={className}><ActivityFeed items={list.slice(0, 3)} onOpen={onOpen} reduce /></div>
+  const cur = list[i % list.length]
+  return (
+    <div className={cx('relative', className)} aria-live="polite"
+      onPointerDown={() => { setHold(true); clearTimeout(t.current); t.current = setTimeout(() => setHold(false), 6000) }}>
+      <div className="h-[52px] overflow-hidden">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={cur.id} initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -22, opacity: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+            <ActivityFeed items={[cur]} onOpen={onOpen} reduce />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      {list.length > 1 && (
+        <span className="mt-1 flex justify-center gap-1" aria-hidden="true">
+          {list.map((a, k) => <span key={a.id} className={cx('h-1.5 rounded-full transition-all', k === i % list.length ? 'w-3 bg-[#2FA37A]' : 'w-1.5 bg-charcoal/15 dark:bg-white/20')} />)}
+        </span>
+      )}
+    </div>
   )
 }
 
