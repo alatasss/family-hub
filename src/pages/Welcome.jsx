@@ -270,7 +270,7 @@ export function Splash({ onLogin }) {
       </motion.div>
 
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }} className="mx-auto w-full max-w-[480px]">
-        <div className="text-left">
+        <div className="text-center md:text-left">
           <div>
             <h1 translate="no" className="t-bold text-[28px] leading-tight sm:text-4xl md:text-5xl">Assalamu&rsquo;alaikum</h1>
             <figure className="mt-2.5 sm:mt-4">
