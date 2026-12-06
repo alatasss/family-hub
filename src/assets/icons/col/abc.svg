@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><style>.a{transform-box:fill-box;transform-origin:center}
+@keyframes tw{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.45) rotate(45deg)}}
+@keyframes fall{0%{transform:translateY(-4px)}100%{transform:translateY(3px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.sp{animation:tw 1.6s ease-in-out infinite}.fa{animation:fall 1s ease-in-out infinite alternate}</style>
+<g class="a fa"><rect x="14" y="10" width="40" height="30" rx="10" fill="#FF8B94"/><path d="M26 40 l-4 8 l12 -8 z" fill="#FF8B94"/><path d="M24 32 l5 -14 l5 14 M26 27 h6" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 18 v14 h4.5 a3.5 3.5 0 0 0 0 -7 h-4.5 h3.8 a3.5 3.5 0 0 0 0 -7 z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></g>
+<path d="M18 62 h60 l-7 24 h-46 z" fill="#FFD3B6"/><rect x="14" y="56" width="68" height="9" rx="4" fill="#F2A774"/><path d="M34 69 v12 M48 69 v12 M62 69 v12" stroke="#F2A774" stroke-width="3" stroke-linecap="round"/>
+<circle cx="70" cy="30" r="10" fill="#62BE9A"/><path d="M66 30 l3 3 l6 -6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g class="a sp"><path d="M84 46 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#F2C14E"/></g></svg>

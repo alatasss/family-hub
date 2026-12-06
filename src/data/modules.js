@@ -1,7 +1,7 @@
 import {
   Wallet, PiggyBank, CreditCard, HandHeart, ShieldCheck, Landmark, Target, Brush, UtensilsCrossed, ShoppingBasket,
   ReceiptText, CalendarDays, Baby, Stethoscope, Ruler, Syringe, School, Star, FileText, Phone, ScrollText, Heart,
-  WalletCards, MessageCircleHeart, CalendarHeart, Activity, Pill, Wrench, Boxes, Car, BookOpen, BookMarked, Sparkles, Users, Coins, Plane, Luggage, Gamepad2, Trophy, Handshake, NotebookPen,
+  WalletCards, MessageCircleHeart, CalendarHeart, Activity, Pill, Wrench, Boxes, Car, BookOpen, BookMarked, Sparkles, Users, Coins, Plane, Luggage, Gamepad2, Trophy, Languages, Handshake, NotebookPen,
 } from 'lucide-react'
 import premarital from '../assets/icons/premarital.svg'
 import finance from '../assets/icons/finance.svg'
@@ -270,7 +270,7 @@ export const MODULES = [
   { id: 'faith', name: 'Ibadah', desc: 'Target, hafalan, kajian.', icon: faith, cols: ['worship_goals', 'memorization', 'study', 'prayers'] },
   { id: 'circle', name: 'Silsilah', short: 'Silsilah', desc: 'Kerabat & silaturahmi.', icon: circle, cols: ['relatives', 'arisan'] },
   { id: 'travel', name: 'Liburan', desc: 'Rencana & bawaan.', icon: travel, cols: ['trips', 'packing'] },
-  { id: 'games', name: 'Games', desc: 'Permainan & jadwal main.', icon: games, cols: ['games', 'game_nights'] },
+  { id: 'games', name: 'Games', desc: 'Permainan & jadwal main.', icon: games, cols: ['games', 'game_nights'], pages: [{ id: 'word_catch', label: 'Tangkap Kata', icon: Languages }] },
   { id: 'conflict', name: 'Catatan Konflik', short: 'Konflik', desc: 'Catat & selesaikan bersama.', icon: conflict, cols: ['conflicts'] },
   { id: 'diary', name: 'Diary', desc: 'Cerita & suasana hati.', icon: diary, cols: ['diary'] },
 ]

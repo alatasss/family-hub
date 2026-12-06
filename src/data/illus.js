@@ -45,7 +45,7 @@ export const COL_IMG = {
   worship_goals: faith, memorization: col('book'), study: col('book'), prayers: col('handheart'),
   relatives: circle, arisan: col('coins'),
   trips: col('plane'), packing: travel,
-  games, game_nights: col('trophy'),
+  games, game_nights: col('trophy'), word_catch: col('abc'),
   conflicts: conflict, diary,
 }
 

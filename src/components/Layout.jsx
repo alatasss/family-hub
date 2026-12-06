@@ -36,7 +36,8 @@ export const PREMARITAL_NAV = [
 ]
 function navFor(moduleId) {
   const mod = moduleById(moduleId)
-  const local = moduleId === 'premarital' ? PREMARITAL_NAV : [{ id: 'home', label: 'Ringkasan', icon: LayoutGrid, img: ic_beranda }, ...mod.cols.map((c) => ({ id: c, label: COLLECTIONS[c].title, icon: COLLECTIONS[c].icon, img: COL_IMG[c] }))]
+  // halaman khusus modul (mis. game Tangkap Kata) tampil tepat setelah Ringkasan
+  const local = moduleId === 'premarital' ? PREMARITAL_NAV : [{ id: 'home', label: 'Ringkasan', icon: LayoutGrid, img: ic_beranda }, ...(mod.pages ?? []).map((p) => ({ ...p, img: COL_IMG[p.id] })), ...mod.cols.map((c) => ({ id: c, label: COLLECTIONS[c].title, icon: COLLECTIONS[c].icon, img: COL_IMG[c] }))]
   return local
 }
 

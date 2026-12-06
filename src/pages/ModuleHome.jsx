@@ -101,6 +101,18 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
 
       <ReviewStrip moduleId={moduleId} onOpen={onReports} />
 
+      {mod.pages?.map((pg) => (
+        <button key={pg.id} type="button" onClick={() => setPage(pg.id)}
+          className="glass flex shrink-0 cursor-pointer items-center gap-3 p-3 text-left transition hover:border-rose/40 sm:p-4">
+          <img src={COL_IMG[pg.id]} alt="" className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
+          <span className="min-w-0 flex-1">
+            <span className="t-bold block text-sm sm:text-[15px]">{pg.label}</span>
+            <span className="block text-xs opacity-70">Belajar bahasa Inggris sambil bermain: hewan, buah, warna, keluarga, dan lainnya.</span>
+          </span>
+          <span className="t-med inline-flex shrink-0 items-center gap-1 rounded-xl bg-rose px-3 py-2 text-xs text-white">Main <ArrowRight size={13} aria-hidden="true" /></span>
+        </button>
+      ))}
+
       <section aria-label="Ringkasan" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': n }}>
         {mod.cols.map((c, i) => <Tile key={c} i={i} col={c} onOpen={() => setPage(c)} />)}
       </section>

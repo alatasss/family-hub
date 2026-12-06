@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { startTranslator, useLang } from './lib/i18n'
 import { useStore } from './store/store'
 import { Background, Layout, ProfileShell } from './components/Layout'
@@ -24,6 +24,8 @@ import Moodboard from './pages/Moodboard'
 import Seserahan from './pages/Seserahan'
 import Notes from './pages/Notes'
 import { COLLECTIONS } from './data/modules'
+
+const WordCatch = lazy(() => import('./pages/WordCatch'))
 
 const PREMARITAL = { home: HomePage, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
 
@@ -97,6 +99,7 @@ export default function App() {
   else {
     let Page
     if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
+    else if (page === 'word_catch' && view === 'games') Page = <Suspense fallback={<p className="py-10 text-center text-sm opacity-60">Memuat…</p>}><WordCatch /></Suspense>
     else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} onReports={(kind) => openReports({ kind, module: view })} />
     else if (page === 'fin_wallets') Page = <WalletsPage setPage={(p) => { setAutoNew(false); setPage(p) }} />
     else Page = <CollectionPage key={page} col={page} autoNew={autoNew} />
