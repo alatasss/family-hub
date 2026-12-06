@@ -10,10 +10,10 @@ import { LYRICS } from '../data/lyrics'
 import { cx } from '../lib/utils'
 import { useMusic, MusicButton } from '../lib/music'
 
-/* Grid modul: ikon bisa di-drag */
+/* Grid modul: ikon bisa di-drag. Ponsel 3 per baris (5 baris) dengan ikon besar, layar lebar 5 per baris */
 function ModuleGrid() {
   return (
-    <div className="mx-auto grid w-full max-w-[480px] grid-cols-5 gap-x-2 gap-y-4 sm:gap-x-3 sm:gap-y-5">
+    <div className="mx-auto grid w-full max-w-[360px] grid-cols-3 gap-x-3 gap-y-5 sm:max-w-[480px] sm:grid-cols-5 sm:gap-x-3 sm:gap-y-5">
       {MODULES.map((m, i) => (
         <motion.div
           key={m.id}
@@ -26,8 +26,8 @@ function ModuleGrid() {
           transition={{ delay: 0.3 + i * 0.05 }}
           className="flex cursor-grab touch-none select-none flex-col items-center text-center active:cursor-grabbing"
         >
-          <img src={m.icon} alt="" draggable="false" width="64" height="64" className="pointer-events-none h-9 w-9 object-contain sm:h-11 sm:w-11" />
-          <span className="t-med mt-2 text-xs leading-tight max-sm:sr-only">{m.name}</span>
+          <img src={m.icon} alt="" draggable="false" width="64" height="64" className="pointer-events-none h-16 w-16 object-contain sm:h-11 sm:w-11" />
+          <span className="t-med mt-2 text-xs leading-tight max-sm:text-[13px]">{m.name}</span>
         </motion.div>
       ))}
     </div>
