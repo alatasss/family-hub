@@ -24,7 +24,8 @@ function Popover({ open, onClose, children, className, label }) {
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
-    const click = (e) => { if (ref.current && !ref.current.parentElement.contains(e.target)) onClose() }
+    // panel melayang di luar menu (mis. playlist lagu) dianggap bagian dari menu
+    const click = (e) => { if (ref.current && !ref.current.parentElement.contains(e.target) && !e.target.closest?.('[data-floating]')) onClose() }
     const key = (e) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('mousedown', click); document.addEventListener('keydown', key)
     return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', key) }

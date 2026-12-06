@@ -265,7 +265,7 @@ export function Splash({ onLogin }) {
               {song.playing && song.enabled ? <Pause className="h-3/5 w-3/5" fill="currentColor" strokeWidth={0} /> : <Play className="ml-[8%] h-3/5 w-3/5" fill="currentColor" strokeWidth={0} />}
             </span>
           </button>
-          {song.playing && song.enabled && <Karaoke song={song} lyrics={LYRICS} />}
+          {song.playing && song.enabled && song.track === 0 && <Karaoke song={song} lyrics={LYRICS} />}
         </div>
       </motion.div>
 
