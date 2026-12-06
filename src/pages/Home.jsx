@@ -14,6 +14,7 @@ import { StatCard, InfoPill, Panel, ActivityFeed, IconTile } from '../components
 import { QUOTES, EVENT_TYPES, USERS } from '../data/constants'
 import { fmtDate, rupiahShort, addDays, cx } from '../lib/utils'
 import { useTaskActions } from '../lib/useTaskActions'
+import { weddingBudget } from '../lib/premarital'
 import icChecklist from '../assets/icons/pre/checklist.svg'
 import icBudget from '../assets/icons/pre/budget.svg'
 import icGuests from '../assets/icons/pre/guests.svg'
@@ -43,14 +44,15 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   useEffect(() => { const t = setInterval(() => setQi((i) => (i + 1) % QUOTES.length), 12000); return () => clearInterval(t) }, [])
 
   const s = useMemo(() => {
-    const { tasks, transactions, guests, vendors, budget, seserahan, moodboard, notes, events } = data
+    const { tasks, guests, vendors, seserahan, moodboard, notes, events } = data
     const done = tasks.filter((t) => t.status === 'done').length
-    const spent = transactions.reduce((n, t) => n + Number(t.amount || 0), 0)
+    const wb = weddingBudget(data)
+    const spent = wb.paid
     const confirmed = guests.filter((g) => g.rsvp === 'Hadir').reduce((n, g) => n + Number(g.pax || 1), 0)
     const totalPax = guests.reduce((n, g) => n + Number(g.pax || 1), 0)
     const booked = vendors.filter((v) => v.status === 'Booking' || v.status === 'Lunas').length
     const bought = seserahan.filter((i) => i.bought).length
-    return { done, tasks: tasks.length, spent, total: budget.total, confirmed, totalPax, booked, vendors: vendors.length, bought, items: seserahan.length, moodboard: moodboard.length, notes: notes.length, events: events.length, guests: guests.length }
+    return { done, tasks: tasks.length, spent, total: wb.total, estimate: wb.estimate, confirmed, totalPax, booked, vendors: vendors.length, bought, items: seserahan.length, moodboard: moodboard.length, notes: notes.length, events: events.length, guests: guests.length }
   }, [data])
 
   const today = addDays(0)
@@ -58,7 +60,7 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   const weekTasks = data.tasks.filter((t) => t.status !== 'done' && t.due && t.due <= weekEnd).sort((a, b) => a.due.localeCompare(b.due))
   const upcoming = data.events.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
   const pendingApprovals = data.tasks.filter((t) => t.needsApproval && !(t.approvals?.p1 && t.approvals?.p2))
-  const activity = data.activity.filter((a) => a.module === 'premarital' || (!a.module && /checklist|tamu|vendor|seserahan|mahar|moodboard|anggaran|jadwal|catatan bersama|tugas/i.test(a.text))).slice(0, 30)
+  const activity = data.activity.filter((a) => a.module === 'premarital' || (!a.module && /checklist|tamu|vendor|seserahan|mahar|moodboard|anggaran|jadwal|catatan bersama|tugas|lamaran|hantaran/i.test(a.text))).slice(0, 30)
   const q = QUOTES[qi]
 
   const hr = new Date().getHours()
@@ -67,22 +69,24 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   const stats = [
     { img: STILL.premarital, icon: Hourglass, label: 'Menuju akad', num: cd.unset ? 0 : cd.days, fmt: (n) => `${Math.round(n)} hari`, sub: cd.unset ? 'Tanggal belum diatur' : fmtDate(data.settings.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' }), go: 'wedding' },
     { img: STILL.checklist, icon: ListChecks, label: 'Persiapan', num: pct(s.done, s.tasks), fmt: (n) => `${Math.round(n)}%`, sub: s.tasks ? `${s.done} dari ${s.tasks} tugas` : 'Belum ada tugas', pct: pct(s.done, s.tasks), go: 'checklist' },
-    { img: STILL.budget, icon: Wallet, label: 'Anggaran', num: s.spent, fmt: rupiahShort, sub: s.total ? `Terpakai dari ${rupiahShort(s.total)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.spent > s.total, go: 'budget' },
+    { img: STILL.budget, icon: Wallet, label: 'Anggaran', num: s.spent, fmt: rupiahShort, sub: s.total ? `Dibayar dari ${rupiahShort(s.total)}` : s.estimate ? `Perkiraan ${rupiahShort(s.estimate)}` : 'Belum diatur', pct: pct(s.spent, s.total), alert: s.total > 0 && s.estimate > s.total, go: 'budget' },
     { img: STILL.guests, icon: Users, label: 'Tamu hadir', num: s.confirmed, fmt: (n) => String(Math.round(n)), sub: `Dari ${s.totalPax} orang`, pct: pct(s.confirmed, s.totalPax), go: 'guests' },
     { img: STILL.vendor, icon: Store, label: 'Vendor', num: s.booked, fmt: (n) => String(Math.round(n)), sub: `Dibooking dari ${s.vendors}`, pct: pct(s.booked, s.vendors), go: 'vendors' },
     { img: STILL.seserahan, icon: Gift, label: 'Seserahan', num: s.bought, fmt: (n) => String(Math.round(n)), sub: `Dibeli dari ${s.items} barang`, pct: pct(s.bought, s.items), go: 'seserahan' },
   ]
 
+  // lencana bulat di sudut: cukup angka, satuannya di tooltip
+  const lamaranOpen = data.tasks.filter((t) => t.period === 'lamaran' && t.status !== 'done').length
   const tiles = [
-    { id: 'lamaran', label: 'Lamaran', icon: icLamaran, badge: data.engagement?.date ? fmtDate(data.engagement.date, { day: 'numeric', month: 'short' }) : 'Atur acara' },
-    { id: 'checklist', label: 'Checklist', icon: icChecklist, badge: `${s.tasks} tugas` },
-    { id: 'budget', label: 'Anggaran', icon: icBudget, badge: `${data.transactions.length} transaksi` },
-    { id: 'guests', label: 'Tamu', icon: icGuests, badge: `${s.guests} undangan` },
-    { id: 'vendors', label: 'Vendor', icon: icVendor, badge: `${s.vendors} vendor` },
-    { id: 'calendar', label: 'Kalender', icon: icCalendar, badge: `${s.events} jadwal` },
-    { id: 'moodboard', label: 'Moodboard', icon: icMoodboard, badge: `${s.moodboard} inspirasi` },
-    { id: 'seserahan', label: 'Seserahan', icon: icSeserahan, badge: `${s.items} barang` },
-    { id: 'notes', label: 'Catatan', icon: icNotes, badge: `${s.notes} catatan` },
+    { id: 'lamaran', label: 'Lamaran', icon: icLamaran, count: lamaranOpen, unit: 'persiapan lamaran belum selesai', title: data.engagement?.date ? `Lamaran ${fmtDate(data.engagement.date, { day: 'numeric', month: 'long' })}` : 'Atur acara lamaran' },
+    { id: 'checklist', label: 'Checklist', icon: icChecklist, count: s.tasks, unit: 'tugas' },
+    { id: 'budget', label: 'Anggaran', icon: icBudget, count: data.transactions.length, unit: 'biaya' },
+    { id: 'guests', label: 'Tamu', icon: icGuests, count: s.guests, unit: 'undangan' },
+    { id: 'vendors', label: 'Vendor', icon: icVendor, count: s.vendors, unit: 'vendor' },
+    { id: 'calendar', label: 'Kalender', icon: icCalendar, count: s.events, unit: 'jadwal' },
+    { id: 'moodboard', label: 'Moodboard', icon: icMoodboard, count: s.moodboard, unit: 'inspirasi' },
+    { id: 'seserahan', label: 'Seserahan', icon: icSeserahan, count: s.items, unit: 'barang' },
+    { id: 'notes', label: 'Catatan', icon: icNotes, count: s.notes, unit: 'catatan' },
   ]
 
   return (
@@ -116,8 +120,9 @@ export default function HomePage({ setPage, onSettings, onReports }) {
       <div className="fit-fill grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           {/* ── Pintasan halaman ───────────────────── */}
-          <section aria-label="Halaman pra-nikah" className="grid shrink-0 grid-cols-4 gap-2 sm:gap-3">
-            {tiles.map((t, i) => <IconTile key={t.id} icon={t.icon} label={t.label} badges={[{ text: t.badge }]} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
+          {/* 9 halaman: 3 kolom di ponsel, 5 kolom di layar lebar supaya tetap 2 baris dan panel bawah tidak terpotong */}
+          <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
+            {tiles.map((t, i) => <IconTile key={t.id} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
           </section>
 
           <div className="fit-fill grid gap-3 md:grid-cols-2">

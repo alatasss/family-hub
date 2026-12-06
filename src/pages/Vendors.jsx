@@ -4,12 +4,14 @@ import { isOpen } from '../lib/approval'
 import { IMG } from '../data/illus'
 import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
-import { Store, Plus, Phone, Pencil, Scale, X, Search as SearchIcon, Handshake, BadgeCheck, Star } from 'lucide-react'
+import { Store, Plus, Phone, Pencil, Scale, X, Search as SearchIcon, Handshake, BadgeCheck, Star, Receipt } from 'lucide-react'
 import { useStore } from '../store/store'
 import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, FormActions, Empty, Stars, IconBadge, MoneyInput } from '../components/ui'
 import { StatCard } from '../components/Dash'
 import { BUDGET_CATEGORIES, CATEGORY_ICON, VENDOR_STATUS, categoryName } from '../data/constants'
 import { rupiah, rupiahShort, cx } from '../lib/utils'
+import { vendorPayments } from '../lib/premarital'
+import { TxForm } from './Budget'
 
 const STATUS_COLOR = { Survei: '#9A8A88', Negosiasi: '#D9883E', Booking: '#D95F6B', Lunas: '#3E9C78' }
 
@@ -26,7 +28,7 @@ function VendorForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.vendor} open onClose={onClose} title={initial?.id ? 'Ubah Vendor' : 'Vendor Baru'}>
+    <Modal img={IMG.vendor} open onClose={onClose} title={initial?.id ? 'Ubah vendor' : 'Tambah vendor'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama vendor"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -49,6 +51,7 @@ export default function Vendors() {
   const [edit, setEdit] = useState(null)
   const [compare, setCompare] = useState([])
   const [showCmp, setShowCmp] = useState(false)
+  const [pay, setPay] = useState(null)
   const cats = BUDGET_CATEGORIES.filter((c) => data.vendors.some((v) => v.category === c.id))
   const list = data.vendors.filter((v) => cat === 'semua' || v.category === cat)
   const cmpList = data.vendors.filter((v) => compare.includes(v.id))
@@ -63,7 +66,7 @@ export default function Vendors() {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.vendor} icon={Store} title="Vendor" subtitle="Simpan, nilai, bandingkan"
-        actions={<><Button variant="ghost" icon={Scale} disabled={compare.length < 2} onClick={() => setShowCmp(true)}>Bandingkan ({compare.length})</Button><Button icon={Plus} onClick={() => setEdit({})}>Vendor Baru</Button></>} />
+        actions={<><Button variant="ghost" icon={Scale} disabled={compare.length < 2} onClick={() => setShowCmp(true)}>Bandingkan ({compare.length})</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah vendor</Button></>} />
 
       <section aria-label="Ringkasan vendor" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -100,6 +103,17 @@ export default function Vendors() {
                   <button onClick={() => nextStatus(v)} title="Klik untuk ubah status" className="cursor-pointer"><Pill color={STATUS_COLOR[v.status]}>{v.status}</Pill></button>
                 </div>
                 <p className="t-bold mt-3 text-2xl text-rose-dark">{rupiah(v.price)}</p>
+                {(() => {
+                  const vp = vendorPayments(data, v.id)
+                  const price = Number(v.price) || 0
+                  if (!vp.paid && !['Booking', 'Lunas'].includes(v.status)) return null
+                  return (
+                    <div className="mt-2">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-rose/12"><div className="h-full rounded-full bg-[#62BE9A]" style={{ width: `${price ? Math.min(100, (vp.paid / price) * 100) : 0}%` }} /></div>
+                      <p className="mt-1 flex justify-between gap-2 text-[11px]"><span className="t-med text-[#3E9C78]">Dibayar {rupiahShort(vp.paid)}</span><span className="opacity-65">{price - vp.paid > 0 ? `sisa ${rupiahShort(price - vp.paid)}` : 'lunas'}</span></p>
+                    </div>
+                  )
+                })()}
                 <div className="mt-1 flex items-center justify-between">
                   <Stars value={v.rating} />
                   <a href={`tel:${v.contact}`} className="t-med flex items-center gap-1 text-xs text-[#3E9C78] hover:underline"><Phone size={12} />{v.contact}</a>
@@ -112,6 +126,7 @@ export default function Vendors() {
                     <label className="t-med flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs hover:bg-white/40 dark:hover:bg-white/10">
                       <input type="checkbox" checked={picked} onChange={() => toggleCmp(v.id)} className="accent-rose" /> Bandingkan
                     </label>
+                    <button onClick={() => setPay({ vendorId: v.id, category: v.category, title: `${vendorPayments(data, v.id).paid > 0 ? 'Pelunasan' : 'DP'} ${v.name}` })} aria-label={`Catat pembayaran ${v.name}`} title="Catat pembayaran" className="rounded-lg p-1.5 opacity-60 hover:opacity-100 cursor-pointer"><Receipt size={14} /></button>
                     <button onClick={() => setEdit(v)} aria-label={`Ubah ${v.name}`} className="rounded-lg p-1.5 opacity-60 hover:opacity-100 cursor-pointer"><Pencil size={14} /></button>
                   </div>
                 </div>
@@ -121,6 +136,7 @@ export default function Vendors() {
         </div>
       )}
 
+      {pay && <TxForm initial={pay} onClose={() => setPay(null)} />}
       <Modal img={IMG.vendor} open={showCmp} onClose={() => setShowCmp(false)} title="Bandingkan Vendor" wide>
         <div className="overflow-x-auto scrollbar-thin">
           <div className="grid min-w-[520px] gap-3" style={{ gridTemplateColumns: `110px repeat(${cmpList.length}, minmax(0,1fr))` }}>

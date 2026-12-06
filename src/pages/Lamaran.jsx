@@ -7,20 +7,10 @@ import { ReviewBadge } from '../components/Review'
 import { StatCard } from '../components/Dash'
 import { Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput } from '../components/ui'
 import { isOpen } from '../lib/approval'
-import { isLive } from '../lib/finance'
+import { ENG_CATS, engagementStats, newTask } from '../lib/premarital'
+import { useTaskActions } from '../lib/useTaskActions'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
 
-export const ENG_CATS = [
-  { id: 'cincin', name: 'Cincin' },
-  { id: 'hantaran', name: 'Hantaran' },
-  { id: 'konsumsi', name: 'Konsumsi' },
-  { id: 'busana', name: 'Busana & rias' },
-  { id: 'dekorasi', name: 'Dekorasi' },
-  { id: 'dokumentasi', name: 'Dokumentasi' },
-  { id: 'transport', name: 'Transportasi' },
-  { id: 'tempat', name: 'Sewa tempat' },
-  { id: 'lain', name: 'Lain-lain' },
-]
 const catName = (id) => ENG_CATS.find((c) => c.id === id)?.name ?? id
 const TASK_IDEAS = [
   'Bicarakan rencana lamaran dengan orang tua', 'Sepakati tanggal & tempat dengan keluarga calon', 'Tentukan jumlah rombongan', 'Tunjuk juru bicara keluarga',
@@ -28,25 +18,7 @@ const TASK_IDEAS = [
 ]
 const GIFT_IDEAS = ['Cincin', 'Kue', 'Buah-buahan', 'Perlengkapan ibadah', 'Kain / batik', 'Parsel makanan']
 
-const PAID = ['DP', 'Lunas']
 const num = (v) => Number(v) || 0
-
-/** Angka anggaran lamaran: rencana, terpakai, per kategori */
-export function engagementStats(data) {
-  const e = data.engagement ?? {}
-  const costs = (data.engagement_costs ?? []).filter(isLive)
-  const gifts = (data.engagement_gifts ?? []).filter(isLive)
-  const alloc = e.alloc ?? {}
-  const allocSum = ENG_CATS.reduce((s, c) => s + num(alloc[c.id]), 0)
-  const budget = num(e.budget) || allocSum
-  const per = Object.fromEntries(ENG_CATS.map((c) => [c.id, { alloc: num(alloc[c.id]), spent: 0, planned: 0 }]))
-  for (const c of costs) { const r = per[c.category] ?? per.lain; if (PAID.includes(c.status)) r.spent += num(c.amount); else r.planned += num(c.amount) }
-  for (const g of gifts) { if (g.bought) per.hantaran.spent += num(g.price); else per.hantaran.planned += num(g.price) }
-  const spent = Object.values(per).reduce((s, r) => s + r.spent, 0)
-  const planned = Object.values(per).reduce((s, r) => s + r.planned, 0)
-  const days = e.date ? Math.ceil((new Date(`${e.date}T00:00`) - new Date(new Date().toDateString())) / 864e5) : null
-  return { e, costs, gifts, per, budget, allocSum, spent, planned, left: budget - spent, days }
-}
 
 function EventForm({ onClose }) {
   const { data, setPath, toast } = useStore()
@@ -54,7 +26,10 @@ function EventForm({ onClose }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const submit = (e) => {
     e.preventDefault()
+    const old = data.engagement?.date ?? ''
     setPath('engagement', { ...(data.engagement ?? {}), ...f, delegation: f.delegation === '' ? '' : num(f.delegation) }, 'memperbarui detail lamaran')
+    // otomatis: tugas persiapan lamaran tanpa tenggat / bertenggat tanggal lama ikut tanggal baru
+    if (f.date !== old) setPath('tasks', (list = []) => list.map((t) => (t.period === 'lamaran' && t.status !== 'done' && (!t.due || t.due === old) ? { ...t, due: f.date } : t)))
     toast('Detail lamaran disimpan'); onClose()
   }
   return (
@@ -105,18 +80,18 @@ function BudgetForm({ onClose }) {
 function CostForm({ initial, onClose }) {
   const { add, update, remove, toast, user } = useStore()
   const [f, setF] = useState(initial?.id ? (initial.review?.action === 'update' && isOpen(initial.review) ? { ...initial, ...initial.review.proposed } : initial)
-    : { title: '', category: initial?.category ?? 'konsumsi', amount: '', status: 'Rencana', payer: user, date: addDays(0), note: '' })
+    : { title: '', category: initial?.category ?? 'konsumsi', amount: '', status: 'Rencana', payer: user === 'p2' ? 'p2' : 'p1', date: addDays(0), note: '' })
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e })
   const submit = (e) => {
     e.preventDefault()
     if (!f.title.trim() || !num(f.amount)) return toast('Isi keterangan dan nominal', 'warn')
     const rec = { ...f, amount: num(f.amount) }
-    if (initial?.id) { if (update('engagement_costs', f.id, rec, `mengubah biaya lamaran '${f.title}'`)) toast('Biaya disimpan') }
-    else { add('engagement_costs', rec, `mencatat biaya lamaran ${rupiah(rec.amount)} untuk ${f.title}`); toast('Biaya dicatat') }
+    if (initial?.id) { if (update('engagement_costs', f.id, rec, `mengubah biaya lamaran '${f.title}'`)) toast('Biaya lamaran disimpan') }
+    else { add('engagement_costs', rec, `mencatat biaya lamaran ${rupiah(rec.amount)} untuk ${f.title}`); toast('Biaya lamaran dicatat') }
     onClose()
   }
   return (
-    <Modal img={STILL.budget} open onClose={onClose} title={initial?.id ? 'Ubah biaya lamaran' : 'Catat biaya lamaran'}>
+    <Modal img={STILL.budget} open onClose={onClose} title={initial?.id ? 'Ubah biaya lamaran' : 'Tambah biaya lamaran'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Keterangan"><input className="input" placeholder="Mis. kue untuk keluarga calon" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -125,7 +100,7 @@ function CostForm({ initial, onClose }) {
           <Field label="Status"><select className="input" value={f.status} onChange={set('status')}><option>Rencana</option><option>DP</option><option>Lunas</option></select></Field>
           <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         </div>
-        <Field label="Dibayar oleh"><WhoSelect value={f.payer} onChange={set('payer')} /></Field>
+        <Field label="Dibayar oleh"><WhoSelect value={f.payer} onChange={set('payer')} allowBoth={false} /></Field>
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('engagement_costs', f.id, `menghapus biaya lamaran '${f.title}'`)) toast('Biaya dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -145,15 +120,15 @@ function GiftForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={STILL.seserahan} open onClose={onClose} title={initial?.id ? 'Ubah hantaran' : 'Hantaran baru'}>
+    <Modal img={STILL.seserahan} open onClose={onClose} title={initial?.id ? 'Ubah hantaran' : 'Tambah hantaran'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama hantaran"><input className="input" placeholder="Mis. kue, buah, cincin" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Perkiraan harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>
           <Field label="Jumlah / isi"><input className="input" placeholder="Mis. 2 kotak" value={f.qty} onChange={set('qty')} /></Field>
         </div>
-        <Field label="Yang menyiapkan"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
-        <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah siap" off="Belum siap" label="Sudah siap" /></Field>
+        <Field label="Dibeli oleh"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
+        <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah dibeli" off="Belum dibeli" label="Sudah dibeli" /></Field>
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { if (remove('engagement_gifts', f.id, `menghapus hantaran '${f.name}'`)) toast('Hantaran dihapus', 'delete'); onClose() } : null} />
       </form>
     </Modal>
@@ -167,24 +142,24 @@ const Check2 = ({ on, onClick, label }) => (
   </button>
 )
 
-function Tasks() {
-  const { data, add, update, remove, toast, user, celebrate } = useStore()
+function Tasks({ onChecklist }) {
+  const { data, add, remove, toast, user } = useStore()
+  const { toggle } = useTaskActions()
   const [title, setTitle] = useState('')
-  const tasks = data.engagement_tasks ?? []
-  const done = tasks.filter((t) => t.done).length
+  // satu daftar dengan Checklist: periode "Persiapan Lamaran"
+  const tasks = (data.tasks ?? []).filter((t) => t.period === 'lamaran')
+  const done = tasks.filter((t) => t.status === 'done').length
+  const due = data.engagement?.date ?? ''
   const submit = (e) => {
     e.preventDefault()
     if (!title.trim()) return
-    add('engagement_tasks', { title: title.trim(), done: false, who: user, due: '' }, `menambahkan persiapan lamaran '${title.trim()}'`)
+    add('tasks', newTask({ title: title.trim(), period: 'lamaran', assignee: user === 'p2' ? 'p2' : 'p1', due }), `menambahkan persiapan lamaran '${title.trim()}'`)
     setTitle('')
   }
-  const seed = () => { [...TASK_IDEAS].reverse().forEach((t) => add('engagement_tasks', { title: t, done: false, who: 'berdua', due: '' })); toast('Daftar persiapan ditambahkan') }
-  const toggle = (t) => {
-    update('engagement_tasks', t.id, { done: !t.done }, !t.done ? `menyelesaikan '${t.title}'` : `membuka lagi '${t.title}'`)
-    if (!t.done && done + 1 === tasks.length) celebrate()
-  }
+  const seed = () => { [...TASK_IDEAS].reverse().forEach((t) => add('tasks', newTask({ title: t, period: 'lamaran', due }))); toast('Daftar persiapan ditambahkan ke Checklist') }
   return (
-    <Collapsible id="lamaran-tasks" title={`Persiapan lamaran${tasks.length ? ` · ${done}/${tasks.length}` : ''}`} icon={ListChecks} phoneOpen={false} scroll className="md:min-w-0 md:flex-1">
+    <Collapsible id="lamaran-tasks" title={`Persiapan lamaran${tasks.length ? ` · ${done}/${tasks.length}` : ''}`} icon={ListChecks} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
+      right={<button type="button" onClick={onChecklist} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Di Checklist</button>}>
       {tasks.length > 0 && <div className="mb-3"><ProgressBar value={(done / tasks.length) * 100} color="#62BE9A" /></div>}
       <form onSubmit={submit} className="mb-3 flex gap-2">
         <input className="input" placeholder="Tambah persiapan…" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Persiapan baru" />
@@ -197,14 +172,20 @@ function Tasks() {
         </div>
       ) : (
         <ul className="space-y-1.5">
-          {tasks.map((t) => (
-            <li key={t.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', t.done && 'opacity-70')}>
-              <Check2 on={t.done} onClick={() => toggle(t)} label={t.done ? `Buka lagi '${t.title}'` : `Selesaikan '${t.title}'`} />
-              <span className={cx('min-w-0 flex-1 text-sm', t.done && 'line-through')}>{t.title}</span>
-              <Avatar who={t.who} size={22} />
-              <button type="button" onClick={() => remove('engagement_tasks', t.id, `menghapus persiapan '${t.title}'`)} aria-label={`Hapus '${t.title}'`} className="cursor-pointer opacity-40 hover:opacity-100"><Trash2 size={14} /></button>
-            </li>
-          ))}
+          {tasks.map((t) => {
+            const isDone = t.status === 'done'
+            return (
+              <li key={t.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', isDone && 'opacity-70')}>
+                <Check2 on={isDone} onClick={() => toggle(t)} label={isDone ? `Buka lagi '${t.title}'` : `Selesaikan '${t.title}'`} />
+                <span className="min-w-0 flex-1">
+                  <span className={cx('block text-sm', isDone && 'line-through')}>{t.title}</span>
+                  {t.due && !isDone && <span className={cx('block text-[11px]', t.due < addDays(0) ? 't-med text-rose-dark' : 'opacity-55')}>{t.due < addDays(0) ? 'Terlambat · ' : 'Tenggat '}{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>}
+                </span>
+                <Avatar who={t.assignee} size={22} />
+                <button type="button" onClick={() => remove('tasks', t.id, `menghapus persiapan '${t.title}'`)} aria-label={`Hapus '${t.title}'`} className="cursor-pointer opacity-40 hover:opacity-100"><Trash2 size={14} /></button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </Collapsible>
@@ -218,7 +199,7 @@ const Info = ({ icon: Icon, label, children }) => children ? (
   </div>
 ) : null
 
-export default function Lamaran() {
+export default function Lamaran({ setPage }) {
   const { data, update, toast } = useStore()
   const st = engagementStats(data)
   const [form, setForm] = useState(null) // 'event' | 'budget' | {cost} | {gift}
@@ -238,7 +219,7 @@ export default function Lamaran() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.lamaran} icon={Gift} title="Lamaran" subtitle="Acara, anggaran sendiri, hantaran, dan persiapan lamaran"
+      <PageHeader img={STILL.lamaran} icon={Gift} title="Lamaran" subtitle="Acara, anggaran, hantaran, dan persiapan lamaran"
         actions={<>
           <Button variant="ghost" icon={Pencil} onClick={() => setForm('event')}>Detail acara</Button>
           <Button icon={Wallet} onClick={() => setForm('budget')}>Atur anggaran</Button>
@@ -291,7 +272,7 @@ export default function Lamaran() {
         </div>
 
         <Collapsible id="lamaran-costs" title={`Biaya lamaran${costs.length ? ` · ${costs.length}` : ''}`} icon={Receipt} scroll
-          right={<Button size="sm" icon={Plus} onClick={() => setForm({ cost: {} })}>Catat</Button>}>
+          right={<Button size="sm" icon={Plus} onClick={() => setForm({ cost: {} })}>Tambah</Button>}>
           {costs.length === 0 ? <p className="py-3 text-center text-sm opacity-60">Belum ada biaya. Catat rencana maupun pembayaran (DP / lunas).</p> : (
             <ul className="space-y-1.5">
               {costs.map((c) => (
@@ -315,7 +296,7 @@ export default function Lamaran() {
         </Collapsible>
 
         <div className="flex min-h-0 flex-col gap-3 sm:gap-4 md:col-span-2 md:flex-row xl:col-span-1 xl:flex-col">
-        <Collapsible id="lamaran-gifts" title={`Hantaran${gifts.length ? ` · ${giftsReady}/${gifts.length} siap` : ''}`} icon={Gift} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
+        <Collapsible id="lamaran-gifts" title={`Hantaran${gifts.length ? ` · ${giftsReady}/${gifts.length} dibeli` : ''}`} icon={Gift} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
           right={<Button size="sm" icon={Plus} onClick={() => setForm({ gift: {} })}>Tambah</Button>}>
           {gifts.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-3 text-center">
@@ -328,8 +309,8 @@ export default function Lamaran() {
             <ul className="space-y-1.5">
               {gifts.map((g) => (
                 <li key={g.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', g.bought && 'opacity-75')}>
-                  <Check2 on={g.bought} label={g.bought ? `Tandai '${g.name}' belum siap` : `Tandai '${g.name}' sudah siap`}
-                    onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought }, !g.bought ? `menyiapkan hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum siap`); if (!g.bought) toast(`'${g.name}' siap`) }} />
+                  <Check2 on={g.bought} label={g.bought ? `Tandai '${g.name}' belum dibeli` : `Tandai '${g.name}' sudah dibeli`}
+                    onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought }, !g.bought ? `membeli hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum dibeli`); if (!g.bought) toast(`'${g.name}' sudah dibeli`) }} />
                   <button type="button" onClick={() => setForm({ gift: g })} className="min-w-0 flex-1 cursor-pointer text-left">
                     <span translate="no" className={cx('t-med block truncate text-sm', g.bought && 'line-through')}>{g.name}</span>
                     <span className="block truncate text-[11px] opacity-60">{[g.qty, g.price ? rupiah(g.price) : ''].filter(Boolean).join(' · ') || 'Belum ada harga'}</span>
@@ -341,7 +322,7 @@ export default function Lamaran() {
             </ul>
           )}
         </Collapsible>
-        <Tasks />
+        <Tasks onChecklist={() => setPage?.('checklist')} />
         </div>
       </div>
 

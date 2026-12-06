@@ -24,7 +24,7 @@ export function TaskForm({ open, onClose, initial }) {
     onClose()
   }
   return (
-    <Modal img={IMG.checklist} open={open} onClose={onClose} title={initial?.id ? 'Ubah Tugas' : 'Tugas Baru'}>
+    <Modal img={IMG.checklist} open={open} onClose={onClose} title={initial?.id ? 'Ubah tugas' : 'Tambah tugas'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Judul"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -47,7 +47,7 @@ function TaskRow({ t, onEdit }) {
   const { toggle, approve } = useTaskActions()
   const Icon = CATEGORY_ICON[t.category]
   const done = t.status === 'done'
-  const late = !done && t.due < addDays(0)
+  const late = !done && !!t.due && t.due < addDays(0)
   return (
     <motion.li layout className={cx('glass-strong flex items-start gap-3 p-3 transition', done && 'opacity-70')}>
       <button onClick={() => toggle(t)} aria-label={done ? `Batalkan selesai '${t.title}'` : `Tandai '${t.title}' selesai`}
@@ -62,7 +62,8 @@ function TaskRow({ t, onEdit }) {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
           <span className={`tone-${CATEGORY_TONE[t.category]} tone-bg tone-fg t-med flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]`}>{Icon && <Icon size={11} />}{categoryName(t.category)}</span>
-          <span className={late ? 't-med text-rose-dark' : 'opacity-65'}>{late ? 'Terlambat · ' : 'Tenggat '}{fmtDate(t.due)}</span>
+          {t.period === 'lamaran' && <span className="t-med rounded-full bg-[#D99A1E]/15 px-2 py-0.5 text-[11px] text-[#9A6B00] dark:text-[#F2C14E]">Lamaran</span>}
+          <span className={late ? 't-med text-rose-dark' : 'opacity-65'}>{t.due ? `${late ? 'Terlambat · ' : 'Tenggat '}${fmtDate(t.due)}` : 'Tanpa tenggat'}</span>
           {done && t.completedBy && <span className="opacity-65">Diselesaikan {USERS[t.completedBy]?.short}</span>}
           <span className="opacity-65">Dibuat {USERS[t.createdBy]?.short}</span>
         </div>
@@ -101,7 +102,7 @@ function Kanban({ tasks, onEdit }) {
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Pill color={PRIORITIES[t.priority].color}>{PRIORITIES[t.priority].label}</Pill>
-                    <span className="text-xs opacity-65">{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>
+                    {t.due && <span className="text-xs opacity-65">{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>}
                     {t.needsApproval && <ApprovalBadge item={t} />}
                   </div>
                   <div className="mt-2 flex items-center justify-between">
@@ -130,7 +131,7 @@ export default function Checklist() {
   const tasks = data.tasks.filter((t) => who === 'semua' || t.assignee === who)
   const doneCount = data.tasks.filter((t) => t.status === 'done').length
   const doing = data.tasks.filter((t) => t.status === 'doing').length
-  const lateCount = data.tasks.filter((t) => t.status !== 'done' && t.due < addDays(0)).length
+  const lateCount = data.tasks.filter((t) => t.status !== 'done' && t.due && t.due < addDays(0)).length
   const pctDone = data.tasks.length ? Math.round((doneCount / data.tasks.length) * 100) : 0
   const num = (n) => String(Math.round(n))
   const stats = [
@@ -143,7 +144,7 @@ export default function Checklist() {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.checklist} icon={ListChecks} title="Checklist" subtitle={`${doneCount} dari ${data.tasks.length} selesai`}
-        actions={<Button icon={Plus} onClick={() => setEditing({})}>Tugas Baru</Button>} />
+        actions={<Button icon={Plus} onClick={() => setEditing({})}>Tambah tugas</Button>} />
 
       <section aria-label="Ringkasan checklist" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
@@ -172,7 +173,7 @@ export default function Checklist() {
       ) : (
         <div className="fit-fill fit-scroll space-y-4 pr-1">
           {PERIODS.map((p) => {
-            const items = tasks.filter((t) => t.period === p.id).sort((a, b) => a.due.localeCompare(b.due))
+            const items = tasks.filter((t) => t.period === p.id).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))
             if (!items.length) return null
             const pct = Math.round((items.filter((t) => t.status === 'done').length / items.length) * 100)
             return (

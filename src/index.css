@@ -195,6 +195,23 @@ html, body { overflow-x: clip; }
   .fit-fill { flex: 1 1 0%; min-height: 0; }
   .fit-scroll { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 }
+/* Ubin halaman di layar laptop yang pendek: ikon di kiri, nama & lencana di kanan (lebih rendah), supaya halaman tidak perlu di-scroll */
+@media (min-width: 768px) and (max-height: 940px) {
+  .tile-dense > button { display: grid; grid-template-columns: 2rem minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: .625rem; padding: .625rem .625rem; text-align: left; }
+  .tile-dense > button > img { grid-row: 1 / span 2; width: 2rem; height: 2rem; align-self: center; }
+  .tile-dense > button > span.t-bold { margin-top: 0; align-self: end; }
+  /* tanpa lencana teks: nama halaman di tengah; lencana bulat menempel di sudut ikon seperti ikon aplikasi */
+  .tile-dense > button > span.t-bold:last-child { grid-row: 1 / span 2; align-self: center; font-size: 12.5px; }
+  .tile-dense > button > span[aria-label] { left: 1.6rem; right: auto; top: 50%; transform: translateY(-1.55rem); }
+  .tile-dense > button > span:last-child:not(.t-bold) { margin-top: .125rem; justify-content: flex-start; align-self: start; }
+}
+/* ubin sempit (laptop 1280–1399px): ikon kecil di atas nama supaya nama tidak terpotong */
+@media (min-width: 768px) and (max-width: 1399px) and (max-height: 940px) {
+  .tile-dense > button { display: flex; flex-direction: column; align-items: center; padding: .5rem .375rem; text-align: center; }
+  .tile-dense > button > img { width: 1.75rem; height: 1.75rem; }
+  .tile-dense > button > span.t-bold:last-child { margin-top: .25rem; }
+  .tile-dense > button > span[aria-label] { left: calc(50% + .3rem); top: .3rem; transform: none; }
+}
 
 /* Mode gelap: hitam pekat, aksen dicerahkan supaya kontras teks tetap ≥ 4.5:1 */
 .dark .text-rose-dark { color: #FF9AA3; }

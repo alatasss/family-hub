@@ -6,6 +6,7 @@
 import { COLLECTIONS, MODULES } from '../data/modules'
 import { USERS } from '../data/constants'
 import { isoDay, rupiah, rupiahShort } from './utils'
+import { weddingBudget, vendorPayments, engagementStats } from './premarital'
 import { locale } from './i18n'
 import { isLive, isIncome, isExpense, walletStats } from './finance'
 
@@ -346,16 +347,31 @@ RULES.premarital = (data) => {
   const late = tasks.filter((t) => t.status !== 'done' && t.due && t.due < today())
   const ins = []
   if (late.length) ins.push({ tone: 'alert', text: `${late.length} tugas persiapan lewat tenggat.` })
-  const total = Number(data.budget?.total) || 0
-  const spent = sum((data.transactions ?? []).filter(isLive), (t) => t.amount)
-  if (total > 0) ins.push(spent > total ? { tone: 'alert', text: `Anggaran pernikahan terlampaui ${rupiahShort(spent - total)}.` } : { tone: spent / total > 0.8 ? 'warn' : 'good', text: `Anggaran pernikahan terpakai ${pct(spent / total)}.` })
-  // Lamaran: anggaran sendiri (biaya DP/lunas + hantaran yang sudah siap)
-  const eg = data.engagement ?? {}
-  const egBudget = Number(eg.budget) || Object.values(eg.alloc ?? {}).reduce((x, v) => x + (Number(v) || 0), 0)
-  const egSpent = sum((data.engagement_costs ?? []).filter((c) => isLive(c) && ['DP', 'Lunas'].includes(c.status)), (c) => c.amount) + sum((data.engagement_gifts ?? []).filter((g) => isLive(g) && g.bought), (g) => g.price)
-  if (egBudget > 0 && egSpent > 0) ins.push(egSpent > egBudget ? { tone: 'alert', text: `Anggaran lamaran terlampaui ${rupiahShort(egSpent - egBudget)}.` } : { tone: egSpent / egBudget > 0.8 ? 'warn' : 'good', text: `Anggaran lamaran terpakai ${pct(egSpent / egBudget)}.` })
-  const metrics = [{ label: 'Checklist selesai', value: tasks.length ? done / tasks.length : 0, kind: 'pct' }, money('Anggaran terpakai', spent)]
-  if (egSpent > 0) metrics.push(money('Biaya lamaran', egSpent))
+  // anggaran pernikahan: dibayar + vendor terpesan + seserahan (lib/premarital)
+  const wb = weddingBudget(data)
+  if (wb.total > 0) ins.push(wb.paid > wb.total ? { tone: 'alert', text: `Anggaran pernikahan terlampaui ${rupiahShort(wb.paid - wb.total)}.` } : { tone: wb.paid / wb.total > 0.8 ? 'warn' : 'good', text: `Anggaran pernikahan terpakai ${pct(wb.paid / wb.total)}.` })
+  if (wb.total > 0 && wb.estimate > wb.total && wb.paid <= wb.total) ins.push({ tone: 'warn', text: `Perkiraan total biaya ${rupiahShort(wb.estimate)} melebihi anggaran ${rupiahShort(wb.total)}.` })
+  const overCat = wb.rows.filter((r) => r.overEst)
+  if (overCat.length) ins.push({ tone: 'warn', text: `Perkiraan biaya melebihi alokasi: ${overCat.slice(0, 3).map((r) => r.name).join(', ')}.` })
+  const unpaid = (data.vendors ?? []).filter((v) => isLive(v) && v.status === 'Booking' && !vendorPayments(data, v.id).paid)
+  if (unpaid.length) ins.push({ tone: 'info', text: `${unpaid.length} vendor sudah dibooking tapi belum ada pembayaran tercatat: ${unpaid.slice(0, 3).map((v) => v.name).join(', ')}.` })
+  const wd = String(data.settings?.weddingDate ?? '').slice(0, 10)
+  const toWedding = wd ? Math.ceil((new Date(`${wd}T00:00`) - new Date(`${today()}T00:00`)) / 864e5) : null
+  if (toWedding != null && toWedding >= 0) {
+    if (toWedding <= 60 && wb.toPay > 0) ins.push({ tone: 'warn', text: `${toWedding} hari menuju akad, masih ada ${rupiahShort(wb.toPay)} yang harus dibayar.` })
+    const notBought = (data.seserahan ?? []).filter((i) => isLive(i) && !i.bought).length
+    if (toWedding <= 30 && notBought) ins.push({ tone: 'warn', text: `${notBought} barang seserahan belum dibeli, ${toWedding} hari lagi menuju akad.` })
+    const rsvp = (data.guests ?? []).filter((g) => !g.rsvp || g.rsvp === 'Belum').length
+    if (toWedding <= 30 && rsvp) ins.push({ tone: 'info', text: `${rsvp} tamu belum konfirmasi kehadiran.` })
+  }
+  // Lamaran: anggaran sendiri + persiapan
+  const eg = engagementStats(data)
+  if (eg.budget > 0 && eg.spent > 0) ins.push(eg.spent > eg.budget ? { tone: 'alert', text: `Anggaran lamaran terlampaui ${rupiahShort(eg.spent - eg.budget)}.` } : { tone: eg.spent / eg.budget > 0.8 ? 'warn' : 'good', text: `Anggaran lamaran terpakai ${pct(eg.spent / eg.budget)}.` })
+  const egOpen = eg.tasks.length - eg.tasksDone
+  if (eg.days != null && eg.days >= 0 && eg.days <= 14 && egOpen) ins.push({ tone: 'warn', text: `Lamaran ${eg.days ? `${eg.days} hari lagi` : 'hari ini'}, ${egOpen} persiapan belum selesai.` })
+  const metrics = [{ label: 'Checklist selesai', value: tasks.length ? done / tasks.length : 0, kind: 'pct' }, money('Sudah dibayar', wb.paid)]
+  if (wb.estimate > wb.paid) metrics.push(money('Perkiraan total', wb.estimate))
+  if (eg.spent > 0) metrics.push(money('Biaya lamaran', eg.spent))
   return { metrics, insights: ins }
 }
 

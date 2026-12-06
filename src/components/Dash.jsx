@@ -62,7 +62,7 @@ export function StatCard({ s, i, reduce, onOpen }) {
 }
 
 /** Ubin ikon ilustrasi: ukuran ikon & teks sama di Dashboard dan semua modul */
-export function IconTile({ icon, label, title, count, badges = [], i = 0, reduce, onClick }) {
+export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick }) {
   return (
     <motion.button type="button" onClick={onClick} title={title}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
@@ -73,7 +73,7 @@ export function IconTile({ icon, label, title, count, badges = [], i = 0, reduce
         <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-rose' : 'bg-[#F2A774]')} />
       )}
       {count != null && (
-        <span aria-label={`${count} catatan`} title={`${count} catatan`}
+        <span aria-label={`${count} ${unit}`} title={`${count} ${unit}`}
           className={cx('t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
             count ? 'bg-[#62BE9A]/15 text-[#3E9C78]' : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
           {count > 99 ? '99+' : count}
@@ -97,7 +97,7 @@ export function IconTile({ icon, label, title, count, badges = [], i = 0, reduce
 
 /** Untuk aktivitas lama yang belum menyimpan modul: tebak dari kata kuncinya */
 const GUESS = [
-  ['premarital', /checklist|tamu|vendor|seserahan|moodboard|anggaran|pra-nikah|undangan/i],
+  ['premarital', /checklist|tamu|vendor|seserahan|moodboard|anggaran|pra-nikah|undangan|lamaran|hantaran/i],
   ['finance', /transaksi|tabungan|cicilan|zakat|sedekah|asuransi|aset|kas/i],
   ['goals', /target keluarga|goal/i],
   ['operations', /tagihan|belanja|menu|tugas rumah|acara/i],

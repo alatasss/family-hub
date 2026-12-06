@@ -13,7 +13,7 @@ import { USERS, applyNames } from '../data/constants'
 import { MODULES } from '../data/modules'
 
 // Koleksi khusus modul Pra-nikah (selain koleksi generik)
-const PREMARITAL_COLS = ['tasks', 'budget', 'transactions', 'guests', 'vendors', 'events', 'moodboard', 'seserahan', 'notes']
+const PREMARITAL_COLS = ['tasks', 'budget', 'transactions', 'guests', 'vendors', 'events', 'moodboard', 'seserahan', 'notes', 'engagement', 'engagement_costs', 'engagement_gifts', 'engagement_tasks']
 const moduleOfKey = (k) => (PREMARITAL_COLS.includes(k) ? 'premarital' : MODULES.find((m) => m.cols?.includes(k))?.id ?? null)
 const EMPTY_ROSTER = { members: [], invites: [], profiles: {} }
 

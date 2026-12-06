@@ -28,6 +28,7 @@ export function applyNames(settings = {}, members = []) {
 }
 
 export const PERIODS = [
+  { id: 'lamaran', label: 'Persiapan Lamaran' },
   { id: '12b', label: '12 Bulan Sebelum' },
   { id: '6b', label: '6 Bulan Sebelum' },
   { id: '3b', label: '3 Bulan Sebelum' },

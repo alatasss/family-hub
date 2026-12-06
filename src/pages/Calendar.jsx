@@ -25,7 +25,7 @@ function EventForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.calendar} open onClose={onClose} title={initial?.id ? 'Ubah Jadwal' : 'Jadwal Baru'}>
+    <Modal img={IMG.calendar} open onClose={onClose} title={initial?.id ? 'Ubah jadwal' : 'Tambah jadwal'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Judul"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -77,7 +77,7 @@ export default function CalendarPage({ setPage }) {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.calendar} icon={CalendarDays} title="Kalender" subtitle="Semua tanggal penting: akad, lamaran, jadwal, dan tenggat"
-        actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Jadwal Baru</Button>} />
+        actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Tambah jadwal</Button>} />
 
       <section aria-label="Ringkasan jadwal" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[

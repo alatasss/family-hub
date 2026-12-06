@@ -24,7 +24,7 @@ function GuestForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.guests} open onClose={onClose} title={initial?.id ? 'Ubah Tamu' : 'Tamu Baru'}>
+    <Modal img={IMG.guests} open onClose={onClose} title={initial?.id ? 'Ubah tamu' : 'Tambah tamu'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -72,7 +72,7 @@ export default function Guests() {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.guests} icon={Users} title="Tamu" subtitle={`${guests.length} undangan · ${pax(guests)} orang · ${pax(guests.filter((g) => g.rsvp === 'Hadir'))} hadir`}
-        actions={<><Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor CSV</Button><Button icon={Plus} onClick={() => setEdit({})}>Tamu Baru</Button></>} />
+        actions={<><Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor CSV</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button></>} />
 
       <section aria-label="Tamu per kategori" className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
         {GUEST_CATEGORIES.map((c, i) => {

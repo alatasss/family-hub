@@ -20,7 +20,7 @@ const EXTRA = {
     fields: [{ k: 'title', label: 'Keterangan' }, { k: 'amount', label: 'Nominal', type: 'money' }, { k: 'date', label: 'Tanggal', type: 'date' }, { k: 'status', label: 'Status' }] },
   engagement_gifts: { title: 'Hantaran Lamaran', singular: 'hantaran', primary: 'name', module: 'premarital', page: 'lamaran',
     fields: [{ k: 'name', label: 'Nama' }, { k: 'price', label: 'Harga', type: 'money' }, { k: 'qty', label: 'Jumlah' }] },
-  vendors: { title: 'Vendor', singular: 'vendor', primary: 'name', module: 'premarital', page: 'vendors',
+  vendors: { title: 'Vendor', singular: 'vendor', primary: 'name', module: 'premarital', page: 'vendors', free: ['status'],
     fields: [{ k: 'name', label: 'Nama' }, { k: 'price', label: 'Harga', type: 'money' }, { k: 'status', label: 'Status' }, { k: 'contact', label: 'Kontak' }] },
 }
 
@@ -51,7 +51,8 @@ export function needsReview(col, rec, settings) {
 }
 
 /** Kunci yang tidak perlu persetujuan saat diubah (centang selesai, catatan persetujuan, dll.) */
-export const freeKeys = (col) => new Set(['review', 'approvals', 'completedBy', 'completedAt', COLLECTIONS[col]?.done].filter(Boolean))
+// status vendor ikut berubah otomatis saat pembayaran tercatat, jadi tidak perlu persetujuan terpisah
+export const freeKeys = (col) => new Set(['review', 'approvals', 'completedBy', 'completedAt', COLLECTIONS[col]?.done, ...(EXTRA[col]?.free ?? [])].filter(Boolean))
 
 export const OPEN = new Set(['pending', 'revision'])
 export const isOpen = (rv) => !!rv && OPEN.has(rv.status)

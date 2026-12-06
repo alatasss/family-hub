@@ -21,14 +21,14 @@ function ItemForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.seserahan} open onClose={onClose} title={initial?.id ? 'Ubah Barang' : 'Barang Baru'}>
+    <Modal img={IMG.seserahan} open onClose={onClose} title={initial?.id ? 'Ubah barang' : 'Tambah barang'} subtitle="Yang sudah dibeli otomatis masuk Anggaran (Mahar & Seserahan)">
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama barang"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Jenis"><select className="input" value={f.type} onChange={set('type')}><option>Mahar</option><option>Seserahan</option></select></Field>
           <Field label="Harga"><MoneyInput value={f.price} onChange={set('price')} /></Field>
         </div>
-        <Field label="Yang membeli"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
+        <Field label="Dibeli oleh"><WhoSelect value={f.buyer} onChange={set('buyer')} /></Field>
         <Field label="Status"><Toggle checked={f.bought} onChange={(b) => setF({ ...f, bought: b })} on="Sudah dibeli" off="Belum dibeli" label="Sudah dibeli" /></Field>
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { remove('seserahan', f.id, `menghapus '${f.name}'`); toast('Barang dihapus', 'delete'); onClose() } : null} />
       </form>
@@ -49,8 +49,8 @@ export default function Seserahan() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.seserahan} icon={Gift} title="Seserahan" subtitle="Mahar & barang seserahan"
-        actions={<Button icon={Plus} onClick={() => setEdit({})}>Barang Baru</Button>} />
+      <PageHeader img={STILL.seserahan} icon={Gift} title="Seserahan" subtitle="Mahar & barang seserahan · otomatis masuk Anggaran"
+        actions={<Button icon={Plus} onClick={() => setEdit({})}>Tambah barang</Button>} />
       <section aria-label="Ringkasan seserahan" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { img: STILL.premarital, icon: Gem, label: 'Mahar', num: items.filter((i) => i.type === 'Mahar').length, fmt: (n) => `${Math.round(n)} barang`, sub: rupiahShort(items.filter((i) => i.type === 'Mahar').reduce((s, i) => s + i.price, 0)) },

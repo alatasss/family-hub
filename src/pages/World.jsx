@@ -133,34 +133,52 @@ function FamilyName({ editable, compact }) {
   )
 }
 
-/** Agenda terdekat: kalender bulan dengan titik warna per kategori + daftar pengingat */
-function AgendaPanel({ data, modules, upcoming, go }) {
+/** Agenda terdekat: kalender di kiri, penjelasan (keterangan warna + daftar agenda) di kanan; tanpa scroll */
+function AgendaPanel({ data, modules, upcoming, go, onMore }) {
   const [month, setMonth] = useState(() => monthStart(new Date()))
   const [day, setDay] = useState(null)
+  const [cap, setCap] = useState(5)
+  const box = useRef(null)
   const items = useMemo(() => getAgenda(data, { from: isoDay(monthStart(month)), to: isoDay(monthEnd(month)), modules }), [data, month, modules])
   const days = useMemo(() => byDate(items), [items])
   const list = day ? (days[day] ?? []) : upcoming
+  // jumlah baris yang muat di kolom kanan (desktop); di ponsel tampil 5
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const fit = () => setCap(window.matchMedia('(min-width: 768px)').matches ? Math.max(1, Math.floor(el.clientHeight / 38)) : 5)
+    const ro = new ResizeObserver(fit); ro.observe(el); fit()
+    return () => ro.disconnect()
+  }, [])
+  const shown = list.length > cap ? list.slice(0, cap - 1) : list
+  const more = list.length - shown.length
   const open = (r) => go(r.module, r.page ?? (r.col === 'tasks' ? 'checklist' : r.col))
   return (
-    <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none"
-      right={day && <button type="button" onClick={() => setDay(null)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Semua pengingat</button>}>
-      <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} className="shrink-0" />
-      <KindLegend items={items} className="mt-1.5 shrink-0" />
-      <p className="t-med mb-1 mt-2.5 shrink-0 text-[11px] uppercase tracking-wide opacity-55">{day ? fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' }) : '30 hari ke depan'}</p>
-      {list.length === 0 ? <p className="text-xs opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda 30 hari ke depan.'}</p> : (
-        <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
-          {list.map((r) => (
-            <li key={r.col + r.id + r.when}><button onClick={() => open(r)} className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1.5 text-left cursor-pointer hover:bg-rose/8">
-              <KindDot kind={r.kind} className="!h-2.5 !w-2.5" />
-              <span className="min-w-0 flex-1">
-                <span translate="no" className="block truncate text-xs">{r.title}</span>
-                <span className="block truncate text-[10px] opacity-55">{r.label}{r.time ? ` · ${r.time}` : ''}</span>
-              </span>
-              <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', r.overdue ? 'bg-rose text-white' : 'bg-charcoal/[0.06] dark:bg-white/10')}>{r.overdue ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlewat</span> : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
-            </button></li>
-          ))}
-        </ul>
-      )}
+    <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none overflow-hidden"
+      right={day && <button type="button" onClick={() => setDay(null)} className="t-med cursor-pointer text-[11px] text-rose-dark hover:underline">Semua</button>}>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-3">
+        <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} size="sm" fill />
+        <div className="flex min-h-0 min-w-0 flex-col border-l border-charcoal/[0.07] pl-3 dark:border-white/10">
+          <p className="t-med mb-1 shrink-0 truncate text-[10px] uppercase tracking-wide opacity-55">{day ? fmtDate(day, { weekday: 'short', day: 'numeric', month: 'short' }) : '30 hari ke depan'}</p>
+          <div ref={box} className="min-h-0 flex-1 overflow-hidden">
+            {list.length === 0 ? <p className="text-[11px] leading-snug opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda. Tanggal nikah, lamaran, tagihan, dan jadwal otomatis muncul di sini.'}</p> : (
+              <ul>
+                {shown.map((r) => (
+                  <li key={r.col + r.id + r.when}><button onClick={() => open(r)} className="flex h-[38px] w-full items-center gap-1.5 rounded-lg px-1 text-left cursor-pointer hover:bg-rose/8">
+                    <KindDot kind={r.kind} className="!h-2.5 !w-2.5" />
+                    <span className="min-w-0 flex-1">
+                      <span translate="no" className="block truncate text-[11px] leading-tight">{r.title}</span>
+                      <span className={cx('block truncate text-[10px] leading-tight', r.overdue ? 't-med text-rose-dark' : 'opacity-55')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}{r.time ? ` · ${r.time}` : ''}</span>
+                    </span>
+                  </button></li>
+                ))}
+                {more > 0 && <li><button type="button" onClick={onMore} className="t-med flex h-[38px] cursor-pointer items-center px-1 text-[11px] text-rose-dark hover:underline">+{more} lainnya</button></li>}
+              </ul>
+            )}
+          </div>
+          <KindLegend items={[...items, ...list]} className="mt-1 shrink-0 !gap-x-2 !text-[10px]" />
+        </div>
+      </div>
     </Panel>
   )
 }
@@ -405,7 +423,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
 
           {/* ── Agenda + aktivitas ───────────────────── */}
           <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-[3fr_2fr] md:content-stretch lg:col-span-2">
-            <AgendaPanel data={data} modules={allowedIds} upcoming={upcoming} go={go} />
+            <AgendaPanel data={data} modules={allowedIds} upcoming={upcoming} go={go} onMore={() => { setTab('reminders'); window.scrollTo({ top: 0, behavior: 'smooth' }); openNotif() }} />
             <Panel icon={History} title="Aktivitas terbaru" tone="mint">
               <ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} />
             </Panel>

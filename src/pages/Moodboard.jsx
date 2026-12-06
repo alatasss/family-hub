@@ -27,7 +27,7 @@ function MoodForm({ onClose }) {
     toast('Inspirasi disimpan'); onClose()
   }
   return (
-    <Modal img={IMG.moodboard} open onClose={onClose} title="Inspirasi Baru">
+    <Modal img={IMG.moodboard} open onClose={onClose} title="Tambah inspirasi">
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Judul"><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
         <Field label="Tag"><div className="flex flex-wrap gap-2">{MOOD_TAGS.map((t) => <button type="button" key={t} onClick={() => setF({ ...f, tag: t })} className={cx('t-med rounded-full px-3 py-1.5 text-xs cursor-pointer', f.tag === t ? 'rose-grad' : 'glass-strong')}>{t}</button>)}</div></Field>
@@ -59,7 +59,7 @@ export default function Moodboard() {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.moodboard} icon={Images} title="Moodboard" subtitle="Dekorasi, gaun, kue, warna"
-        actions={<Button icon={Plus} onClick={() => setAdding(true)}>Tambah Inspirasi</Button>} />
+        actions={<Button icon={Plus} onClick={() => setAdding(true)}>Tambah inspirasi</Button>} />
       <section aria-label="Ringkasan moodboard" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { img: STILL.moodboard, icon: Images, label: 'Inspirasi', num: data.moodboard.length, fmt: (n) => String(Math.round(n)), sub: 'Tersimpan di papan' },

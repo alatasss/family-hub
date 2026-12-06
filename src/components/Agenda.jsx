@@ -25,22 +25,23 @@ export function KindLegend({ items, className }) {
   )
 }
 
-/** Satu bulan ringkas: angka tanggal + titik warna. onNav = tampilkan panah bulan. */
-export function MiniMonth({ month, days, selected, onSelect, onNav, size = 'md', className }) {
+/** Satu bulan ringkas: angka tanggal + titik warna. onNav = tampilkan panah bulan. fill = baris tanggal mengisi tinggi yang tersedia */
+export function MiniMonth({ month, days, selected, onSelect, onNav, size = 'md', fill, className }) {
   const y = month.getFullYear(), m = month.getMonth()
   const offset = (new Date(y, m, 1).getDay() + 6) % 7
   const daysIn = new Date(y, m + 1, 0).getDate()
-  const cells = Array.from({ length: Math.ceil((offset + daysIn) / 7) * 7 }, (_, i) => { const d = i - offset + 1; return d > 0 && d <= daysIn ? isoDay(new Date(y, m, d)) : null })
+  const weeks = Math.ceil((offset + daysIn) / 7)
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => { const d = i - offset + 1; return d > 0 && d <= daysIn ? isoDay(new Date(y, m, d)) : null })
   const today = isoDay(new Date())
   const sm = size === 'sm'
   return (
-    <div className={cx('min-w-0', className)}>
-      <div className="mb-1.5 flex items-center justify-between gap-1">
-        {onNav && <button type="button" onClick={() => onNav(-1)} aria-label="Bulan sebelumnya" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg hover:bg-rose/10"><ChevronLeft size={15} /></button>}
-        <p className={cx('t-bold flex-1 capitalize', onNav ? 'text-center text-sm' : 'text-xs')}>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</p>
-        {onNav && <button type="button" onClick={() => onNav(1)} aria-label="Bulan berikutnya" className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg hover:bg-rose/10"><ChevronRight size={15} /></button>}
+    <div className={cx('min-w-0', fill && 'flex min-h-0 flex-col', className)}>
+      <div className="mb-1 flex shrink-0 items-center justify-between gap-1">
+        {onNav && <button type="button" onClick={() => onNav(-1)} aria-label="Bulan sebelumnya" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg hover:bg-rose/10"><ChevronLeft size={15} /></button>}
+        <p className={cx('t-bold flex-1 truncate capitalize', onNav ? 'text-center text-[13px]' : 'text-xs')}>{month.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</p>
+        {onNav && <button type="button" onClick={() => onNav(1)} aria-label="Bulan berikutnya" className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg hover:bg-rose/10"><ChevronRight size={15} /></button>}
       </div>
-      <div className="grid grid-cols-7 text-center">
+      <div className={cx('grid grid-cols-7 text-center', fill && 'min-h-0 flex-1')} style={fill ? { gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` } : undefined}>
         {DAYS.map((d) => <span key={d} className="t-med pb-0.5 text-[9px] uppercase tracking-wide opacity-50">{d.slice(0, sm ? 1 : 3)}</span>)}
         {cells.map((d, i) => {
           if (!d) return <span key={i} />
@@ -49,9 +50,9 @@ export function MiniMonth({ month, days, selected, onSelect, onNav, size = 'md',
           const label = `${fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })}${list.length ? `, ${list.length} agenda` : ''}`
           return (
             <button key={d} type="button" onClick={() => onSelect?.(d)} aria-label={label} aria-pressed={selected === d} title={list.map((x) => x.title).join('\n') || undefined}
-              className={cx('relative flex cursor-pointer flex-col items-center rounded-lg transition', sm ? 'h-7 pt-0.5' : 'h-8 pt-1', selected === d ? 'bg-rose/12 ring-1 ring-rose/50' : 'hover:bg-rose/6')}>
-              <span className={cx('flex items-center justify-center rounded-full leading-none tabular-nums', sm ? 'h-4 w-4 text-[10px]' : 'h-5 w-5 text-[11px]', d === today ? 'rose-grad t-bold' : list.length ? 't-bold' : 'opacity-75')}>{Number(d.slice(8))}</span>
-              {kinds.length > 0 && <span className="mt-0.5 flex gap-[2px]">{kinds.map((k) => <span key={k} className="h-[5px] w-[5px] rounded-full" style={{ background: kindColor(k) }} />)}</span>}
+              className={cx('relative flex cursor-pointer flex-col items-center justify-center rounded-lg transition', fill ? 'min-h-[26px] md:min-h-[20px]' : sm ? 'h-7' : 'h-8', selected === d ? 'bg-rose/12 ring-1 ring-rose/50' : 'hover:bg-rose/6')}>
+              <span className={cx('flex items-center justify-center rounded-full leading-none tabular-nums', sm ? 'h-[18px] w-[18px] text-[10px]' : 'h-5 w-5 text-[11px]', d === today ? 'rose-grad t-bold' : list.length ? 't-bold' : 'opacity-75')}>{Number(d.slice(8))}</span>
+              <span className="flex h-[5px] gap-[2px]">{kinds.map((k) => <span key={k} className="h-[5px] w-[5px] rounded-full" style={{ background: kindColor(k) }} />)}</span>
             </button>
           )
         })}

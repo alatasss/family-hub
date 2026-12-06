@@ -1,0 +1,83 @@
+/* Satu sumber hitungan Pra-nikah supaya semua halaman sinkron:
+ * - Anggaran pernikahan = biaya yang dicatat + vendor yang sudah dipesan + seserahan
+ * - Pembayaran yang ditautkan ke vendor mengurangi sisa tagihan vendor itu (tidak dihitung dua kali)
+ * - Seserahan yang sudah dibeli otomatis tercatat di kategori "Mahar & Seserahan"
+ * - Lamaran punya anggaran sendiri */
+import { BUDGET_CATEGORIES } from '../data/constants'
+import { isLive } from './finance'
+
+export const PAID = ['DP', 'Lunas']
+export const BOOKED = ['Booking', 'Lunas']
+export const TX_STATUS = ['Rencana', 'DP', 'Lunas']
+const num = (v) => Number(v) || 0
+const sum = (list, f) => list.reduce((s, x) => s + num(f(x)), 0)
+export const isPaid = (t) => PAID.includes(t.status ?? 'Lunas')
+
+/** Pembayaran tercatat untuk satu vendor */
+export function vendorPayments(data, vendorId) {
+  const list = (data.transactions ?? []).filter((t) => isLive(t) && t.vendorId === vendorId)
+  return { paid: sum(list.filter(isPaid), (t) => t.amount), planned: sum(list.filter((t) => !isPaid(t)), (t) => t.amount), count: list.length }
+}
+
+/** Anggaran pernikahan per kategori: alokasi, sudah dibayar, perkiraan total */
+export function weddingBudget(data) {
+  const tx = (data.transactions ?? []).filter(isLive)
+  const vendors = (data.vendors ?? []).filter((v) => isLive(v) && BOOKED.includes(v.status))
+  const ses = (data.seserahan ?? []).filter(isLive)
+  const alloc = data.budget?.allocations ?? {}
+  const rows = BUDGET_CATEGORIES.map((c) => {
+    const t = tx.filter((x) => x.category === c.id)
+    const paidTx = sum(t.filter(isPaid), (x) => x.amount)
+    const planTx = sum(t.filter((x) => !isPaid(x)), (x) => x.amount)
+    // sisa nilai vendor terpesan yang belum tercatat lewat pembayaran tertaut
+    const vendorRest = sum(vendors.filter((v) => v.category === c.id), (v) => Math.max(0, num(v.price) - sum(t.filter((x) => x.vendorId === v.id), (x) => x.amount)))
+    const sesBought = c.id === 'mahar' ? sum(ses.filter((i) => i.bought), (i) => i.price) : 0
+    const sesLeft = c.id === 'mahar' ? sum(ses.filter((i) => !i.bought), (i) => i.price) : 0
+    const plan = num(alloc[c.id])
+    const paid = paidTx + sesBought
+    const estimate = paid + planTx + vendorRest + sesLeft
+    return { ...c, plan, paid, estimate, toPay: estimate - paid, overPaid: plan > 0 && paid > plan, overEst: plan > 0 && estimate > plan }
+  })
+  const allocSum = sum(rows, (r) => r.plan)
+  const total = num(data.budget?.total) || allocSum
+  const paid = sum(rows, (r) => r.paid)
+  const estimate = sum(rows, (r) => r.estimate)
+  return { rows, total, allocSum, paid, estimate, toPay: estimate - paid, left: total - paid }
+}
+
+/** Seserahan yang sudah dibeli, ditampilkan sebagai baris otomatis di daftar biaya */
+export const autoSeserahanRows = (data) => (data.seserahan ?? []).filter((i) => isLive(i) && i.bought && num(i.price) > 0)
+  .map((i) => ({ id: `ses-${i.id}`, auto: 'seserahan', title: `${i.type === 'Mahar' ? 'Mahar' : 'Seserahan'}: ${i.name}`, category: 'mahar', amount: num(i.price), status: 'Lunas', payer: i.buyer, date: String(i.completedAt ?? i.createdAt ?? '').slice(0, 10) }))
+
+/* ── Lamaran ── */
+export const ENG_CATS = [
+  { id: 'cincin', name: 'Cincin' },
+  { id: 'hantaran', name: 'Hantaran' },
+  { id: 'konsumsi', name: 'Konsumsi' },
+  { id: 'busana', name: 'Busana & rias' },
+  { id: 'dekorasi', name: 'Dekorasi' },
+  { id: 'dokumentasi', name: 'Dokumentasi' },
+  { id: 'transport', name: 'Transportasi' },
+  { id: 'tempat', name: 'Sewa tempat' },
+  { id: 'lain', name: 'Lain-lain' },
+]
+
+export function engagementStats(data) {
+  const e = data.engagement ?? {}
+  const costs = (data.engagement_costs ?? []).filter(isLive)
+  const gifts = (data.engagement_gifts ?? []).filter(isLive)
+  const alloc = e.alloc ?? {}
+  const allocSum = ENG_CATS.reduce((s, c) => s + num(alloc[c.id]), 0)
+  const budget = num(e.budget) || allocSum
+  const per = Object.fromEntries(ENG_CATS.map((c) => [c.id, { alloc: num(alloc[c.id]), spent: 0, planned: 0 }]))
+  for (const c of costs) { const r = per[c.category] ?? per.lain; if (isPaid(c)) r.spent += num(c.amount); else r.planned += num(c.amount) }
+  for (const g of gifts) { if (g.bought) per.hantaran.spent += num(g.price); else per.hantaran.planned += num(g.price) }
+  const spent = Object.values(per).reduce((s, r) => s + r.spent, 0)
+  const planned = Object.values(per).reduce((s, r) => s + r.planned, 0)
+  const days = e.date ? Math.ceil((new Date(`${e.date}T00:00`) - new Date(new Date().toDateString())) / 864e5) : null
+  const tasks = (data.tasks ?? []).filter((t) => t.period === 'lamaran')
+  return { e, costs, gifts, per, budget, allocSum, spent, planned, left: budget - spent, days, tasks, tasksDone: tasks.filter((t) => t.status === 'done').length }
+}
+
+/** Tugas baru untuk Checklist (dipakai Checklist & Lamaran supaya bentuknya sama) */
+export const newTask = (f) => ({ title: '', period: '6b', category: 'lain', assignee: 'berdua', due: '', priority: 'sedang', status: 'todo', notes: '', needsApproval: false, approvals: { p1: false, p2: false }, ...f })

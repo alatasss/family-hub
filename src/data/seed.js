@@ -26,7 +26,6 @@ export const createSeed = () => ({
   engagement: { date: '', time: '', place: '', budget: 0, alloc: {} },
   engagement_costs: [],
   engagement_gifts: [],
-  engagement_tasks: [],
   activity: [],
 })
 
@@ -53,5 +52,8 @@ export const migrate = (d) => {
       ...(previousDefaultNames.includes(familyName) ? { familyName: APP_NAME } : {}),
     },
     budget: d.budget ?? base.budget,
+    // Persiapan lamaran kini satu daftar dengan Checklist (periode "Persiapan Lamaran")
+    tasks: [...(d.tasks ?? []), ...(d.engagement_tasks ?? []).filter((t) => !(d.tasks ?? []).some((x) => x.id === t.id)).map((t) => ({ period: 'lamaran', category: 'lain', assignee: t.who || 'berdua', due: t.due || d.engagement?.date || '', priority: 'sedang', status: t.done ? 'done' : 'todo', notes: '', needsApproval: false, approvals: { p1: false, p2: false }, id: t.id, title: t.title, createdBy: t.createdBy, createdAt: t.createdAt }))],
+    engagement_tasks: [],
   }
 }

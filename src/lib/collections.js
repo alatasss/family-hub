@@ -68,14 +68,15 @@ export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
   }
   if (allow('premarital')) {
     const s = data.settings ?? {}
-    if (s.weddingDate) {
+    // tanggal nikah dari pengaturan; tidak digandakan bila sudah ada jadwal "Akad" di hari yang sama
+    if (s.weddingDate && !(data.events ?? []).some((ev) => ev.type === 'akad' && ev.date === s.weddingDate.slice(0, 10))) {
       const [d, t = ''] = s.weddingDate.split('T')
       add({ col: 'wedding', id: 'wedding', module: 'premarital', page: 'home', title: `Akad nikah${s.akadVenue ? ` · ${s.akadVenue}` : ''}`, when: d, time: t, kind: 'wedding', label: 'Hari pernikahan' })
     }
     const e = data.engagement ?? {}
     if (e.date) add({ col: 'lamaran', id: 'engagement', module: 'premarital', page: 'lamaran', title: `Lamaran${e.place ? ` · ${e.place}` : ''}`, when: e.date, time: e.time || '', kind: 'lamaran', label: 'Lamaran' })
     for (const ev of data.events ?? []) if (ev.date) add({ col: 'events', id: ev.id, module: 'premarital', page: 'calendar', title: ev.title, when: ev.date, time: ev.time || '', kind: ev.type === 'akad' || ev.type === 'resepsi' ? 'wedding' : 'event', label: PREMARITAL_EVENT[ev.type] ?? 'Jadwal', who: ev.who })
-    for (const t of data.tasks ?? []) if (t.due) add({ col: 'tasks', id: t.id, module: 'premarital', page: 'checklist', title: t.title, when: t.due, kind: 'task', label: 'Checklist Pra-nikah', done: t.status === 'done', actionable: true })
+    for (const t of data.tasks ?? []) if (t.due) add({ col: 'tasks', id: t.id, module: 'premarital', page: 'checklist', title: t.title, when: t.due, kind: 'task', label: t.period === 'lamaran' ? 'Persiapan lamaran' : 'Checklist Pra-nikah', done: t.status === 'done', actionable: true })
   }
   return out.sort((a, b) => (a.when + (a.time || '')).localeCompare(b.when + (b.time || '')))
 }
@@ -107,6 +108,5 @@ export function searchAll(data, q) {
   scan('seserahan', data.seserahan, 'Mahar & Seserahan', 'premarital', ['name'])
   scan('engagement_costs', data.engagement_costs, 'Biaya Lamaran', 'premarital', ['title'])
   scan('engagement_gifts', data.engagement_gifts, 'Hantaran Lamaran', 'premarital', ['name'])
-  scan('engagement_tasks', data.engagement_tasks, 'Persiapan Lamaran', 'premarital', ['title'])
   return out.slice(0, 40)
 }
