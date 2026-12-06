@@ -106,3 +106,19 @@ export const lamaranRows = (data) => [
   ...(data.engagement_gifts ?? []).filter((g) => isLive(g) && g.bought && num(g.price) > 0)
     .map((g) => ({ id: `han-${g.id}`, auto: 'lamaran', title: `Hantaran: ${g.name}`, category: 'lamaran', amount: num(g.price), status: 'Lunas', payer: g.buyer, date: g.boughtAt || String(g.createdAt ?? '').slice(0, 10) })),
 ]
+
+/** Tagihan Pra-nikah yang belum dibayar: rencana biaya, biaya lamaran, dan sisa harga vendor yang sudah dibooking */
+export function premaritalDues(data) {
+  const out = []
+  const tx = (data.transactions ?? []).filter(isLive)
+  for (const t of tx) if (!isPaid(t)) out.push({ title: t.title, amount: num(t.amount), when: t.date || '' })
+  for (const c of (data.engagement_costs ?? []).filter(isLive)) if (!isPaid(c)) out.push({ title: `Lamaran: ${c.title}`, amount: num(c.amount), when: c.date || '' })
+  for (const v of (data.vendors ?? []).filter((x) => isLive(x) && BOOKED.includes(x.status))) {
+    const rest = num(v.price) - sum(tx.filter((x) => x.vendorId === v.id), (x) => x.amount) // rencana tertaut sudah dihitung di atas
+    if (rest > 0) out.push({ title: `Pelunasan ${v.name}`, amount: rest, when: v.payDue || '' })
+  }
+  return { items: out, total: sum(out, (x) => x.amount) }
+}
+
+/** Kunci data Pra-nikah (untuk menghitung isi modul) */
+export const PREMARITAL_LISTS = ['tasks', 'transactions', 'guests', 'vendors', 'events', 'moodboard', 'seserahan', 'notes', 'engagement_costs', 'engagement_gifts', 'rundown', 'gifts_received']

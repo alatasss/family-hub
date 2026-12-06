@@ -7,7 +7,7 @@ import { MusicButton } from '../lib/music'
 import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+import { HeartHandshake, BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
@@ -17,6 +17,7 @@ import { notifyState, enableNotify, disableNotify } from '../lib/notify'
 import { MODULES, moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
 import { getReminders, getAgenda } from '../lib/collections'
+import { premaritalMoney, premaritalDues, PREMARITAL_LISTS } from '../lib/premarital'
 import { MiniMonth, KindDot, KindLegend, byDate, monthStart, monthEnd } from '../components/Agenda'
 import { fmtDate, timeAgo, cx, rupiahShort, isoDay } from '../lib/utils'
 
@@ -236,7 +237,14 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const income = tx.filter((t) => isLive(t) && isIncome(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
   const expense = tx.filter((t) => isLive(t) && isExpense(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
   const unpaid = (data.bills ?? []).filter((b) => !b.paid)
-  const unpaidTotal = unpaid.reduce((n, b) => n + (Number(b.amount) || 0), 0)
+  const billsTotal = unpaid.reduce((n, b) => n + (Number(b.amount) || 0), 0)
+  // tagihan Pra-nikah (rencana bayar, biaya lamaran, sisa vendor) ikut dihitung bersama tagihan rumah
+  const pre = allowedIds.includes('premarital') ? premaritalDues(data) : { items: [], total: 0 }
+  const unpaidCount = unpaid.length + pre.items.length
+  const unpaidTotal = billsTotal + pre.total
+  const pm = allowedIds.includes('premarital') ? premaritalMoney(data) : null
+  const daysTo = (d) => { const x = String(d ?? '').slice(0, 10); return x ? Math.ceil((new Date(`${x}T00:00`) - new Date(`${isoDay(new Date())}T00:00`)) / 864e5) : null }
+  const toAkad = daysTo(data.settings?.weddingDate), toLamaran = daysTo(data.engagement?.date)
   const goalList = (data.goals ?? []).filter((g) => Number(g.target) > 0)
   const goalPct = goalList.length ? Math.round(goalList.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / goalList.length * 100) : 0
   const overdue = week.filter((r) => r.overdue).length
@@ -250,14 +258,14 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
     allowedIds.includes('finance') && { img: STILL.finance, icon: Wallet, label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `Masuk ${rupiahShort(income)} · Keluar ${rupiahShort(expense)}`, to: ['finance', 'fin_tx'] },
     allowedIds.includes('finance') && { img: STILL.vault, icon: PiggyBank, label: 'Tabungan', num: saved, fmt: rupiahShort, sub: accounts.length ? `${accounts.length} pos tabungan` : 'Belum ada tabungan', to: ['finance', 'fin_accounts'] },
     { img: STILL.calendar, icon: CalendarDays, label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
-    allowedIds.includes('operations') && { img: STILL.operations, icon: ReceiptText, label: 'Tagihan', num: unpaid.length, fmt: numFmt, sub: unpaid.length ? `Belum dibayar · ${rupiahShort(unpaidTotal)}` : 'Semua lunas', to: ['operations', 'bills'] },
+    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Belum dibayar · ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${rupiahShort(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
     allowedIds.includes('goals') && { img: STILL.goals, icon: Target, label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
     allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
   ].filter(Boolean)
 
   // ── Info per modul ──
   const modInfo = (m) => {
-    const count = (m.cols ?? []).reduce((n, c) => n + (data[c]?.length ?? 0), 0) + (m.id === 'premarital' ? (data.tasks?.length ?? 0) : 0)
+    const count = (m.id === 'premarital' ? PREMARITAL_LISTS : m.cols ?? []).reduce((n, c) => n + (data[c]?.length ?? 0), 0)
     const next = upcoming.find((r) => r.module === m.id)
     return { count, next }
   }
@@ -415,6 +423,22 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}</span>
             </button>
+
+            {pm && (() => {
+              const parts = [
+                toLamaran != null && toLamaran >= 0 && (toLamaran ? `${toLamaran} hari menuju lamaran` : 'Lamaran hari ini'),
+                toAkad != null && toAkad >= 0 && (toAkad ? `${toAkad} hari menuju akad` : 'Akad hari ini'),
+                pm.budget > 0 && `dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`,
+              ].filter(Boolean)
+              if (!parts.length) return null
+              return (
+                <button type="button" onClick={() => go('premarital')} title="Buka Pra-nikah"
+                  className="t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-rose/10 px-2.5 py-1 text-[11px] text-rose-dark transition hover:bg-rose/15 sm:px-3 sm:py-1.5 sm:text-xs md:shrink">
+                  <HeartHandshake size={14} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">Pra-nikah: {parts.join(' · ')}</span>
+                </button>
+              )
+            })()}
 
             <p className="t-med inline-flex min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-2.5 py-1 text-[11px] sm:shrink sm:px-3 sm:py-1.5 sm:text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
