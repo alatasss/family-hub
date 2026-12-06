@@ -7,7 +7,7 @@ import { MusicButton } from '../lib/music'
 import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { HeartHandshake, BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+import { HeartHandshake, BellRing, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
@@ -270,14 +270,14 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const worshipPct = worship.length ? Math.round(worship.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / worship.length * 100) : 0
   const pctFmt = (n) => `${Math.round(n)}%`
   const numFmt = (n) => String(Math.round(n))
+  const short = (n) => rupiahShort(n).replace('Rp ', '') // keterangan kartu: tanpa "Rp" supaya muat di 8 kolom
   const stats = [
-    allowedIds.includes('finance') && (wallets.length
-      ? { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo dompet', num: walletTotal, fmt: rupiahShort, sub: `Bulan ini +${rupiahShort(income)} · −${rupiahShort(expense)}`, to: ['finance', 'fin_wallets'], alert: walletTotal < 0 }
-      : { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `Masuk ${rupiahShort(income)} · Keluar ${rupiahShort(expense)}`, to: ['finance', 'fin_tx'] }),
-    allowedIds.includes('finance') && { img: STILL.vault, icon: PiggyBank, hue: 'violet', label: 'Kekayaan bersih', num: netWorth, fmt: rupiahShort, sub: `Tabungan ${rupiahShort(saved)} · Aset ${rupiahShort(assets)}${debtLeft ? ` · Utang ${rupiahShort(debtLeft)}` : ''}`, to: ['finance', 'home'] },
-    allowedIds.includes('finance') && { img: STILL.budget, icon: ReceiptText, hue: 'cherry', label: 'Cicilan / bulan', num: monthly, fmt: rupiahShort, sub: !debts.length ? 'Tidak ada cicilan' : nextDebt ? `${nextDebt.name} ${nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari lagi`}` : `${debts.length} cicilan aktif`, to: ['finance', 'fin_debts'], alert: nextDebtDays != null && nextDebtDays <= 3 },
+    allowedIds.includes('finance') && { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo dompet', num: walletTotal, fmt: rupiahShort, sub: wallets.length ? `${wallets.length} dompet` : 'Belum ada dompet', to: ['finance', 'fin_wallets'], alert: walletTotal < 0 },
+    allowedIds.includes('finance') && { img: STILL.budget, icon: ArrowLeftRight, hue: 'lime', label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `+${short(income)} · −${short(expense)}`, to: ['finance', 'fin_tx'], alert: income - expense < 0 },
+    allowedIds.includes('finance') && { img: STILL.home, icon: PiggyBank, hue: 'violet', label: 'Kekayaan bersih', num: netWorth, fmt: rupiahShort, sub: `Aset ${short(saved + assets)}${debtLeft ? ` · utang ${short(debtLeft)}` : ''}`, to: ['finance', 'home'] },
+    allowedIds.includes('finance') && { img: STILL.vault, icon: ReceiptText, hue: 'cherry', label: 'Cicilan / bulan', num: monthly, fmt: rupiahShort, sub: !debts.length ? 'Tidak ada cicilan' : nextDebt ? `${nextDebt.name} ${nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari lagi`}` : `${debts.length} cicilan aktif`, to: ['finance', 'fin_debts'], alert: nextDebtDays != null && nextDebtDays <= 3 },
     { img: STILL.calendar, icon: CalendarDays, hue: 'sky', label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
-    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, hue: 'coral', label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Belum dibayar · ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${rupiahShort(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
+    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, hue: 'coral', label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Sisa ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${short(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
     allowedIds.includes('goals') && { img: STILL.goals, icon: Target, hue: 'amber', label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
     allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, hue: 'emerald', label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
   ].filter(Boolean)
@@ -467,7 +467,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         </section>
 
         {/* ── Kartu ringkasan ──────────────────────────── */}
-        <section aria-label="Ringkasan" className={cx('mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3', stats.length > 6 ? 'sm:grid-cols-4 lg:grid-cols-7' : 'sm:grid-cols-3 lg:grid-cols-6')}>
+        <section aria-label="Ringkasan" className={cx('mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3', stats.length > 7 ? 'sm:grid-cols-4 lg:grid-cols-8' : stats.length > 6 ? 'sm:grid-cols-4 lg:grid-cols-7' : 'sm:grid-cols-3 lg:grid-cols-6')}>
           {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} reduce={reduce} onOpen={s.to ? () => go(s.to[0], s.to[1]) : null} />)}
         </section>
 
