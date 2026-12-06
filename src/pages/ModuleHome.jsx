@@ -138,7 +138,7 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
                       <p translate="no" className="truncate text-sm">{r.title}</p>
                       <p className="truncate text-xs opacity-65">{r.overdue ? 'Terlewat · ' : ''}{r.label}</p>
                     </div>
-                    <span className={cx('t-med shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+                    <span className={cx('t-med shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>{fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
                   </button>
                 </li>
               ))}

@@ -290,7 +290,7 @@ function Row({ col, item, onEdit }) {
         {who && item[who.k] && <span className="mr-1 max-sm:mb-1 max-sm:mr-0"><Avatar who={item[who.k]} size={24} /></span>}
         {files.length > 0 && <button onClick={() => files.forEach((m) => downloadFile(m))} aria-label="Unduh lampiran" title="Unduh lampiran" className="cursor-pointer rounded-lg p-1.5 text-[#3E9C78] opacity-70 hover:bg-[#62BE9A]/12 hover:opacity-100"><Download size={15} /></button>}
         <button onClick={() => onEdit(item)} aria-label="Ubah" title="Ubah" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-charcoal/5 hover:opacity-100 dark:hover:bg-white/10"><Pencil size={15} /></button>
-        <button onClick={() => setAsk(true)} aria-label="Hapus" title="Hapus" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-rose/10 hover:text-rose-dark hover:opacity-100"><Trash2 size={15} /></button>
+        <button onClick={() => setAsk(true)} aria-label="Hapus" title="Hapus" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-blush/10 hover:text-blush-dark hover:opacity-100"><Trash2 size={15} /></button>
       </div>
       {ask && <ConfirmDelete what={String(title)} onYes={del} onClose={() => setAsk(false)} />}
     </motion.li>

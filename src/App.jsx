@@ -53,7 +53,7 @@ export default function App() {
   const [autoNew, setAutoNew] = useState(false)
   const enter = (moduleId, p = 'home', opts) => {
     if (!moduleId || !allowed(moduleId)) return
-    setAutoNew(!!opts?.new); setView(moduleId); setPage(p); window.scrollTo({ top: 0 })
+    setAutoNew(opts?.new ? opts.tab || true : false); setView(moduleId); setPage(p); window.scrollTo({ top: 0 })
   }
   const toWorld = () => { setAutoNew(false); setView('world'); setPage('home'); window.scrollTo({ top: 0 }) }
   const [reportInit, setReportInit] = useState(null)
@@ -112,7 +112,7 @@ export default function App() {
   else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} onReports={openReports} />
   else {
     let Page
-    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P setPage={setPage} onEnter={enter} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
+    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P key={`${page}-${autoNew}`} setPage={(p) => { setAutoNew(false); setPage(p) }} autoNew={autoNew} onEnter={enter} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
     else if (page === 'word_catch' && view === 'games') Page = <Suspense fallback={<p className="py-10 text-center text-sm opacity-60">Memuat…</p>}><WordCatch /></Suspense>
     else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} onReports={(kind) => openReports({ kind, module: view })} />
     else if (page === 'fin_wallets') Page = <WalletsPage setPage={(p) => { setAutoNew(false); setPage(p) }} />

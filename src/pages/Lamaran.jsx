@@ -191,7 +191,7 @@ function Tasks({ onChecklist }) {
                 <Check2 on={isDone} onClick={() => toggle(t)} label={isDone ? `Buka lagi '${t.title}'` : `Selesaikan '${t.title}'`} />
                 <span className="min-w-0 flex-1">
                   <span className={cx('block text-sm', isDone && 'line-through')}>{t.title}</span>
-                  {t.due && !isDone && <span className={cx('block text-[11px]', t.due < addDays(0) ? 't-med text-rose-dark' : 'opacity-55')}>{t.due < addDays(0) ? 'Terlambat · ' : 'Tenggat '}{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>}
+                  {t.due && !isDone && <span className={cx('block text-[11px]', t.due < addDays(0) ? 't-med text-blush-dark' : 'opacity-55')}>{t.due < addDays(0) ? 'Terlambat · ' : 'Tenggat '}{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>}
                 </span>
                 <Avatar who={t.assignee} size={22} />
                 <button type="button" onClick={() => remove('tasks', t.id, `menghapus persiapan '${t.title}'`)} aria-label={`Hapus '${t.title}'`} className="cursor-pointer opacity-40 hover:opacity-100"><Trash2 size={14} /></button>
@@ -295,7 +295,7 @@ export default function Lamaran({ setPage }) {
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="t-bold whitespace-nowrap text-sm">{rupiahShort(c.amount)}</span>
-                      <Pill color={c.status === 'Lunas' ? '#3E9C78' : c.status === 'DP' ? '#D95F6B' : '#8A6A78'}>{c.status}</Pill>
+                      <Pill color={c.status === 'Lunas' ? '#3E9C78' : c.status === 'DP' ? '#D95F6B' : '#5F7268'}>{c.status}</Pill>
                     </span>
                     <Avatar who={c.payer} size={22} />
                   </button>

@@ -137,14 +137,15 @@ function GiftsPanel({ onEdit }) {
   )
 }
 
-export default function Guests() {
+export default function Guests({ autoNew }) {
   const { data, update, toast } = useStore()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('Semua')
   const [rsvp, setRsvp] = useState('Semua')
-  const [edit, setEdit] = useState(null)
-  const [tab, setTab] = useState('tamu')
-  const [giftEdit, setGiftEdit] = useState(null)
+  // dibuka dari Tambah cepat: langsung buka formnya
+  const [edit, setEdit] = useState(autoNew === true ? {} : null)
+  const [tab, setTab] = useState(autoNew === 'amplop' ? 'amplop' : 'tamu')
+  const [giftEdit, setGiftEdit] = useState(autoNew === 'amplop' ? {} : null)
   const { guests } = data
   const gifts = data.gifts_received ?? []
   const giftTotal = gifts.reduce((s, g) => s + (Number(g.amount) || 0), 0)

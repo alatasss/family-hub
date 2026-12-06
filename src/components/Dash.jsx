@@ -6,8 +6,9 @@ import { moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
 import { cx, timeAgo } from '../lib/utils'
 import { TitleIcon } from './ui'
+import { SEQ_HUES, hueVars } from '../lib/palette'
 
-/* Komponen bersama untuk Dashboard & Beranda modul: gaya kartu pink, panel ringkas, info label */
+/* Komponen bersama untuk Dashboard & Beranda modul: kartu beraksen warna, panel ringkas, info label */
 
 /** Angka yang berhitung naik saat muncul / berubah */
 export function CountUp({ value, fmt, reduce }) {
@@ -21,73 +22,66 @@ export function CountUp({ value, fmt, reduce }) {
   return fmt(shown)
 }
 
-/* Aksen bergantian agar deretan kartu putih tetap hidup */
-const ACCENTS = [
-  { box: 'bg-rose/12 text-rose-dark', bar: 'linear-gradient(90deg,#FFAAA5,#FF8B94)', mark: 'text-rose', num: 'text-rose-dark' },
-  { box: 'bg-[#62BE9A]/14 text-[#3E9C78]', bar: 'linear-gradient(90deg,#8ED1B5,#62BE9A)', mark: 'text-[#62BE9A]', num: 'text-[#3E9C78]' },
-  { box: 'bg-[#FFD3B6]/50 text-[#B5653A]', bar: 'linear-gradient(90deg,#FFD3B6,#F2A774)', mark: 'text-[#F2A774]', num: 'text-[#C9773F]' },
-]
-
-/** Kartu ringkasan putih: ikon diam dalam kotak berwarna, angka berhitung, bar mengisi */
+/** Kartu ringkasan: tiap kartu punya warna aksen sendiri (s.hue, atau bergantian), angka berhitung, bar mengisi */
 export function StatCard({ s, i, reduce, onOpen }) {
   const Tag = onOpen ? motion.button : motion.div
-  const ac = ACCENTS[i % ACCENTS.length]
+  const hue = s.hue ?? SEQ_HUES[i % SEQ_HUES.length]
   return (
-    <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ?? undefined}
+    <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ?? undefined} style={hueVars(hue)}
       initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.06 + i * 0.06, type: 'spring', stiffness: 240, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
-      className={cx('glass group @container relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
+      className={cx('glass hue-wash hue-edge hue-lift group @container relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow', onOpen && 'cursor-pointer')}>
       {s.img
         ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-16 w-16 opacity-[0.10] sm:h-20 sm:w-20 sm:opacity-[0.12]" draggable="false" />
-        : <span aria-hidden="true" className={cx('pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]', ac.mark)}><s.icon size={64} strokeWidth={1.5} /></span>}
+        : <span aria-hidden="true" className="hue-ink pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]"><s.icon size={64} strokeWidth={1.5} /></span>}
       <span className="relative flex min-w-0 items-center gap-2">
         {s.img
           ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9 @max-[135px]:hidden" draggable="false" />
-          : <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @max-[135px]:hidden', ac.box)}><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
-        <span className="t-med truncate text-xs text-[#8A6A78] dark:text-white/70">{s.label}</span>
-        {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-rose" /></span>}
+          : <span className="hue-soft hue-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-xl @max-[135px]:hidden"><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
+        <span className="t-med truncate text-xs text-[#5F7268] dark:text-white/70">{s.label}</span>
+        {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blush opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-blush" /></span>}
       </span>
-      <span className={cx('t-bold relative mt-2 truncate text-xl leading-none sm:mt-2.5 sm:text-2xl', ac.num)}><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
+      <span className="hue-ink t-bold relative mt-2 truncate text-xl leading-none sm:mt-2.5 sm:text-2xl"><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
       <span className="relative mt-auto pt-1.5 sm:pt-2">
         {s.pct != null && (
           <span className="mb-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-charcoal/[0.06] dark:bg-white/10">
-            <motion.span className="block h-full rounded-full" style={{ background: ac.bar }} initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.span className="hue-bar block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
           </span>
         )}
-        <span className={cx('block truncate text-[11px]', s.alert ? 't-med text-rose-dark' : 'text-[#A08896] dark:text-white/55')}>{s.sub}</span>
+        <span className={cx('block truncate text-[11px]', s.alert ? 't-med text-blush-dark dark:text-[#FF9AA3]' : 'text-[#7A8C83] dark:text-white/55')}>{s.sub}</span>
       </span>
     </Tag>
   )
 }
 
 /** Ubin ikon ilustrasi: ukuran ikon & teks sama di Dashboard dan semua modul */
-export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick }) {
+export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick, hue }) {
   return (
-    <motion.button type="button" onClick={onClick} title={title}
+    <motion.button type="button" onClick={onClick} title={title} style={hue ? hueVars(hue) : undefined}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className="glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-2xl max-sm:p-1.5">
-      {/* di ponsel ubin hanya ikon: angka jadi lencana kecil di sudut, pengingat jadi titik */}
+      className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-2xl max-sm:p-1.5', hue && 'hue-lift')}>
+      {/* di ponsel (3 kolom): ikon besar + nama; angka jadi lencana di sudut, pengingat jadi titik */}
       {badges.length > 0 && (
-        <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-rose' : 'bg-[#F2A774]')} />
+        <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-blush' : 'bg-[#F2A774]')} />
       )}
       {count != null && (
         <span aria-label={`${count} ${unit}`} title={`${count} ${unit}`}
-          className={cx('t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
-            count ? 'bg-[#62BE9A]/15 text-[#3E9C78]' : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
+          className={cx('t-bold absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
+            count ? (hue ? 'hue-soft hue-ink' : 'bg-[#62BE9A]/15 text-[#3E9C78]') : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
           {count > 99 ? '99+' : count}
         </span>
       )}
       {/* diam secara default, bergerak saat disorot / difokus */}
-      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-9 w-9 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
-      <img src={icon} alt="" width="48" height="48" className="hidden h-9 w-9 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
-      <span className="t-bold mt-2 w-full truncate text-[13px] max-sm:sr-only">{label}</span>
+      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-14 w-14 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
+      <img src={icon} alt="" width="48" height="48" className="hidden h-14 w-14 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
+      <span className="t-bold mt-2 w-full truncate text-[13px] max-sm:mt-1.5 max-sm:text-xs">{label}</span>
       {badges.length > 0 && (
         <span className="mt-1.5 hidden w-full sm:flex flex-nowrap items-center justify-center gap-1 overflow-hidden">
           {badges.map((b, k) => (
             <span key={k} className={cx('t-med min-w-0 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px]',
-              b.tone === 'alert' ? 'bg-rose text-white' : b.tone === 'pink' ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]', k === 0 && 'shrink-0')}>{b.text}</span>
+              b.tone === 'alert' ? 'bg-blush-dark text-white' : b.tone === 'pink' ? (hue ? 'hue-soft hue-ink' : 'bg-rose/12 text-rose-dark') : 'bg-[#62BE9A]/12 text-[#3E9C78]', k === 0 && 'shrink-0')}>{b.text}</span>
           ))}
         </span>
       )}

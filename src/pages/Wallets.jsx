@@ -299,7 +299,7 @@ function SplitModal({ onClose }) {
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="t-med text-xs text-[#6E5562] dark:text-white/70">Dibagi ke</span>
+            <span className="t-med text-xs text-[#4F6159] dark:text-white/70">Dibagi ke</span>
             <span className="flex gap-3 text-xs">
               <button type="button" onClick={() => setAmounts(byBudget())} className="t-med cursor-pointer text-rose-dark hover:underline">Isi sesuai jatah</button>
               <button type="button" onClick={() => setAmounts({})} className="cursor-pointer opacity-60 hover:opacity-100">Kosongkan</button>

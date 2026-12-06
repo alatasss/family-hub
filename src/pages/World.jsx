@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { stillOf } from '../lib/icons'
-import { isLive, isIncome, isExpense } from '../lib/finance'
+import { isLive, isIncome, isExpense, walletStats } from '../lib/finance'
 import { buildReport, periodOf } from '../lib/insights'
 import { unreviewed, reportName } from '../lib/reports'
 import { MusicButton } from '../lib/music'
@@ -12,6 +12,7 @@ import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
 import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
+import { MODULE_HUE } from '../lib/palette'
 import { QuickPrefs } from '../components/Layout'
 import { notifyState, enableNotify, disableNotify } from '../lib/notify'
 import { MODULES, moduleById } from '../data/modules'
@@ -71,6 +72,10 @@ const QUICK = [
   { label: 'Acara keluarga', module: 'operations', col: 'family_events' },
   { label: 'Dokumen', module: 'vault', col: 'documents' },
   { label: 'Catatan kesehatan', module: 'health', col: 'health_records' },
+  // Pra-nikah: halaman khusus (bukan koleksi umum); tab = bagian halaman yang dibuka
+  { label: 'Biaya pra-nikah', module: 'premarital', col: 'budget' },
+  { label: 'Tamu undangan', module: 'premarital', col: 'guests' },
+  { label: 'Amplop & hadiah', module: 'premarital', col: 'guests', tab: 'amplop' },
 ]
 
 const SEEN_KEY = 'aw-pref-notif-seen'
@@ -190,7 +195,7 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
                     <KindDot kind={r.kind} className="!h-2.5 !w-2.5" />
                     <span className="min-w-0 flex-1">
                       <span translate="no" className="block truncate text-[11px] leading-tight">{r.title}</span>
-                      <span className={cx('block truncate text-[10px] leading-tight', r.overdue ? 't-med text-rose-dark' : 'opacity-55')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}{r.time ? ` · ${r.time}` : ''}</span>
+                      <span className={cx('block truncate text-[10px] leading-tight', r.overdue ? 't-med text-blush-dark' : 'opacity-55')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}{r.time ? ` · ${r.time}` : ''}</span>
                     </span>
                   </button></li>
                 ))}
@@ -250,17 +255,31 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const overdue = week.filter((r) => r.overdue).length
   const accounts = data.fin_accounts ?? []
   const saved = accounts.reduce((n, a) => n + (Number(a.balance) || 0), 0)
+  // keuangan menyeluruh: saldo semua dompet, kekayaan bersih, cicilan
+  const num = (v) => Number(v) || 0
+  const wallets = data.fin_wallets ?? []
+  const walletTotal = walletStats(data).total
+  const assets = (data.fin_assets ?? []).filter(isLive).reduce((n, a) => n + num(a.value), 0)
+  const debts = (data.fin_debts ?? []).filter((d) => isLive(d) && num(d.remaining) > 0)
+  const debtLeft = debts.reduce((n, d) => n + num(d.remaining), 0)
+  const monthly = debts.reduce((n, d) => n + num(d.monthly), 0)
+  const nextDebt = debts.filter((d) => d.due).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0]
+  const nextDebtDays = nextDebt ? Math.ceil((new Date(`${String(nextDebt.due).slice(0, 10)}T00:00`) - new Date(`${isoDay(new Date())}T00:00`)) / 864e5) : null
+  const netWorth = walletTotal + saved + assets - debtLeft
   const worship = (data.worship_goals ?? []).filter((g) => Number(g.target) > 0)
   const worshipPct = worship.length ? Math.round(worship.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / worship.length * 100) : 0
   const pctFmt = (n) => `${Math.round(n)}%`
   const numFmt = (n) => String(Math.round(n))
   const stats = [
-    allowedIds.includes('finance') && { img: STILL.finance, icon: Wallet, label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `Masuk ${rupiahShort(income)} · Keluar ${rupiahShort(expense)}`, to: ['finance', 'fin_tx'] },
-    allowedIds.includes('finance') && { img: STILL.vault, icon: PiggyBank, label: 'Tabungan', num: saved, fmt: rupiahShort, sub: accounts.length ? `${accounts.length} pos tabungan` : 'Belum ada tabungan', to: ['finance', 'fin_accounts'] },
-    { img: STILL.calendar, icon: CalendarDays, label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
-    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Belum dibayar · ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${rupiahShort(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
-    allowedIds.includes('goals') && { img: STILL.goals, icon: Target, label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
-    allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
+    allowedIds.includes('finance') && (wallets.length
+      ? { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo dompet', num: walletTotal, fmt: rupiahShort, sub: `Bulan ini +${rupiahShort(income)} · −${rupiahShort(expense)}`, to: ['finance', 'fin_wallets'], alert: walletTotal < 0 }
+      : { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `Masuk ${rupiahShort(income)} · Keluar ${rupiahShort(expense)}`, to: ['finance', 'fin_tx'] }),
+    allowedIds.includes('finance') && { img: STILL.vault, icon: PiggyBank, hue: 'violet', label: 'Kekayaan bersih', num: netWorth, fmt: rupiahShort, sub: `Tabungan ${rupiahShort(saved)} · Aset ${rupiahShort(assets)}${debtLeft ? ` · Utang ${rupiahShort(debtLeft)}` : ''}`, to: ['finance', 'home'] },
+    allowedIds.includes('finance') && { img: STILL.budget, icon: ReceiptText, hue: 'cherry', label: 'Cicilan / bulan', num: monthly, fmt: rupiahShort, sub: !debts.length ? 'Tidak ada cicilan' : nextDebt ? `${nextDebt.name} ${nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari lagi`}` : `${debts.length} cicilan aktif`, to: ['finance', 'fin_debts'], alert: nextDebtDays != null && nextDebtDays <= 3 },
+    { img: STILL.calendar, icon: CalendarDays, hue: 'sky', label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
+    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, hue: 'coral', label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Belum dibayar · ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${rupiahShort(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
+    allowedIds.includes('goals') && { img: STILL.goals, icon: Target, hue: 'amber', label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
+    allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, hue: 'emerald', label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
   ].filter(Boolean)
 
   // ── Info per modul ──
@@ -291,7 +310,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
           <button onClick={onSearch} className="glass-strong mx-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-xl px-3.5 text-left text-sm cursor-pointer transition hover:border-rose/40 md:flex">
             <Search size={16} className="shrink-0 opacity-50" aria-hidden="true" />
             <span className="flex-1 truncate opacity-60">Cari di Family Hub</span>
-            <span className="t-med shrink-0 rounded-md border border-rose/15 bg-white px-1.5 py-0.5 text-[11px] text-[#7A5A68] dark:bg-white/5 dark:text-white/60">Ctrl K</span>
+            <span className="t-med shrink-0 rounded-md border border-rose/15 bg-white px-1.5 py-0.5 text-[11px] text-[#566860] dark:bg-white/5 dark:text-white/60">Ctrl K</span>
           </button>
 
           <div className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0 md:gap-1.5 md:basis-[280px] md:justify-end">
@@ -308,7 +327,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                   {quick.map((q) => {
                     const m = moduleById(q.module)
                     return (
-                      <button key={q.col} onClick={() => go(q.module, q.col, { new: true })} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8">
+                      <button key={q.label} onClick={() => go(q.module, q.col, { new: true, tab: q.tab })} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8">
                         <img src={stillOf(m.icon)} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
                         <span className="min-w-0 flex-1"><span className="block truncate">{q.label}</span><span className="block truncate text-[11px] opacity-60">{m.name}</span></span>
                       </button>
@@ -363,7 +382,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                         <button key={r.col + r.id} onClick={() => go(r.module, r.page ?? r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
                           {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
                           <span className="min-w-0 flex-1"><span className="block truncate text-sm">{r.title}</span><span className="block truncate text-[11px] opacity-60">{r.label}</span></span>
-                          <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+                          <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
                         </button>
                       )
                     })
@@ -413,13 +432,13 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         {/* ── Sapaan ───────────────────────────────────── */}
         <section className="pt-3 md:pt-4">
           <div className="no-scrollbar -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:gap-3 md:overflow-visible md:px-0">
-            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs', overdue ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs', overdue ? 'bg-blush/12 text-blush-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
               <Info size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{week.length ? `Ada ${week.length} agenda dalam 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}.` : 'Tidak ada agenda 7 hari ke depan. Waktunya istirahat bersama.'}</span>
             </p>
 
             <button type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
-              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-rose/12 text-rose-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-blush/12 text-blush-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
               <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}</span>
             </button>
@@ -448,18 +467,18 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         </section>
 
         {/* ── Kartu ringkasan ──────────────────────────── */}
-        <section aria-label="Ringkasan" className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <section aria-label="Ringkasan" className={cx('mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3', stats.length > 6 ? 'sm:grid-cols-4 lg:grid-cols-7' : 'sm:grid-cols-3 lg:grid-cols-6')}>
           {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} reduce={reduce} onOpen={s.to ? () => go(s.to[0], s.to[1]) : null} />)}
         </section>
 
         <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
           {/* ── Modul ─────────────────────────────────── */}
           <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
-            <div className="grid grid-cols-5 gap-2 sm:gap-3 md:h-full md:grid-rows-3">
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-3 md:h-full md:grid-rows-3">
               {allowed.map((m, i) => {
                 const { count, next } = modInfo(m)
                 return (
-                  <IconTile key={m.id} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
+                  <IconTile key={m.id} hue={MODULE_HUE[m.id]} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
                     count={count}
                     badges={next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : []} />
                 )
@@ -496,7 +515,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                 {quick.map((q) => {
                   const m = moduleById(q.module)
                   return (
-                    <button key={q.col} onClick={() => go(q.module, q.col, { new: true })} className="flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-3 text-center text-xs active:bg-rose/8">
+                    <button key={q.label} onClick={() => go(q.module, q.col, { new: true, tab: q.tab })} className="flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-3 text-center text-xs active:bg-rose/8">
                       <img src={stillOf(m.icon)} alt="" className="h-9 w-9" />
                       <span className="t-med w-full truncate">{q.label}</span>
                     </button>

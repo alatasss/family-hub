@@ -88,7 +88,7 @@ export default function Rundown() {
     const w = window.open('', '_blank')
     if (!w) return toast('Izinkan pop-up untuk mencetak rundown', 'warn')
     w.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Rundown ${esc(names || 'pernikahan')}</title><style>
-      body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#2B2233;margin:32px}h1{margin:0;font-size:22px}p.sub{margin:4px 0 20px;color:#6E5562}
+      body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#2B2233;margin:32px}h1{margin:0;font-size:22px}p.sub{margin:4px 0 20px;color:#4F6159}
       h2{font-size:15px;margin:22px 0 8px;color:#C24E5B}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #E8D9DC;padding:6px 8px;text-align:left;vertical-align:top}
       th{background:#FBEFF0}td.t{white-space:nowrap;font-variant-numeric:tabular-nums}@media print{body{margin:12mm}}</style></head><body>
       <h1>Rundown ${esc(names || 'pernikahan')}</h1><p class="sub">${wedding ? esc(fmtDate(wedding, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) : ''}</p>

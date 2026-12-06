@@ -28,7 +28,7 @@ export const Button = ({ variant = 'primary', className, children, icon: Icon, s
     className={cx(
       'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl t-med transition-all duration-300 disabled:opacity-50 cursor-pointer',
       size === 'sm' ? 'h-8 px-3 text-xs sm:h-9 sm:px-3.5' : 'h-9 px-3.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm',
-      variant === 'primary' && 'bg-rose text-white shadow-[0_10px_22px_-12px_rgba(242,107,120,0.95)] hover:brightness-105 active:brightness-95',
+      variant === 'primary' && 'bg-[#22865F] text-white shadow-[0_10px_22px_-12px_rgba(34,134,95,0.9)] hover:brightness-110 active:brightness-95',
       variant === 'ghost' && 'glass-strong text-rose-dark hover:border-rose/40 hover:bg-rose/5',
       variant === 'danger' && 'bg-red-500/85 text-white hover:bg-red-500',
       className,
@@ -186,7 +186,7 @@ export function MoneyInput({ value, onChange, className, small, placeholder = '0
   }, [shown])
   return (
     <div className="relative">
-      <span aria-hidden="true" className={cx('t-med pointer-events-none absolute top-1/2 -translate-y-1/2 text-[#8A6A78] dark:text-white/55', small ? 'left-3 text-xs' : 'left-3.5 text-sm')}>Rp</span>
+      <span aria-hidden="true" className={cx('t-med pointer-events-none absolute top-1/2 -translate-y-1/2 text-[#5F7268] dark:text-white/55', small ? 'left-3 text-xs' : 'left-3.5 text-sm')}>Rp</span>
       <input ref={ref} type="text" inputMode="numeric" autoComplete="off" placeholder={placeholder} {...rest}
         className={cx('input tabular-nums', small ? '!pl-9' : '!pl-11', className)} value={shown}
         onChange={(e) => {
@@ -200,7 +200,7 @@ export function MoneyInput({ value, onChange, className, small, placeholder = '0
 
 export const Field = ({ label, children, className, req, hint }) => (
   <label className={cx('block min-w-0', className)}>
-    <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#6E5562] dark:text-white/70">{label}{req && <span className="text-rose" aria-hidden="true">*</span>}</span>
+    <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#4F6159] dark:text-white/70">{label}{req && <span className="text-rose" aria-hidden="true">*</span>}</span>
     {children}
     {hint && <span className="mt-1 block text-[11px] opacity-55">{hint}</span>}
   </label>
@@ -300,7 +300,7 @@ export const TotalSummary = ({ label = 'Total anggaran', value, note, tone }) =>
   <div className="min-w-0" aria-live="polite">
     <span className="block text-[11px] opacity-60">{label}</span>
     <span className="t-bold block truncate text-lg leading-tight tabular-nums text-rose-dark">{rupiah(value)}</span>
-    {note && <span className={cx('block truncate text-[11px]', tone === 'alert' ? 't-med text-rose-dark' : 'opacity-60')}>{note}</span>}
+    {note && <span className={cx('block truncate text-[11px]', tone === 'alert' ? 't-med text-blush-dark' : 'opacity-60')}>{note}</span>}
   </div>
 )
 
@@ -364,7 +364,7 @@ export const Confetti = () => {
   )
 }
 
-export const ProgressBar = ({ value, color = '#FF8B94', over }) => (
+export const ProgressBar = ({ value, color = '#2FA37A', over }) => (
   <div className="h-1.5 w-full overflow-hidden rounded-full bg-rose/12 dark:bg-white/10" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
     <motion.div className="h-full rounded-full" style={{ background: over ? '#B0243F' : color }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, value)}%` }} transition={{ duration: 0.8 }} />
   </div>

@@ -58,7 +58,7 @@ export function ReviewBadge({ col, item, onEdit, compact }) {
   const send = () => { review(col, item.id, mode, note); setMode(null); setNote('') }
   const btn = 't-med inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-xs transition disabled:opacity-50'
   return (
-    <div className={cx('mt-2.5 rounded-xl border p-2.5 text-xs', rv.status === 'pending' ? 'border-[#F2A774]/40 bg-[#FFF6EE] dark:bg-white/5' : 'border-rose/30 bg-rose/5')}>
+    <div className={cx('mt-2.5 rounded-xl border p-2.5 text-xs', rv.status === 'pending' ? 'border-[#F2A774]/40 bg-[#FFF6EE] dark:bg-white/5' : 'border-blush/30 bg-blush/5')}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Pill color={st.color}>{st.label}</Pill>
         <span className="opacity-70"><span translate="no" className="t-med">{USERS[rv.by]?.short ?? 'Seseorang'}</span> {ACTION_LABEL[rv.action].toLowerCase()} · {rv.reason}</span>
@@ -76,7 +76,7 @@ export function ReviewBadge({ col, item, onEdit, compact }) {
           <textarea autoFocus className="input min-h-16 text-sm" placeholder={mode === 'revise' ? 'Apa yang perlu diperbaiki?' : 'Alasan menolak (opsional)'} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setMode(null); setNote('') }} className={cx(btn, 'opacity-70 hover:bg-charcoal/5')}>Batal</button>
-            <button type="button" disabled={mode === 'revise' && !note.trim()} onClick={send} className={cx(btn, mode === 'revise' ? 'bg-[#F2A774] text-white' : 'bg-rose-dark text-white')}>{mode === 'revise' ? 'Kirim permintaan revisi' : 'Tolak'}</button>
+            <button type="button" disabled={mode === 'revise' && !note.trim()} onClick={send} className={cx(btn, mode === 'revise' ? 'bg-[#F2A774] text-white' : 'bg-blush-dark text-white')}>{mode === 'revise' ? 'Kirim permintaan revisi' : 'Tolak'}</button>
           </div>
         </div>
       ) : (
@@ -84,11 +84,11 @@ export function ReviewBadge({ col, item, onEdit, compact }) {
           {reviewer && <>
             <button type="button" onClick={() => review(col, item.id, 'approve')} className={cx(btn, 'bg-[#62BE9A] text-white hover:brightness-105')}><Check size={13} /> Setuju</button>
             <button type="button" onClick={() => setMode('revise')} className={cx(btn, 'border border-[#F2A774]/60 text-[#B5653A] hover:bg-[#F2A774]/10')}><RotateCcw size={13} /> Minta revisi</button>
-            <button type="button" onClick={() => setMode('reject')} className={cx(btn, 'border border-rose/40 text-rose-dark hover:bg-rose/10')}><X size={13} /> Tolak</button>
+            <button type="button" onClick={() => setMode('reject')} className={cx(btn, 'border border-blush/40 text-blush-dark hover:bg-blush/10')}><X size={13} /> Tolak</button>
           </>}
           {mine && rv.action !== 'delete' && onEdit && <button type="button" onClick={onEdit} className={cx(btn, 'border border-charcoal/10 hover:bg-charcoal/5 dark:border-white/15')}><Pencil size={13} /> {rv.status === 'pending' ? 'Edit' : 'Revisi & ajukan ulang'}</button>}
-          {mine && isOpen(rv) && <button type="button" onClick={() => review(col, item.id, 'cancel')} className={cx(btn, 'text-rose-dark hover:bg-rose/10')}><Ban size={13} /> Batalkan</button>}
-          {mine && rv.status === 'rejected' && <button type="button" onClick={() => review(col, item.id, 'dismiss')} className={cx(btn, 'text-rose-dark hover:bg-rose/10')}><Trash2 size={13} /> Hapus</button>}
+          {mine && isOpen(rv) && <button type="button" onClick={() => review(col, item.id, 'cancel')} className={cx(btn, 'text-blush-dark hover:bg-blush/10')}><Ban size={13} /> Batalkan</button>}
+          {mine && rv.status === 'rejected' && <button type="button" onClick={() => review(col, item.id, 'dismiss')} className={cx(btn, 'text-blush-dark hover:bg-blush/10')}><Trash2 size={13} /> Hapus</button>}
           {!reviewer && !mine && rv.status === 'pending' && <span className="opacity-60">Menunggu tinjauan.</span>}
         </div>
       )}

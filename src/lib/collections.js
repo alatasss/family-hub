@@ -7,6 +7,16 @@ import { isPaid, vendorPayments } from './premarital'
 export const PAST_COLS = new Set(['fin_tx', 'checkins', 'milestones', 'growth', 'health_records', 'study', 'fin_zis', 'pregnancy'])
 // Tanggal yang berulang tiap tahun
 export const ANNUAL = { relatives: 'birthday', anniversaries: 'date', children: 'birth' }
+/** Tanggal tambahan di satu catatan yang juga perlu diingatkan: [kolom, label, bisa terlewat?]
+ *  (mis. pajak & asuransi kendaraan, kontrol berikutnya). Yang "bisa terlewat" tetap muncul sampai tanggalnya diperbarui. */
+export const EXTRA_DATES = {
+  vehicles: [['tax', 'Pajak kendaraan', true, 'money'], ['insurance', 'Asuransi kendaraan', true, 'money']],
+  health_records: [['next', 'Kontrol berikutnya', false]],
+  pregnancy: [['next', 'Kontrol kehamilan', false]],
+  maintenance: [['next', 'Perawatan berikutnya', true]],
+  conflicts: [['review', 'Evaluasi konflik', false]],
+  fin_accounts: [['deadline', 'Target tabungan', false, 'money']],
+}
 
 export const moduleOfCol = (col) => MODULES.find((m) => m.cols?.includes(col))
 
@@ -53,6 +63,20 @@ export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
     else if (overdue && x.actionable && !x.done && x.when < from) out.push({ ...x, overdue: true })
   }
   for (const [col, def] of Object.entries(COLLECTIONS)) {
+    // tanggal tambahan (berlaku juga untuk koleksi catatan masa lalu, mis. kontrol berikutnya di rekam medis)
+    if (EXTRA_DATES[col]) {
+      const mod = moduleOfCol(col)
+      if (allow(mod?.id)) {
+        for (const it of data[col] ?? []) {
+          for (const [key, label, actionable, kind] of EXTRA_DATES[col]) {
+            const raw = String(it[key] ?? '').slice(0, 10)
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) continue
+            if (col === 'conflicts' && it.resolved) continue
+            add({ col, id: it.id, module: mod?.id, page: col, title: `${label}: ${itemTitle(col, it, data)}`, when: raw, time: '', kind: kind ?? kindOf(col, mod?.id), label, done: false, actionable })
+          }
+        }
+      }
+    }
     if (PAST_COLS.has(col)) continue
     const mod = moduleOfCol(col)
     if (!allow(mod?.id)) continue

@@ -183,7 +183,7 @@ function MyProfile() {
             <Field label="Rhesus">{sel('rhesus', ['', '+', '-'], { '+': 'Positif (+)', '-': 'Negatif (−)' })}</Field>
             <Field label="Alergi" className="sm:col-span-2">{inp('allergies', { placeholder: 'Mis. udang, debu, penisilin' })}</Field>
             <Field label="Catatan medis" className="sm:col-span-2"><textarea className="input min-h-16" placeholder="Penyakit bawaan, obat rutin…" value={f.medical_notes} onChange={set('medical_notes')} /></Field>
-            <p className="t-med -mb-1 text-xs text-[#6E5562] sm:col-span-2 dark:text-white/70">Kontak darurat</p>
+            <p className="t-med -mb-1 text-xs text-[#4F6159] sm:col-span-2 dark:text-white/70">Kontak darurat</p>
             <Field label="Nama">{inp('emergency_name')}</Field>
             <Field label="Hubungan">{inp('emergency_relation', { placeholder: 'Mis. Ibu' })}</Field>
             <Field label="Nomor" className="sm:col-span-2">{inp('emergency_phone', { type: 'tel', inputMode: 'tel', placeholder: '08…' })}</Field>
@@ -359,11 +359,11 @@ function DataCard() {
         </button>
         {!me?.member && (confirm ? (
           <div className="rounded-xl bg-rose/8 p-3">
-            <p className="text-xs text-rose-dark">Semua catatan di semua modul akan dihapus permanen.</p>
+            <p className="text-xs text-blush-dark">Semua catatan di semua modul akan dihapus permanen.</p>
             <div className="mt-2 flex gap-2"><Button size="sm" icon={Trash2} onClick={() => { reset(); setConfirm(false) }}>Ya, hapus semuanya</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Batal</Button></div>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirm(true)} className="flex cursor-pointer items-center gap-3 rounded-xl p-3 text-left text-rose-dark hover:bg-rose/8">
+          <button type="button" onClick={() => setConfirm(true)} className="flex cursor-pointer items-center gap-3 rounded-xl p-3 text-left text-blush-dark hover:bg-blush/8">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose/10"><Trash2 size={16} /></span>
             <span className="min-w-0 flex-1"><span className="t-med block text-sm">Hapus semua data</span><span className="block truncate text-xs opacity-70">Tidak bisa dibatalkan</span></span>
           </button>
@@ -418,7 +418,7 @@ export function JoinFamily() {
             <Button type="submit" className="mt-3" icon={Send} disabled={code.length !== 6 || !!busy}>{busy === 'join' ? 'Menghubungkan…' : 'Gabung'}</Button>
           </form>
         </div>
-        {err && <p role="alert" className="mt-4 rounded-xl bg-rose/10 px-3 py-2 text-sm text-rose-dark">{err}</p>}
+        {err && <p role="alert" className="mt-4 rounded-xl bg-blush/10 px-3 py-2 text-sm text-blush-dark">{err}</p>}
         <button onClick={signOut} className="mt-5 inline-flex cursor-pointer items-center gap-1.5 text-xs opacity-60 hover:opacity-100"><LogOut size={13} /> Keluar dan pakai akun lain</button>
       </motion.div>
     </div>
@@ -546,7 +546,7 @@ function Members() {
     const inv = inviteOf(who)
     if (j) return <Pill color="#3E9C78"><Check size={11} /> Bergabung</Pill>
     if (inv) return <Pill color="#D95F6B"><Clock size={11} /> Menunggu</Pill>
-    return parent ? <Pill color="#8A6A78">Belum diundang</Pill> : null
+    return parent ? <Pill color="#5F7268">Belum diundang</Pill> : null
   }
   const Actions = ({ who }) => {
     if (!parent || who === 'p1' || who === user) return null
@@ -556,7 +556,7 @@ function Members() {
     if (partnerByP2) return null
     if (confirm === who) return (
       <div className="mt-2 rounded-xl bg-rose/8 p-2.5 text-[11px]">
-        <p className="text-rose-dark">{j ? 'Akses akun ini ke keluarga akan dicabut.' : 'Anggota dan undangannya akan dihapus.'}</p>
+        <p className="text-blush-dark">{j ? 'Akses akun ini ke keluarga akan dicabut.' : 'Anggota dan undangannya akan dihapus.'}</p>
         <div className="mt-2 flex gap-2"><Button size="sm" icon={UserMinus} disabled={!!busy} onClick={() => remove(who)}>{j ? 'Ya, keluarkan' : 'Ya, hapus'}</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Batal</Button></div>
       </div>
     )
@@ -567,7 +567,7 @@ function Members() {
         {inv && <button type="button" onClick={() => open(who, inv)} className={cx(link, 'text-[#3E9C78]')}><Send size={12} /> Kirim</button>}
         {!j && (who !== 'p2' || inv) && <button type="button" disabled={!!busy} onClick={() => act('re-' + who, async () => { const n = await reinvite(who); toast('Kode baru dibuat'); open(who, n) })} className={cx(link, 'text-[#3E9C78]')}><RefreshCw size={12} /> {inv ? 'Kode baru' : 'Undang lagi'}</button>}
         {inv && <button type="button" disabled={!!busy} onClick={() => act('cx-' + who, async () => { await cancelInvite(who); toast('Undangan dibatalkan', 'info') })} className={cx(link, 'text-rose-dark')}>Batalkan</button>}
-        {(j || who.startsWith('m_')) && <button type="button" onClick={() => setConfirm(who)} className={cx(link, 'text-rose-dark')}><UserMinus size={12} /> {j ? 'Keluarkan' : 'Hapus'}</button>}
+        {(j || who.startsWith('m_')) && <button type="button" onClick={() => setConfirm(who)} className={cx(link, 'text-blush-dark')}><UserMinus size={12} /> {j ? 'Keluarkan' : 'Hapus'}</button>}
       </div>
     )
   }
@@ -610,7 +610,7 @@ function Members() {
       {sendTo && (
         <Modal img={IMG.guests} open onClose={() => setSendTo(null)} title={sendTo.partner ? 'Kirim undangan ke pasangan' : 'Kirim undangan'} subtitle={`${sendTo.name ? `${sendTo.name} · ` : ''}kode ${sendTo.code}`}>
           <div className="rounded-xl border border-charcoal/[0.06] bg-[#FBF8F6] p-3 text-xs leading-relaxed whitespace-pre-line dark:border-white/10 dark:bg-white/5">{inviteText(sendTo, family)}</div>
-          <p className="t-med mb-2 mt-4 text-xs text-[#6E5562] dark:text-white/70">Kirim lewat</p>
+          <p className="t-med mb-2 mt-4 text-xs text-[#4F6159] dark:text-white/70">Kirim lewat</p>
           <SendInvite invite={sendTo} family={family} />
           <div className="mt-5 flex justify-end"><Button onClick={() => setSendTo(null)}>Selesai</Button></div>
         </Modal>

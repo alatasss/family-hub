@@ -63,7 +63,7 @@ function TaskRow({ t, onEdit }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
           <span className={`tone-${CATEGORY_TONE[t.category]} tone-bg tone-fg t-med flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]`}>{Icon && <Icon size={11} />}{categoryName(t.category)}</span>
           {t.period === 'lamaran' && <span className="t-med rounded-full bg-[#D99A1E]/15 px-2 py-0.5 text-[11px] text-[#9A6B00] dark:text-[#F2C14E]">Lamaran</span>}
-          <span className={late ? 't-med text-rose-dark' : 'opacity-65'}>{t.due ? `${late ? 'Terlambat · ' : 'Tenggat '}${fmtDate(t.due)}` : 'Tanpa tenggat'}</span>
+          <span className={late ? 't-med text-blush-dark' : 'opacity-65'}>{t.due ? `${late ? 'Terlambat · ' : 'Tenggat '}${fmtDate(t.due)}` : 'Tanpa tenggat'}</span>
           {done && t.completedBy && <span className="opacity-65">Diselesaikan {USERS[t.completedBy]?.short}</span>}
           <span className="opacity-65">Dibuat {USERS[t.createdBy]?.short}</span>
         </div>

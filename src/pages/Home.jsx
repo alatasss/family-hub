@@ -11,6 +11,7 @@ import { WeddingForm } from './Setup'
 import { ReviewStrip } from '../components/Insights'
 import { IMG } from '../data/illus'
 import { StatCard, InfoPill, Panel, ActivityFeed, IconTile } from '../components/Dash'
+import { SEQ_HUES } from '../lib/palette'
 import { QUOTES, USERS } from '../data/constants'
 import { fmtDate, rupiahShort, addDays, cx } from '../lib/utils'
 import { useTaskActions } from '../lib/useTaskActions'
@@ -133,7 +134,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
           toast(g.review ? 'Sisa anggaran diajukan ke Goals, menunggu persetujuan' : 'Sisa anggaran jadi target di Goals')
         }
         return (
-          <section aria-label="Setelah akad" className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl bg-gradient-to-r from-rose/12 to-[#62BE9A]/12 px-4 py-2.5">
+          <section aria-label="Setelah akad" className="flex shrink-0 flex-wrap items-center gap-2 rounded-2xl bg-rose/12 px-4 py-2.5">
             <HeartHandshake size={18} className="shrink-0 text-rose-dark" aria-hidden="true" />
             <p className="t-med mr-auto min-w-0 text-sm">Alhamdulillah, sudah sah! Tanggal akad otomatis jadi anniversary di modul Pernikahan.</p>
             {unthanked > 0 && <button type="button" onClick={() => setPage('guests')} className="cursor-pointer"><InfoPill icon={Gift} tone="pink">{unthanked} ucapan terima kasih belum dikirim</InfoPill></button>}
@@ -153,7 +154,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
           {/* ── Pintasan halaman ───────────────────── */}
           {/* 9 halaman: 3 kolom di ponsel, 5 kolom di layar lebar supaya tetap 2 baris dan panel bawah tidak terpotong */}
           <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
-            {tiles.map((t, i) => <IconTile key={t.id} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
+            {tiles.map((t, i) => <IconTile key={t.id} hue={SEQ_HUES[i % SEQ_HUES.length]} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
           </section>
 
           <div className="fit-fill grid gap-3 md:grid-cols-2">
@@ -174,7 +175,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
                         </button>
                         <span className="min-w-0 flex-1 truncate text-xs" title={t.title}>{t.title}</span>
                         <ApprovalBadge item={t} onApprove={() => approve('tasks', t)} />
-                        <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', late ? 'bg-rose text-white' : 'bg-rose/10 text-rose-dark')}>
+                        <span className={cx('t-med shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px]', late ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>
                           {late ? <span className="inline-flex items-center gap-0.5"><AlertCircle size={10} />Terlambat</span> : fmtDate(t.due, { day: 'numeric', month: 'short' })}
                         </span>
                         <Avatar who={t.assignee} size={20} />
@@ -193,7 +194,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
                   {upcoming.map((e) => (
                     <li key={`${e.col}-${e.id}-${e.when}`}>
                       <button type="button" onClick={() => setPage(e.page === 'home' ? 'calendar' : e.page)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-rose/8">
-                        <span className={cx('flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-lg text-white', e.overdue ? 'bg-[#D95F6B]' : 'bg-rose')}>
+                        <span className={cx('flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-lg text-white', e.overdue ? 'bg-blush-dark' : 'bg-[#22865F]')}>
                           <span className="t-bold text-xs leading-none">{Number(e.when.slice(8))}</span>
                           <span className="text-[8px] uppercase leading-none">{fmtDate(e.when, { month: 'short' })}</span>
                         </span>

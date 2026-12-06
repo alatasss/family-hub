@@ -14,7 +14,7 @@ import { isLive } from '../lib/finance'
 import { weddingBudget, autoSeserahanRows, vendorPayments, engagementStats, isPaid, TX_STATUS, BOOKED, premaritalMoney, lamaranRows } from '../lib/premarital'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
 
-const STATUS_COLOR = { Lunas: '#3E9C78', DP: '#D95F6B', Rencana: '#8A6A78' }
+const STATUS_COLOR = { Lunas: '#3E9C78', DP: '#D95F6B', Rencana: '#5F7268' }
 
 const TipBox = ({ active, payload, label }) => active && payload?.length ? (
   <div className="glass-strong px-3 py-2 text-xs shadow-lg">
@@ -128,9 +128,9 @@ function AllocForm({ onClose }) {
   )
 }
 
-export default function Budget({ setPage }) {
+export default function Budget({ setPage, autoNew }) {
   const { data } = useStore()
-  const [tx, setTx] = useState(null)
+  const [tx, setTx] = useState(autoNew ? {} : null) // dibuka dari Tambah cepat: langsung form biaya
   const [alloc, setAlloc] = useState(false)
   const [filter, setFilter] = useState('semua')
   const wb = useMemo(() => weddingBudget(data), [data])
@@ -161,10 +161,10 @@ export default function Budget({ setPage }) {
       {(overs.length > 0 || eng.budget > 0 || eng.spent > 0) && (
         <div className="flex shrink-0 flex-wrap gap-2">
           {overs.length > 0 && (
-            <div className="flex min-w-0 flex-1 items-start gap-3 rounded-2xl bg-rose/10 p-3 ring-1 ring-rose/25" role="alert">
+            <div className="flex min-w-0 flex-1 items-start gap-3 rounded-2xl bg-blush/10 p-3 ring-1 ring-blush/30" role="alert">
               <IconBadge icon={AlertTriangle} size={32} color="#D95F6B" />
               <div className="min-w-0">
-                <p className="t-bold text-sm text-rose-dark">Perkiraan biaya melebihi alokasi</p>
+                <p className="t-bold text-sm text-blush-dark">Perkiraan biaya melebihi alokasi</p>
                 <p className="mt-0.5 text-xs opacity-75">{overs.map((o) => `${o.name} (+${rupiahShort(o.estimate - o.plan)})`).join(', ')}</p>
               </div>
             </div>
@@ -212,7 +212,7 @@ export default function Budget({ setPage }) {
               {rows.map((r) => {
                 const base = r.plan || r.estimate
                 return (
-                  <div key={r.id} className={cx('glass-strong p-3', r.overEst && 'ring-2 ring-rose/60')}>
+                  <div key={r.id} className={cx('glass-strong p-3', r.overEst && 'ring-2 ring-blush/60')}>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <span className="t-med flex min-w-0 items-center gap-2 text-sm"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose/12 text-rose-dark"><r.icon size={14} /></span><span className="truncate">{r.name}</span></span>
                       {r.overEst && <Pill color="#D95F6B"><AlertTriangle size={11} /> Lebih</Pill>}

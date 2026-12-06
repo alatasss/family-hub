@@ -6,6 +6,7 @@
  *  2. Tugas Checklist tanpa tenggat → tenggat otomatis dari tanggal akad sesuai periodenya; ikut bergeser bila tanggal akad diubah.
  *  3. Vendor berharga per porsi / per undangan → harga dihitung dari daftar tamu.
  *  4. Setelah akad → tanggal pernikahan masuk Hari Spesial (anniversary tahunan) di modul Pernikahan.
+ *  5. Tagihan berulang (bulanan / tahunan) yang sudah lunas → tagihan periode berikutnya dibuat otomatis.
  */
 import { isLive } from './finance'
 import { isPaid } from './premarital'
@@ -128,6 +129,36 @@ function anniversary(data, today) {
   return cur ? list.map((a) => (a.id === id ? { ...a, date: wedding } : a)) : [{ ...want, createdBy: 'p1', createdAt: `${wedding}T00:00:00.000Z` }, ...list]
 }
 
+/* ── 5. Tagihan berulang ─────────────────────────────── */
+/** Tanggal + n bulan; tanggal 31 menjadi akhir bulan bila bulan tujuan lebih pendek */
+export function addMonths(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number)
+  const t = new Date(y, m - 1 + n, 1)
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()
+  return isoDay(new Date(t.getFullYear(), t.getMonth(), Math.min(d, last)))
+}
+const STEP = { Bulanan: 1, Tahunan: 12 }
+function recurringBills(data, today) {
+  const bills = data.bills ?? []
+  const add = []
+  for (const b of bills) {
+    const due = String(b.due ?? '').slice(0, 10)
+    if (!b.paid || !STEP[b.repeat] || !/^\d{4}-\d{2}-\d{2}$/.test(due) || !isLive(b)) continue
+    const series = b.seriesId || b.id
+    // hanya tagihan terakhir dalam rangkaian yang memicu tagihan berikutnya
+    if (bills.some((x) => (x.seriesId || x.id) === series && String(x.due ?? '') > due)) continue
+    let next = addMonths(due, STEP[b.repeat])
+    // tagihan lama yang sudah lama lunas: lompat ke periode terakhir, jangan menumpuk tagihan terlewat
+    while (addMonths(next, STEP[b.repeat]) <= today) next = addMonths(next, STEP[b.repeat])
+    const id = `${series}~${next}`
+    if (bills.some((x) => x.id === id) || add.some((x) => x.id === id)) continue
+    // eslint-disable-next-line no-unused-vars
+    const { review, files, completedAt, completedBy, ...rest } = b
+    add.push({ ...rest, id, seriesId: series, due: next, paid: false, auto: true, createdAt: `${due}T00:00:00.000Z` })
+  }
+  return add.length ? [...add, ...bills] : null
+}
+
 /** Terapkan semua penghubung. Mengembalikan objek data yang sama bila tidak ada yang berubah. */
 export function reconcileLinks(data, today = isoDay(new Date())) {
   if (!data) return data
@@ -140,5 +171,7 @@ export function reconcileLinks(data, today = isoDay(new Date())) {
   if (fin) patch.fin_tx = fin
   const ann = anniversary(data, today)
   if (ann) patch.anniversaries = ann
+  const bills = recurringBills(data, today)
+  if (bills) patch.bills = bills
   return Object.keys(patch).length ? { ...data, ...patch } : data
 }

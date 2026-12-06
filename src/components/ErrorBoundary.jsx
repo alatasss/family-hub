@@ -17,7 +17,7 @@ export default class ErrorBoundary extends Component {
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Ada yang tidak beres</h1>
           <p style={{ fontWeight: 300, marginTop: 8, lineHeight: 1.5 }}>Data kalian aman. Coba muat ulang; jika masih terjadi, kirim pesan error di bawah ini.</p>
           <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#FFE6E4', color: '#C9505C', padding: 12, borderRadius: 12 }}>{String(this.state.error?.message || this.state.error)}</pre>
-          <button onClick={this.reset} style={{ marginTop: 12, background: '#FF8B94', color: '#fff', border: 0, borderRadius: 14, padding: '12px 18px', fontWeight: 500, cursor: 'pointer' }}>Muat ulang</button>
+          <button onClick={this.reset} style={{ marginTop: 12, background: '#22865F', color: '#fff', border: 0, borderRadius: 14, padding: '12px 18px', fontWeight: 500, cursor: 'pointer' }}>Muat ulang</button>
         </div>
       </div>
     )
