@@ -26,7 +26,7 @@ function ModuleGrid() {
           transition={{ delay: 0.3 + i * 0.05 }}
           className="flex cursor-grab touch-none select-none flex-col items-center text-center active:cursor-grabbing"
         >
-          <img src={m.icon} alt="" draggable="false" width="64" height="64" className="pointer-events-none h-16 w-16 object-contain sm:h-11 sm:w-11" />
+          <img src={m.icon} alt="" draggable="false" width="64" height="64" className="pointer-events-none h-12 w-12 object-contain sm:h-11 sm:w-11" />
           <span className="t-med mt-2 text-xs leading-tight max-sm:text-[13px]">{m.name}</span>
         </motion.div>
       ))}
