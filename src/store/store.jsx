@@ -30,10 +30,17 @@ export function StoreProvider({ children }) {
   const [syncError, setSyncError] = useState('')
 
   useEffect(() => {
-    auth.getSession().then((s) => setSession(s ?? null)).catch((e) => { setSyncError(e.message); setSession(null) })
-    if (supabaseEnabled) return
-    adapter.load().then((d) => { setData(migrate(d) ?? createSeed()); loaded.current = true })
-    return adapter.subscribe((d) => setData(migrate(d)))
+    let active = true
+    const stopAuth = supabaseEnabled ? auth.onAuthStateChange((s) => setSession(s)) : null
+    auth.getSession()
+      .then((s) => { if (active) setSession(s ?? null) })
+      .catch((e) => { if (active) { setSyncError(e.message); setSession(null) } })
+    if (supabaseEnabled) return () => { active = false; stopAuth?.() }
+    adapter.load().then((d) => {
+      if (active) { setData(migrate(d) ?? createSeed()); loaded.current = true }
+    })
+    const stopLocal = adapter.subscribe((d) => { if (active) setData(migrate(d)) })
+    return () => { active = false; stopLocal(); stopAuth?.() }
   }, [])
 
   /** Buka data keluarga dari Supabase lalu dengarkan perubahan pasangan secara langsung */
@@ -110,8 +117,8 @@ export function StoreProvider({ children }) {
   const celebrate = useCallback(() => setConfetti((c) => c + 1), [])
 
   const signIn = async (form) => { const s = await auth.signIn(form); setSession(s); return s }
-  const signUp = async (form) => { const s = await auth.signUp(form); setSession(s); return s }
-  const signInWithGoogle = async () => { const s = await auth.signInWithGoogle(); if (s) setSession(s); return s }
+  const signUp = async (form) => { const s = await auth.signUp(form); if (s) setSession(s); return s }
+  const signInWithGoogle = async (options) => { const s = await auth.signInWithGoogle(options); if (s) setSession(s); return s }
   const signOut = async () => { await auth.signOut(); setSession(null); if (supabaseEnabled) setUser(null); toast('Kamu sudah keluar', 'info') }
   const resetPassword = (email) => auth.resetPassword?.(email)
 

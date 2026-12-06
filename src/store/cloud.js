@@ -28,7 +28,15 @@ export async function findInvite(code) {
 
 export async function joinFamily(code) {
   const { data, error } = await supabase.rpc('join_family', { p_code: code.trim().toUpperCase() })
-  if (error) throw error
+  if (error) {
+    if (/invite not found or already used/i.test(error.message)) {
+      throw new Error('Kode undangan tidak valid atau sudah dipakai. Minta pemilik keluarga mengirim undangan baru.')
+    }
+    if (/this account already belongs to a family/i.test(error.message)) {
+      throw new Error('Akun ini sudah terhubung ke keluarga.')
+    }
+    throw error
+  }
   const invite = firstRow(data)
   if (!invite) throw new Error('Kode undangan tidak ditemukan atau sudah dipakai.')
   return { familyId: invite.family_id, profile: invite.profile }

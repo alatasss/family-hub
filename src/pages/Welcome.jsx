@@ -383,32 +383,40 @@ export function Splash({ onLogin }) {
 export function AuthPage({ initialMode = 'login', onBack }) {
   const { signIn, signUp, signInWithGoogle, toast, joinWithCode, checkInvite, checkInviteAsync, cloud } = useStore()
   const [mode, setMode] = useState(initialMode)
-  const [f, setF] = useState(() => ({ name: '', email: '', password: '', code: new URLSearchParams(location.search).get('invite')?.toUpperCase().slice(0, 6) ?? '' }))
+  const inviteFromLink = new URLSearchParams(location.search).get('invite')?.trim() ?? ''
+  const [f, setF] = useState(() => ({ name: '', email: '', password: '', code: inviteFromLink.toUpperCase().slice(0, 6) }))
   const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
+  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
-  const run = async (fn) => {
-    setErr(''); setBusy(true)
-    try { const s = await fn(); if (s) toast(`Selamat datang, ${s.name}`) } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  const run = async (fn, { emailConfirmation = false } = {}) => {
+    setErr(''); setNotice(''); setBusy(true)
+    try {
+      const s = await fn()
+      if (s) toast(`Selamat datang, ${s.name}`)
+      else if (emailConfirmation) setNotice(`Akun berhasil didaftarkan. Konfirmasi lewat tautan di email sebelum masuk. Data keluarga tersimpan setelah Anda membuat atau bergabung ke keluarga.${f.code.trim() ? ' Kode undangan akan tetap terisi setelah konfirmasi.' : ''}`)
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const submit = (e) => {
     e.preventDefault()
     run(async () => {
       if (mode === 'login') return signIn(f)
       // Daftar dengan kode undangan: cek dulu kodenya, lalu gabung setelah akun dibuat
-      const code = f.code.trim()
+      const code = f.code.trim().toUpperCase()
+      if (inviteFromLink && code.length < 4) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
+      if (code && code.length < 4) throw new Error('Kode undangan minimal 4 karakter.')
       if (cloud) {
         // Mode cloud: kode dipakai setelah akun dibuat, di layar "Gabung dengan kode" (sudah terisi otomatis)
-        if (code) { try { sessionStorage.setItem('fh-invite', code.toUpperCase()) } catch { /* abaikan */ } }
-        return signUp(f)
+        if (code) { try { sessionStorage.setItem('fh-invite', code) } catch { /* abaikan */ } }
+        return signUp({ ...f, code })
       }
       if (code && !checkInvite(code)) throw new Error('Kode undangan tidak ditemukan atau sudah dipakai.')
       const s = await signUp(f)
       if (code) joinWithCode(code, f.email, f.name)
       return s
-    })
+    }, { emailConfirmation: mode === 'signup' && cloud })
   }
 
   return (
@@ -420,13 +428,15 @@ export function AuthPage({ initialMode = 'login', onBack }) {
           <p className="t-light mt-2 text-[15px] opacity-75">{mode === 'login' ? 'Selamat datang kembali.' : 'Gratis, tanpa kartu kredit.'}</p>
           <div className="mb-5 mt-6 grid grid-cols-2 rounded-2xl bg-[#62BE9A]/12 p-1" role="tablist">
             {[['login', 'Masuk'], ['signup', 'Daftar']].map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setErr('') }}
+              <button key={id} role="tab" aria-selected={mode === id} onClick={() => { setMode(id); setErr(''); setNotice('') }}
                 className={cx('t-med rounded-xl py-2 text-sm transition cursor-pointer', mode === id ? 'bg-[#62BE9A] text-white shadow-sm' : 'text-[#3E9C78] hover:bg-[#62BE9A]/10')}>{label}</button>
             ))}
           </div>
           <form onSubmit={submit} className="grid gap-4" noValidate>
             {mode === 'signup' && <Field label="Nama"><input className="input" autoComplete="name" value={f.name} onChange={set('name')} /></Field>}
-            {mode === 'signup' && <Field label="Kode undangan (jika diundang pasangan / orang tua)"><input className="input t-bold uppercase tracking-[0.25em]" maxLength={6} placeholder="Opsional" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} /></Field>}
+            {mode === 'signup' && <Field label={inviteFromLink ? 'Kode undangan (wajib)' : 'Kode undangan (jika bergabung dengan keluarga)'} req={!!inviteFromLink} hint="Kosongkan hanya jika membuat keluarga baru.">
+              <input className="input t-bold uppercase tracking-[0.25em]" maxLength={6} required={!!inviteFromLink} placeholder={inviteFromLink ? 'Wajib diisi' : 'Kosongkan untuk keluarga baru'} value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
+            </Field>}
             <Field label="Email"><input className="input" type="email" autoComplete="email" value={f.email} onChange={set('email')} /></Field>
             <Field label="Kata sandi">
               <div className="relative">
@@ -437,12 +447,19 @@ export function AuthPage({ initialMode = 'login', onBack }) {
               </div>
             </Field>
             {err && <p role="alert" className="tone-pink tone-bg tone-fg rounded-xl px-3 py-2 text-sm">{err}</p>}
+            {notice && <p role="status" className="rounded-xl bg-[#62BE9A]/12 px-3 py-2 text-sm text-[#287A5A] dark:text-[#A8E6CF]">{notice}</p>}
             <button type="submit" disabled={busy} className="t-med flex h-12 cursor-pointer items-center justify-center rounded-xl bg-[#62BE9A] text-sm text-white shadow-[0_10px_24px_-10px_rgba(98,190,154,0.95)] transition hover:brightness-105 active:brightness-95 disabled:opacity-60">
               {busy ? 'Memproses…' : mode === 'login' ? 'Masuk' : 'Daftar'}
             </button>
           </form>
           <div className="my-4 flex items-center gap-3 text-xs opacity-60"><span className="h-px flex-1 bg-current opacity-30" />atau<span className="h-px flex-1 bg-current opacity-30" /></div>
-          <button type="button" disabled={busy} onClick={() => run(signInWithGoogle)}
+          <button type="button" disabled={busy} onClick={() => run(async () => {
+            const inviteCode = f.code.trim().toUpperCase()
+            if (mode === 'signup' && inviteFromLink && inviteCode.length < 4) throw new Error('Kode undangan wajib diisi untuk bergabung dengan keluarga.')
+            if (inviteCode && inviteCode.length < 4) throw new Error('Kode undangan minimal 4 karakter.')
+            if (inviteCode) { try { sessionStorage.setItem('fh-invite', inviteCode) } catch { /* abaikan */ } }
+            return signInWithGoogle({ inviteCode })
+          })}
             className="t-med flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-white text-sm ring-1 ring-[#62BE9A]/30 transition hover:bg-[#62BE9A]/5 disabled:opacity-60 dark:bg-white/5">
             <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
             Lanjut dengan Google

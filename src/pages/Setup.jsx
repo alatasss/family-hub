@@ -313,6 +313,7 @@ export function JoinFamily() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="t-bold text-[28px] leading-tight md:text-[32px]">Halo{session?.name ? `, ${session.name}` : ''} 👋</h1>
         <p className="mt-1.5 text-sm opacity-70">Akun <span className="t-med">{session?.email}</span> belum terhubung ke keluarga. Pilih salah satu:</p>
+        {cloud && <p className="mt-2 text-sm opacity-70">Data keluarga baru mulai tersimpan dan tersinkron ke Supabase setelah Anda membuat keluarga atau berhasil bergabung dengan kode undangan.</p>}
         <div className={cx('mt-6 grid gap-4', canCreate && 'md:grid-cols-2')}>
           {canCreate && (
             <div className="glass flex flex-col p-5">

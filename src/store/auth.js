@@ -17,6 +17,12 @@ async function digest(text) {
 
 const fail = (message) => { throw new Error(message) }
 
+const authRedirectUrl = (inviteCode) => {
+  const url = new URL(window.location.origin)
+  if (inviteCode?.trim()) url.searchParams.set('invite', inviteCode.trim().toUpperCase().slice(0, 6))
+  return url.toString()
+}
+
 // Akun sementara untuk mencoba di localhost. Hapus sebelum dipakai sungguhan.
 export const DEMO_ACCOUNT = { name: 'Tamu', email: 'demo@familyhub.id', password: 'demo1234' }
 
@@ -60,28 +66,51 @@ const supabaseAuth = {
     if (error) throw error
     return toSession(data.session?.user)
   },
+  onAuthStateChange(callback) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      callback(toSession(session?.user) ?? null)
+    })
+    return () => subscription.unsubscribe()
+  },
   async signIn({ email, password }) {
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (error) throw error
+    if (error) {
+      if (/email not confirmed/i.test(error.message)) {
+        throw new Error('Email belum dikonfirmasi. Buka tautan konfirmasi di email Anda, lalu masuk kembali.')
+      }
+      if (/invalid login credentials/i.test(error.message)) {
+        throw new Error('Email atau kata sandi tidak cocok.')
+      }
+      throw error
+    }
     return toSession(data.user)
   },
-  async signUp({ name, email, password }) {
+  async signUp({ name, email, password, code }) {
     if (!name?.trim()) fail('Nama wajib diisi.')
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { name: name.trim() } },
+      options: {
+        data: { name: name.trim() },
+        emailRedirectTo: authRedirectUrl(code),
+      },
     })
     if (error) throw error
-    if (!data.session) fail('Pendaftaran berhasil. Konfirmasi email terlebih dahulu, lalu masuk.')
+    if (!data.user) throw new Error('Supabase tidak mengembalikan akun setelah pendaftaran.')
+    if (!data.session) return null
     return toSession(data.user)
   },
-  async signInWithGoogle() {
+  async signInWithGoogle({ inviteCode } = {}) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: authRedirectUrl(inviteCode) },
     })
-    if (error) throw error
+    if (error) {
+      if (/unsupported provider|provider is not enabled/i.test(error.message)) {
+        throw new Error('Login Google belum diaktifkan di Supabase. Aktifkan Authentication → Providers → Google dan isi OAuth Client ID serta Client Secret.')
+      }
+      throw error
+    }
     return null
   },
   async signOut() {
