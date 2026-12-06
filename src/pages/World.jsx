@@ -210,6 +210,36 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
   )
 }
 
+/** Ponsel: badge sapaan bergantian satu per satu (geser naik seperti notifikasi). Berhenti saat disentuh/difokus. */
+function PillTicker({ items, reduce }) {
+  const [i, setI] = useState(0)
+  const [hold, setHold] = useState(false)
+  const holdT = useRef(null)
+  useEffect(() => () => clearTimeout(holdT.current), [])
+  const n = items.length
+  useEffect(() => {
+    if (n < 2 || hold || reduce) return
+    const t = setInterval(() => setI((x) => (x + 1) % n), 3500)
+    return () => clearInterval(t)
+  }, [n, hold, reduce])
+  if (!n) return null
+  // gerak dikurangi: tampil berjajar dan bisa digeser, tanpa pergantian otomatis
+  if (reduce) return <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 sm:hidden">{items}</div>
+  const cur = items[i % n]
+  return (
+    <div className="flex h-8 items-center gap-2 overflow-hidden sm:hidden" onPointerDown={() => { setHold(true); clearTimeout(holdT.current); holdT.current = setTimeout(() => setHold(false), 6000) }} onFocus={() => setHold(true)} onBlur={() => setHold(false)} aria-live="polite">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={cur.key} className="flex min-w-0" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>{cur}</motion.div>
+      </AnimatePresence>
+      {n > 1 && (
+        <span className="ml-auto flex shrink-0 gap-1" aria-hidden="true">
+          {items.map((x, k) => <span key={x.key} className={cx('h-1.5 rounded-full transition-all', k === i % n ? 'w-3 bg-[#2FA37A]' : 'w-1.5 bg-charcoal/15 dark:bg-white/20')} />)}
+        </span>
+      )}
+    </div>
+  )
+}
+
 const PILL = 't-med inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] transition hover:brightness-95 sm:h-8 sm:px-3 sm:text-xs'
 const PILL_OK = 'bg-[#62BE9A]/12 text-[#2F7D5E] dark:text-[#7FD3B0]'
 const PILL_ALERT = 'bg-blush/12 text-blush-dark'
@@ -436,38 +466,45 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
 
         {/* ── Sapaan ───────────────────────────────────── */}
         <section className="pt-3 md:pt-4">
-          <div className="no-scrollbar -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:gap-3 md:overflow-visible md:px-0">
-            {/* badge ringkas, satu gaya: hijau biasa, merah muda bila perlu tindakan. Agenda kosong = tidak ada badge. */}
-            {week.length > 0 && (
-              <button type="button" onClick={openNotif} title={`${week.length} agenda 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}`} className={cx(PILL, overdue ? PILL_ALERT : PILL_OK)}>
+          {/* badge ringkas, satu gaya: hijau biasa, merah muda bila perlu tindakan. Agenda kosong = tidak ada badge.
+              Ponsel: tampil bergiliran seperti notifikasi; layar lebar: berjajar. */}
+          {(() => {
+            const pills = [
+            week.length > 0 && (
+              <button key="agenda" type="button" onClick={openNotif} title={`${week.length} agenda 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}`} className={cx(PILL, overdue ? PILL_ALERT : PILL_OK)}>
                 <CalendarDays size={14} className="shrink-0" aria-hidden="true" />
                 <span className="tabular-nums">{week.length}</span><span className="sr-only"> agenda 7 hari ke depan</span>
                 {overdue > 0 && <span className="tabular-nums">· {overdue} terlewat</span>}
               </button>
-            )}
+            ),
 
-            <button type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
+            <button key="report" type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
               title={toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}
               className={cx(PILL, toRead || monthReview.counts.alert ? PILL_ALERT : PILL_OK)}>
               <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{toRead ? 'Laporan baru' : attention ? `${attention} perlu perhatian` : 'Ulasan baik'}</span>
-            </button>
+            </button>,
 
-            {pm && ((toLamaran != null && toLamaran >= 0) || (toAkad != null && toAkad >= 0)) && (
-              <button type="button" onClick={() => go('premarital')} title={`Pra-nikah · dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`} className={cx(PILL, PILL_OK)}>
+            pm && ((toLamaran != null && toLamaran >= 0) || (toAkad != null && toAkad >= 0)) && (
+              <button key="pre" type="button" onClick={() => go('premarital')} title={`Pra-nikah · dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`} className={cx(PILL, PILL_OK)}>
                 <HeartHandshake size={14} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{[
                   toLamaran != null && toLamaran >= 0 && (toLamaran ? `Lamaran ${toLamaran} hari` : 'Lamaran hari ini'),
                   toAkad != null && toAkad >= 0 && (toAkad ? `Akad ${toAkad} hari` : 'Akad hari ini'),
                 ].filter(Boolean).join(' · ')}</span>
               </button>
-            )}
+            ),
 
-            <p className={cx(PILL, PILL_OK)} title={fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
+            <p key="hello" className={cx(PILL, PILL_OK)} title={fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{greeting}, <span translate="no">{me?.short}</span></span>
-            </p>
-          </div>
+            </p>,
+            ].filter(Boolean)
+            return <>
+              <PillTicker items={pills} reduce={reduce} />
+              <div className="no-scrollbar hidden min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:flex md:gap-3 md:overflow-visible">{pills}</div>
+            </>
+          })()}
         </section>
 
         {/* ── Kartu ringkasan ──────────────────────────── */}

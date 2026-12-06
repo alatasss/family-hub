@@ -286,12 +286,14 @@ html, body { overflow-x: clip; }
   [role=dialog] form .grid-cols-2, [role=dialog] form .sm\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Ponsel: semua kartu ringkasan jadi carousel geser — 1 kartu penuh + ±25% kartu berikutnya mengintip */
+/* Ponsel: semua kartu ringkasan jadi carousel geser — kartu ±90% lebar, kartu berikutnya mengintip sedikit */
 @media (max-width: 639px) {
   main :is(section, div).grid:has(> .hue-wash) {
     display: flex !important; gap: .625rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
     margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; scrollbar-width: none;
   }
   main :is(section, div).grid:has(> .hue-wash)::-webkit-scrollbar { display: none; }
-  main :is(section, div).grid:has(> .hue-wash) > * { flex: 0 0 calc((100% - .625rem) / 1.25); min-width: 0; scroll-snap-align: start; }
+  main :is(section, div).grid:has(> .hue-wash) > * { flex: 0 0 calc((100% - .625rem) / 1.1); min-width: 0; scroll-snap-align: start; }
+  /* kartu carousel lebih tinggi: isi lebih lega */
+  main :is(section, div).grid:has(> .hue-wash) > .hue-wash { min-height: 9.5rem; padding: 1.125rem 1.125rem 1rem; justify-content: center; }
 }
