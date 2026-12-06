@@ -143,11 +143,10 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
       </header>
 
       <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:flex md:h-screen md:flex-col md:px-6 md:py-4">
-        <AnimatePresence mode="wait">
-          <motion.div key={page} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }} className="page-fit w-full md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {/* halaman baru langsung tampil (tanpa menunggu animasi keluar), cukup pudar singkat */}
+        <motion.div key={page} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="page-fit w-full md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
+          {children}
+        </motion.div>
       </main>
 
       {/* Tab bar bawah (mobile) */}
@@ -168,7 +167,7 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
       <AnimatePresence>
         {more && (
           <motion.div className="fixed inset-0 z-50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="absolute inset-0 bg-charcoal/30 backdrop-blur-sm" onClick={() => setMore(false)} />
+            <div className="absolute inset-0 bg-charcoal/40 md:bg-charcoal/30 md:backdrop-blur-sm" onClick={() => setMore(false)} />
             <motion.div className="modal-glass absolute inset-x-0 bottom-0 grid max-h-[85vh] grid-cols-3 gap-2 overflow-y-auto !rounded-b-none !rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
               <span className="col-span-3 mx-auto -mt-1 mb-1 h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
               {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).map((n) => (

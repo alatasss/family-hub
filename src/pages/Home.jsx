@@ -29,13 +29,19 @@ import icLamaran from '../assets/icons/pre/lamaran.svg'
 import icNotes from '../assets/icons/pre/notes.svg'
 import icRundown from '../assets/icons/pre/rundown.svg'
 
-function useCountdown(target) {
+/** Hitung mundur untuk seluruh halaman: cukup diperbarui per menit (detik berjalan di <Clock> saja, supaya halaman tidak dirender ulang tiap detik) */
+function useCountdown(target, every = 60000) {
   const [now, setNow] = useState(Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), every); return () => clearInterval(t) }, [every])
   const diff = target ? Math.max(0, new Date(target).getTime() - now) : 0
   return { unset: !target, days: Math.floor(diff / 864e5), hours: Math.floor(diff / 36e5) % 24, minutes: Math.floor(diff / 6e4) % 60, seconds: Math.floor(diff / 1e3) % 60, done: !!target && diff === 0 }
 }
 const pad = (n) => String(n).padStart(2, '0')
+/** Jam:menit:detik yang berdetak sendiri — hanya teks kecil ini yang diperbarui tiap detik */
+function Clock({ target }) {
+  const c = useCountdown(target, 1000)
+  return <>{c.days} hari {pad(c.hours)}:{pad(c.minutes)}:{pad(c.seconds)}</>
+}
 const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0)
 
 const okVenue = (v) => !!String(v ?? '').replace(/[-–—\s]/g, '')
@@ -112,7 +118,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
           cd.unset
             ? <button key="cd" type="button" onClick={() => setWedding(true)} className={cx(PILL, PILL_ALERT)}><Hourglass size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Atur tanggal akad</span></button>
             : <span key="cd" title="Menuju akad" className={cx(PILL, PILL_OK, 'cursor-default')}><Hourglass size={14} className="shrink-0" aria-hidden="true" />
-              {cd.done ? 'Hari bahagia' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span><span className="sr-only"> menuju akad</span></>}</span>,
+              {cd.done ? 'Hari bahagia' : <><span className="tabular-nums"><Clock target={data.settings.weddingDate} /></span><span className="sr-only"> menuju akad</span></>}</span>,
           okVenue(data.settings.akadVenue) && <span key="akad" title="Tempat akad" className={cx(PILL, PILL_OK, 'cursor-default max-w-[14rem]')}><MapPin size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Akad · {data.settings.akadVenue}</span></span>,
           okVenue(data.settings.resepsiVenue) && <span key="resepsi" title="Tempat resepsi" className={cx(PILL, PILL_OK, 'cursor-default max-w-[14rem]')}><MapPin size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Resepsi · {data.settings.resepsiVenue}</span></span>,
           pendingApprovals.length > 0 && <button key="appr" type="button" onClick={() => setPage('checklist')} title="Keputusan menunggu persetujuan berdua" className={cx(PILL, PILL_ALERT)}><HeartHandshake size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">{pendingApprovals.length} menunggu</span></button>,

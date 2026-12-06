@@ -279,7 +279,7 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-charcoal/30 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-charcoal/40 md:bg-charcoal/30 md:backdrop-blur-sm" onClick={onClose} />
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
             className={cx('modal-glass relative max-h-[90vh] w-full overflow-y-auto scrollbar-thin px-4 pb-6 rounded-b-none sm:rounded-b-[20px] sm:px-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}

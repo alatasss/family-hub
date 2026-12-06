@@ -32,8 +32,8 @@ function loadYouTubeApi() {
   }
   return window.__ytApiPromise
 }
-// mulai muat API YouTube sedini mungkin, supaya lagu siap begitu halaman tampil
-if (typeof window !== 'undefined') loadYouTubeApi()
+// lagu menyala: muat API YouTube sedini mungkin. Lagu dimatikan: jangan muat apa pun (YouTube berat, bikin lag) sampai tombol putar ditekan
+if (typeof window !== 'undefined' && prefs.get('music', true)) loadYouTubeApi()
 
 const Ctx = createContext(null)
 export const useMusic = () => useContext(Ctx)
@@ -50,8 +50,10 @@ export function MusicProvider({ children }) {
   const [track, setTrack] = useState(() => validTrack(prefs.get('music-track', 0)))
   const trackRef = useRef(track)
   const errors = useRef(0) // lagu yang gagal diputar berturut-turut (mis. diblokir pemilik video)
+  const [want, setWant] = useState(enabled) // pemutar baru dibuat bila lagu menyala / tombol putar ditekan
 
   useEffect(() => {
+    if (!want) return
     let alive = true
     let fallback
     const events = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend']
@@ -108,7 +110,7 @@ export function MusicProvider({ children }) {
       })
     })
     return () => { alive = false; clearTimeout(fallback); off(); player.current?.destroy?.() }
-  }, [])
+  }, [want])
 
   const remember = (on) => { enabledRef.current = on; setEnabled(on); prefs.set('music', on) }
   /** Pindah lagu; autoplay=false cukup menyiapkan lagunya */
@@ -116,13 +118,13 @@ export function MusicProvider({ children }) {
     const n = ((i % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length
     trackRef.current = n; setTrack(n); prefs.set('music-track', n)
     const p = player.current
-    if (!p?.loadVideoById) return
+    if (!p?.loadVideoById) { if (autoplay) { remember(true); wantSound.current = true; setWant(true) } return }
     const song = { videoId: PLAYLIST[n].id, startSeconds: PLAYLIST[n].start }
     if (autoplay) { remember(true); if (wantSound.current) { p.unMute(); p.setVolume(100) } p.loadVideoById(song) } else p.cueVideoById(song)
   }
   const goRef = useRef(go)
   goRef.current = go
-  const play = () => { const p = player.current; if (!p?.playVideo) return; remember(true); p.unMute(); p.setVolume(100); p.playVideo() }
+  const play = () => { const p = player.current; if (!p?.playVideo) { remember(true); wantSound.current = true; setWant(true); return } remember(true); p.unMute(); p.setVolume(100); p.playVideo() }
   const stop = () => { const p = player.current; remember(false); p?.pauseVideo?.() }
   const toggle = () => {
     if (justUnmuted.current) return
@@ -130,7 +132,8 @@ export function MusicProvider({ children }) {
     else play()
   }
   const getTime = () => player.current?.getCurrentTime?.() ?? 0
-  const value = { playing, ready, enabled, toggle, play, stop, getTime, track, song: PLAYLIST[track], playlist: PLAYLIST, playTrack: (i) => go(i, true), next: () => go(track + 1, true), prev: () => go(track - 1, true) }
+  // belum dimuat: tombol tetap bisa ditekan untuk mulai memuat
+  const value = { playing, ready: ready || !want, enabled, toggle, play, stop, getTime, track, song: PLAYLIST[track], playlist: PLAYLIST, playTrack: (i) => go(i, true), next: () => go(track + 1, true), prev: () => go(track - 1, true) }
 
   return (
     <Ctx.Provider value={value}>

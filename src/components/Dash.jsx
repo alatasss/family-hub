@@ -16,7 +16,7 @@ export function CountUp({ value, fmt, reduce }) {
   const from = useRef(reduce ? value : 0)
   useEffect(() => {
     if (reduce) { setShown(value); return }
-    const c = animate(from.current, value, { duration: 1.1, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => { from.current = v; setShown(v) } })
+    const c = animate(from.current, value, { duration: 0.5, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => { from.current = v; setShown(v) } })
     return () => c.stop()
   }, [value, reduce])
   return fmt(shown)
@@ -29,7 +29,7 @@ export function StatCard({ s, i, reduce, onOpen }) {
   return (
     <Tag type={onOpen ? 'button' : undefined} onClick={onOpen ?? undefined} style={hueVars(hue)}
       initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.06 + i * 0.06, type: 'spring', stiffness: 240, damping: 22 }}
+      transition={{ delay: Math.min(i, 6) * 0.025, duration: 0.25, ease: 'easeOut' }}
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
       className={cx('glass hue-wash hue-edge hue-lift group @container relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow', onOpen && 'cursor-pointer')}>
       <span className="relative flex min-w-0 items-center gap-2">
@@ -37,13 +37,13 @@ export function StatCard({ s, i, reduce, onOpen }) {
           ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9 @max-[135px]:hidden" draggable="false" />
           : <span className="hue-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/70 dark:bg-white/10 @max-[135px]:hidden"><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
         <span className="hue-text t-med truncate text-xs">{s.label}</span>
-        {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blush opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-blush" /></span>}
+        {s.alert && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-blush" aria-hidden="true" />}
       </span>
       <span className="hue-ink t-bold relative mt-2 truncate text-xl leading-none sm:mt-2.5 sm:text-2xl"><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
       <span className="relative mt-auto pt-1.5 sm:pt-2">
         {s.pct != null && (
           <span className="mb-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-white/70 dark:bg-white/10">
-            <motion.span className="hue-bar block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.span className="hue-bar block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }} />
           </span>
         )}
         <span className={cx('block truncate text-[11px]', s.alert ? 'hue-alert t-med' : 'hue-text opacity-90')}>{s.sub}</span>
@@ -56,7 +56,7 @@ export function StatCard({ s, i, reduce, onOpen }) {
 export function IconTile({ icon, label, title, count, unit = 'catatan', badges = [], i = 0, reduce, onClick, hue, className }) {
   return (
     <motion.button type="button" onClick={onClick} title={title} style={hue ? hueVars(hue) : undefined}
-      initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
+      initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 8) * 0.015, duration: 0.2, ease: 'easeOut' }}
       whileHover={reduce ? undefined : { y: -3 }}
       className={cx('glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-xl max-sm:px-0.5 max-sm:py-2', hue && 'hue-lift', className)}>
       {/* di ponsel (4 kolom): ikon 32px + nama kecil; angka jadi lencana di sudut, pengingat jadi titik */}
@@ -235,7 +235,7 @@ export function ActivityFeed({ items, reduce, onOpen, clamp }) {
         const m = moduleById(a.module) ?? guessModule(a.text)
         const who = USERS[a.user]?.short ?? 'Seseorang'
         return (
-          <motion.li key={a.id} initial={reduce ? false : { opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }}>
+          <motion.li key={a.id} initial={reduce ? false : { opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(i, 8) * 0.02, duration: 0.2 }}>
             <button type="button" disabled={!m || !onOpen} onClick={() => m && onOpen?.(m.id, pageOf(a.col))}
               className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1.5 text-left transition enabled:cursor-pointer enabled:hover:bg-rose/8">
               {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-7 w-7 shrink-0" /> : <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><History size={14} /></span>}
