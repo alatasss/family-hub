@@ -156,8 +156,9 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
           const active = n.id === '__more' ? !MOBILE_MAIN.includes(page) : page === n.id
           return (
             <button key={n.id} onClick={() => (n.id === '__more' ? setMore(true) : go(n.id))} aria-current={active ? 'page' : undefined} aria-label={n.label}
-              className={cx('flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 pb-1 text-[11px] transition', active ? 't-bold text-rose-dark' : 't-med opacity-65')}>
-              <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition', active && 'bg-rose/12')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-6 w-6" /> : <n.icon size={20} strokeWidth={1.8} />}</span>
+              className={cx('group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 pb-1 text-[11px] transition', active ? 't-bold text-rose-dark' : 't-med opacity-65 hover:opacity-100')}>
+              {/* aktif / disorot: ikon membesar, tanpa latar */}
+              <span className={cx('flex h-8 w-14 items-center justify-center transition-transform duration-200', active ? 'scale-125' : 'group-hover:scale-110 group-active:scale-95')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-6 w-6" /> : <n.icon size={20} strokeWidth={1.8} />}</span>
               <span className="w-full truncate px-1">{shortLabel(n.label)}</span>
             </button>
           )
@@ -171,8 +172,8 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
             <motion.div className="modal-glass absolute inset-x-0 bottom-0 grid max-h-[85vh] grid-cols-3 gap-2 overflow-y-auto !rounded-b-none !rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
               <span className="col-span-3 mx-auto -mt-1 mb-1 h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
               {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).map((n) => (
-                <button key={n.id} onClick={() => go(n.id)} className={cx('flex flex-col items-center gap-1.5 rounded-2xl p-3 text-xs t-med cursor-pointer', page === n.id ? 'rose-grad' : 'hover:bg-white/40 dark:hover:bg-white/10')}>
-                  {n.img ? <img src={stillOf(n.img)} alt="" className="h-9 w-9" /> : <n.icon size={20} strokeWidth={1.6} />}<span className="w-full truncate">{n.label}</span>
+                <button key={n.id} onClick={() => go(n.id)} className={cx('group flex flex-col items-center gap-1.5 rounded-2xl p-3 text-xs cursor-pointer', page === n.id ? 't-bold text-rose-dark' : 't-med')}>
+                  {n.img ? <img src={page === n.id ? n.img : stillOf(n.img)} alt="" className={cx('h-9 w-9 transition-transform duration-200', page === n.id ? 'scale-125' : 'group-hover:scale-110')} /> : <n.icon size={20} strokeWidth={1.6} className={cx('transition-transform duration-200', page === n.id ? 'scale-125' : 'group-hover:scale-110')} />}<span className="w-full truncate">{n.label}</span>
                 </button>
               ))}
               <div className="col-span-3 mt-1 border-t border-charcoal/10 pt-3 dark:border-white/10"><QuickPrefs up /></div>

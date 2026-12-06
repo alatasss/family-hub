@@ -2,11 +2,12 @@ import { locale } from '../lib/i18n'
 import { stillOf } from '../lib/icons'
 import { isLive, isIncome, isTransfer } from '../lib/finance'
 import { useMemo, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
-import { ArrowRight, Bell, Plus, Check, BarChart3 } from 'lucide-react'
+import { ArrowRight, Bell, Plus, Check, BarChart3, CalendarDays, AlertCircle, History } from 'lucide-react'
 import { useStore } from '../store/store'
 import { Glass, CardTitle, Button, ActIcon, ProgressBar, Empty, PageHeader } from '../components/ui'
-import { StatCard } from '../components/Dash'
+import { StatCard, PillRow, PILL, PILL_OK, PILL_ALERT, Panel, ActivityFeed, ActivityTicker, guessModule } from '../components/Dash'
 import { COLLECTIONS, moduleById } from '../data/modules'
 import { COL_IMG } from '../data/illus'
 import { getReminders } from '../lib/collections'
@@ -93,25 +94,38 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
   const reminders = getReminders(data, { modules: [moduleId], days: 30 })
   const first = mod.cols[0]
   const n = Math.max(mod.cols.length, 4)
+  const reduce = useReducedMotion()
+  // aktivitas khusus modul ini (catatan lama tanpa modul ditebak dari teksnya)
+  const activity = (data.activity ?? []).filter((a) => (a.module ?? guessModule(a.text)?.id) === moduleId).slice(0, 40)
+  const openAct = (_, p) => setPage(p && COLLECTIONS[p] ? p : 'home')
+  // info seperti notifikasi (sama dengan Beranda): terlewat + 2 pengingat terdekat; kosong = tanpa badge
+  const late = reminders.filter((r) => r.overdue)
+  const pills = [
+    late.length > 0 && (
+      <button key="late" type="button" onClick={() => setPage(late[0].col)} title={late.map((r) => r.title).join(', ')} className={cx(PILL, PILL_ALERT)}>
+        <AlertCircle size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">{late.length} terlewat</span>
+      </button>
+    ),
+    ...reminders.filter((r) => !r.overdue).slice(0, 2).map((r) => (
+      <button key={r.col + r.id} type="button" onClick={() => setPage(r.col)} title={r.label} className={cx(PILL, PILL_OK, 'max-w-[15rem]')}>
+        <CalendarDays size={14} className="shrink-0" aria-hidden="true" />
+        <span translate="no" className="truncate">{r.title}</span><span className="shrink-0 opacity-75">· {fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+      </button>
+    )),
+  ].filter(Boolean)
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       {/* di ponsel nama modul sudah ada di header atas, jadi judul halaman = "Ringkasan" seperti halaman lain */}
-      <PageHeader img={mod.icon} title={<><span className="md:hidden">Ringkasan</span><span className="max-md:hidden">{mod.name}</span></>} subtitle={mod.desc}
-        actions={<Button icon={Plus} onClick={() => setAdding(first)}>Tambah {COLLECTIONS[first].singular}</Button>} />
+      <PageHeader img={mod.icon} title={<><span className="md:hidden">Ringkasan</span><span className="max-md:hidden">{mod.name}</span></>}
+        info={pills.length ? <PillRow items={pills} reduce={reduce} /> : null}
+        actions={<>
+          {/* halaman khusus modul (mis. permainan Tangkap Kata) jadi tombol ikon, seragam dengan aksi lain */}
+          {mod.pages?.map((pg) => <Button key={pg.id} variant="ghost" icon={pg.icon} onClick={() => setPage(pg.id)}>{pg.label}</Button>)}
+          <Button icon={Plus} onClick={() => setAdding(first)}>Tambah {COLLECTIONS[first].singular}</Button>
+        </>} />
 
       <ReviewStrip moduleId={moduleId} onOpen={onReports} />
 
-      {mod.pages?.map((pg) => (
-        <button key={pg.id} type="button" onClick={() => setPage(pg.id)}
-          className="glass flex shrink-0 cursor-pointer items-center gap-3 p-3 text-left transition hover:border-rose/40 sm:p-4">
-          <img src={COL_IMG[pg.id]} alt="" className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
-          <span className="min-w-0 flex-1">
-            <span className="t-bold block text-sm sm:text-[15px]">{pg.label}</span>
-            <span className="block text-xs opacity-70">Belajar bahasa Inggris sambil bermain: hewan, buah, warna, keluarga, dan lainnya.</span>
-          </span>
-          <span className="t-med inline-flex shrink-0 items-center gap-1 rounded-xl bg-rose px-3 py-2 text-xs text-white">Main <ArrowRight size={13} aria-hidden="true" /></span>
-        </button>
-      ))}
 
       <section aria-label="Ringkasan" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': n }}>
         {mod.cols.map((c, i) => <Tile key={c} i={i} col={c} onOpen={() => setPage(c)} />)}
@@ -126,25 +140,32 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
               : <div className="fit-scroll -mr-1 pr-1"><CollectionList col={first} onEdit={(it) => setAdding({ col: first, it })} /></div>}
           </Glass>
         )}
-        <Glass className="flex min-h-0 flex-col p-4 md:p-5">
-          <CardTitle icon={Bell}>Pengingat 30 hari</CardTitle>
-          {reminders.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty icon={Check} title="Tidak ada yang mendesak" /></div> : (
-            <ul className="fit-scroll -mr-1 space-y-2 pr-1">
-              {reminders.map((r) => (
-                <li key={r.col + r.id}>
-                  <button onClick={() => setPage(r.col)} className="glass-strong flex w-full cursor-pointer items-center gap-3 p-3 text-left hover:border-rose/40">
-                    <img src={stillOf(COL_IMG[r.col])} alt="" className="h-8 w-8 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p translate="no" className="truncate text-sm">{r.title}</p>
-                      <p className="truncate text-xs opacity-65">{r.overdue ? 'Terlewat · ' : ''}{r.label}</p>
-                    </div>
-                    <span className={cx('t-med shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>{fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Glass>
+        {/* kolom kanan sama dengan Beranda: pengingat di atas, aktivitas modul di bawah */}
+        <div className="grid min-h-0 content-start gap-4 md:content-stretch md:grid-rows-[3fr_2fr]">
+          <Glass className="flex min-h-0 flex-col p-4 md:p-5">
+            <CardTitle icon={Bell}>Pengingat 30 hari</CardTitle>
+            {reminders.length === 0 ? <div className="flex flex-1 items-center justify-center"><Empty icon={Check} title="Tidak ada yang mendesak" /></div> : (
+              <ul className="fit-scroll -mr-1 space-y-2 pr-1">
+                {reminders.map((r) => (
+                  <li key={r.col + r.id}>
+                    <button onClick={() => setPage(r.col)} className="glass-strong flex w-full cursor-pointer items-center gap-3 p-3 text-left hover:border-rose/40">
+                      <img src={stillOf(COL_IMG[r.col])} alt="" className="h-8 w-8 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p translate="no" className="truncate text-sm">{r.title}</p>
+                        <p className="truncate text-xs opacity-65">{r.overdue ? 'Terlewat · ' : ''}{r.label}</p>
+                      </div>
+                      <span className={cx('t-med shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>{fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Glass>
+          <Panel icon={History} title="Aktivitas terbaru" tone="mint" className="md:max-h-none">
+            <div className="hidden min-h-0 flex-1 flex-col md:flex"><ActivityFeed items={activity} reduce={reduce} onOpen={openAct} /></div>
+            <ActivityTicker className="md:hidden" items={activity} reduce={reduce} onOpen={openAct} />
+          </Panel>
+        </div>
       </div>
       {adding && (typeof adding === 'string'
         ? <ItemForm col={adding} onClose={() => setAdding(null)} />

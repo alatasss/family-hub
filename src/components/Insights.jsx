@@ -76,8 +76,8 @@ export function ReviewStrip({ moduleId, onOpen }) {
           })}
         </span>
         <button type="button" onClick={() => onOpen?.(kind)} aria-label="Laporan lengkap" title="Laporan lengkap"
-          className="ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark transition hover:bg-rose/20 dark:text-[#7FD3B0]">
-          <FileText size={16} aria-hidden="true" />
+          className="-my-1 ml-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark transition hover:scale-110 dark:text-[#7FD3B0]">
+          <FileText size={18} aria-hidden="true" />
         </button>
       </div>
       {open && (top.length ? (

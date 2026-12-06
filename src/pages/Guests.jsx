@@ -170,7 +170,7 @@ export default function Guests({ autoNew }) {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.guests} icon={Users} title="Tamu" subtitle={`${guests.length} undangan · ${pax(guests)} orang · ${pax(guests.filter((g) => g.rsvp === 'Hadir'))} hadir`}
+      <PageHeader img={STILL.guests} icon={Users} title="Tamu" subtitle={`${guests.length} undangan · ${pax(guests)} orang`}
         actions={tab === 'tamu'
           ? <><Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor CSV</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button></>
           : <Button icon={Plus} onClick={() => setGiftEdit({})}>Catat amplop / hadiah</Button>} />

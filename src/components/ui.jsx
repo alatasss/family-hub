@@ -45,8 +45,8 @@ export const Button = ({ variant = 'primary', className, children, icon: Icon, s
 export const ActIcon = ({ icon: I, label, primary, className, ...p }) => (
   <button type="button" aria-label={label} title={label} {...p}
     className={cx('inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition disabled:cursor-default disabled:opacity-40',
-      primary ? 'bg-[#22865F] text-white hover:brightness-110' : 'bg-rose/10 text-rose-dark hover:bg-rose/20 dark:text-[#7FD3B0]', className)}>
-    <I size={16} strokeWidth={2} aria-hidden="true" />
+      primary ? 'bg-[#22865F] text-white' : 'bg-rose/10 text-rose-dark dark:text-[#7FD3B0]', 'hover:scale-110 active:scale-95', className)}>
+    <I size={18} strokeWidth={2} aria-hidden="true" />
   </button>
 )
 
@@ -100,20 +100,21 @@ export const InfoLabel = ({ icon: Icon, tone = 'green', children, className }) =
 )
 
 /** Kepala halaman: ikon pink diam, judul 1 baris, keterangan sebagai label info */
-export const PageHeader = ({ icon: Icon, img, title, subtitle, actions, info }) => (
+export const PageHeader = ({ icon: Icon, img, title, subtitle, badge, actions, info }) => (
   <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-wrap">
     <div className="flex min-w-0 flex-1 items-center gap-3 sm:min-w-[min(100%,16rem)]">
       {(img || illuOf(Icon))
         ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 md:h-12 md:w-12" draggable="false" />
         : Icon && <Icon size={28} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-rose-dark" />}
-      <div className="min-w-0">
-        <h1 className="t-bold truncate text-xl leading-tight sm:text-[28px] md:text-[32px]">{title}</h1>
-        {(subtitle || info) && (
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 md:mt-1.5">
-            {subtitle && <InfoLabel>{subtitle}</InfoLabel>}
-            {info}
-          </div>
-        )}
+      <div className="min-w-0 flex-1">
+        {/* satu baris: judul + subjudul sebagai badge kecil di sebelahnya */}
+        <div className="flex min-w-0 items-center gap-2">
+          {/* judul utuh lebih dulu; badge yang mengalah (terpotong …) bila tidak muat */}
+          <h1 className="t-bold max-w-full shrink-0 truncate text-xl leading-tight sm:text-[28px] md:text-[32px]">{title}</h1>
+          {subtitle && <span className="t-med inline-flex h-6 min-w-0 shrink items-center rounded-full bg-[#62BE9A]/12 px-2.5 text-[11px] text-[#2F7D5E] dark:text-[#7FD3B0] sm:h-7 sm:text-xs"><span className="truncate">{subtitle}</span></span>}
+          {badge}
+        </div>
+        {info && <div className="mt-1 flex min-w-0 items-center gap-2 md:mt-1.5">{info}</div>}
       </div>
     </div>
     {/* ponsel: satu baris dengan judul; tombol berikon tampil sebagai ikon saja (index.css .page-actions) */}

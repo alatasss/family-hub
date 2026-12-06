@@ -274,10 +274,11 @@ html, body { overflow-x: clip; }
   display: inline-flex; align-items: center; justify-content: center; gap: .375rem;
   height: 2rem; padding: 0 .75rem; border-radius: 10px; font-size: 12px; line-height: 1; white-space: nowrap; text-decoration: none; box-shadow: none;
 }
-.card-action :is(button, a) svg { width: 14px; height: 14px; }
-.card-action :is(button, a):has(> svg:only-child) { width: 2rem; padding: 0; }
+.card-action :is(button, a) svg { width: 18px; height: 18px; }
+.card-action :is(button, a):not([role=switch]):not([role=tab]):has(> svg:only-child) { width: 2rem; padding: 0; } /* spesifisitas disamakan supaya padding tombol teks tidak menjepit ikon */
 .card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad) { background: rgba(47,163,122,.10); color: #1F7A57; }
-.card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad):hover { background: rgba(47,163,122,.18); }
+.card-action :is(button, a):hover { transform: scale(1.1); } /* hover: membesar, bukan ganti latar */
+.card-action :is(button, a) { transition: transform 200ms ease; }
 .dark .card-action :is(button, a):not([class*="bg-"]):not(.glass-strong):not(.rose-grad) { background: rgba(127,211,176,.12); color: #7FD3B0; }
 .card-action .glass-strong { border-radius: 10px; }
 

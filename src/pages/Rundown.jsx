@@ -100,8 +100,8 @@ export default function Rundown() {
 
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.rundown} icon={ListOrdered} title="Rundown hari H"
-        subtitle={wedding ? `${fmtDate(wedding, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${items.length} susunan acara` : 'Susunan acara akad & resepsi'}
+      <PageHeader img={STILL.rundown} icon={ListOrdered} title="Rundown"
+        subtitle={wedding ? `${fmtDate(wedding, { day: 'numeric', month: 'short' })} · ${items.length} acara` : `${items.length} acara`}
         actions={<><Button variant="ghost" icon={Printer} onClick={print} disabled={!items.length}>Cetak</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah acara</Button></>} />
 
       {!items.length ? (

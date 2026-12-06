@@ -6,11 +6,11 @@ import {
   ListTodo, History, HeartHandshake, AlertCircle, Pencil, Heart, ArrowRight, CalendarDays,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Avatar, ActIcon, ApprovalBadge, Modal } from '../components/ui'
+import { Avatar, ActIcon, ApprovalBadge, Modal, PageHeader, Button } from '../components/ui'
 import { WeddingForm } from './Setup'
 import { ReviewStrip } from '../components/Insights'
 import { IMG } from '../data/illus'
-import { StatCard, InfoPill, Panel, ActivityFeed, IconTile } from '../components/Dash'
+import { StatCard, InfoPill, Panel, ActivityFeed, ActivityTicker, IconTile, MoreTile, MOBILE_TILES, PillRow, PILL, PILL_OK, PILL_ALERT } from '../components/Dash'
 import { SEQ_HUES } from '../lib/palette'
 import { QUOTES, USERS } from '../data/constants'
 import { fmtDate, rupiahShort, addDays, cx } from '../lib/utils'
@@ -50,6 +50,7 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
   const lcd = useCountdown(lamDate ? `${lamDate}T${data.engagement?.time || '00:00'}` : null)
   const [qi, setQi] = useState(() => new Date().getDate() % QUOTES.length)
   const [wedding, setWedding] = useState(false)
+  const [allTiles, setAllTiles] = useState(false)
   useEffect(() => { const t = setInterval(() => setQi((i) => (i + 1) % QUOTES.length), 12000); return () => clearInterval(t) }, [])
 
   const s = useMemo(() => {
@@ -105,26 +106,18 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
   return (
     <div className="fit flex flex-col gap-3 sm:gap-4">
       {/* ── Judul + label ─────────────────────────── */}
-      <header className="min-w-0 shrink-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="t-bold min-w-0 flex-1 truncate text-[26px] leading-tight md:text-[32px]">{data.settings.name1?.trim() && data.settings.name2?.trim() ? <>{USERS.p1.short} <span className="text-rose">&amp;</span> {USERS.p2.short}</> : 'Persiapan Pra-nikah'}</h1>
-          <button type="button" onClick={() => setWedding(true)} aria-label="Ubah data pernikahan" title="Ubah data pernikahan"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-rose/10 text-rose-dark transition hover:bg-rose/20 dark:text-[#7FD3B0]"><Pencil size={16} aria-hidden="true" /></button>
-        </div>
-        {/* satu baris, warna seragam (hijau); merah muda hanya untuk yang butuh tindakan. Geser bila tidak muat. */}
-        <div className="no-scrollbar -mx-4 mt-2 flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0 [&>*]:shrink-0">
-          {cd.unset ? (
-            <button type="button" onClick={() => setWedding(true)} className="cursor-pointer"><InfoPill icon={Hourglass} tone="pink">Atur tanggal akad</InfoPill></button>
-          ) : (
-            <span title="Menuju akad"><InfoPill icon={Hourglass} tone="green">
-              {cd.done ? 'Hari bahagia' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span><span className="sr-only"> menuju akad</span></>}
-            </InfoPill></span>
-          )}
-          {okVenue(data.settings.akadVenue) && <span title="Tempat akad"><InfoPill icon={MapPin} tone="green">Akad · {data.settings.akadVenue}</InfoPill></span>}
-          {okVenue(data.settings.resepsiVenue) && <span title="Tempat resepsi"><InfoPill icon={MapPin} tone="green">Resepsi · {data.settings.resepsiVenue}</InfoPill></span>}
-          {pendingApprovals.length > 0 && <button type="button" onClick={() => setPage('checklist')} className="cursor-pointer" title="Keputusan menunggu persetujuan berdua"><InfoPill icon={HeartHandshake} tone="pink">{pendingApprovals.length} menunggu</InfoPill></button>}
-        </div>
-      </header>
+      {/* kepala halaman sama dengan halaman lain: ikon · judul · aksi ikon; info seperti notifikasi (bergiliran di ponsel) */}
+      <PageHeader img={STILL.premarital} title={data.settings.name1?.trim() && data.settings.name2?.trim() ? <>{USERS.p1.short} &amp; {USERS.p2.short}</> : 'Pra-nikah'}
+        info={<PillRow reduce={reduce} items={[
+          cd.unset
+            ? <button key="cd" type="button" onClick={() => setWedding(true)} className={cx(PILL, PILL_ALERT)}><Hourglass size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Atur tanggal akad</span></button>
+            : <span key="cd" title="Menuju akad" className={cx(PILL, PILL_OK, 'cursor-default')}><Hourglass size={14} className="shrink-0" aria-hidden="true" />
+              {cd.done ? 'Hari bahagia' : <><span className="tabular-nums">{cd.days} hari {pad(cd.hours)}:{pad(cd.minutes)}:{pad(cd.seconds)}</span><span className="sr-only"> menuju akad</span></>}</span>,
+          okVenue(data.settings.akadVenue) && <span key="akad" title="Tempat akad" className={cx(PILL, PILL_OK, 'cursor-default max-w-[14rem]')}><MapPin size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Akad · {data.settings.akadVenue}</span></span>,
+          okVenue(data.settings.resepsiVenue) && <span key="resepsi" title="Tempat resepsi" className={cx(PILL, PILL_OK, 'cursor-default max-w-[14rem]')}><MapPin size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">Resepsi · {data.settings.resepsiVenue}</span></span>,
+          pendingApprovals.length > 0 && <button key="appr" type="button" onClick={() => setPage('checklist')} title="Keputusan menunggu persetujuan berdua" className={cx(PILL, PILL_ALERT)}><HeartHandshake size={14} className="shrink-0" aria-hidden="true" /><span className="truncate">{pendingApprovals.length} menunggu</span></button>,
+        ].filter(Boolean)} />}
+        actions={<Button variant="ghost" icon={Pencil} onClick={() => setWedding(true)}>Ubah data pernikahan</Button>} />
 
       <ReviewStrip moduleId="premarital" onOpen={onReports} />
 
@@ -157,9 +150,11 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
       <div className="fit-fill grid gap-4 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
           {/* ── Pintasan halaman ───────────────────── */}
-          {/* 9 halaman: 3 kolom di ponsel, 5 kolom di layar lebar supaya tetap 2 baris dan panel bawah tidak terpotong */}
+          {/* ponsel: 4 kolom × 2 baris + "Lainnya"; layar lebar: 5 kolom × 2 baris semua tampil */}
           <section aria-label="Halaman pra-nikah" className="tile-dense grid shrink-0 grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3">
-            {tiles.map((t, i) => <IconTile key={t.id} hue={SEQ_HUES[i % SEQ_HUES.length]} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)} />)}
+            {tiles.map((t, i) => <IconTile key={t.id} hue={SEQ_HUES[i % SEQ_HUES.length]} icon={t.icon} label={t.label} title={t.title} count={t.count} unit={t.unit} i={i} reduce={reduce} onClick={() => setPage(t.id)}
+              className={!allTiles && tiles.length > MOBILE_TILES + 1 && i >= MOBILE_TILES ? 'max-sm:!hidden' : undefined} />)}
+            {tiles.length > MOBILE_TILES + 1 && <MoreTile open={allTiles} hidden={tiles.length - MOBILE_TILES} onClick={() => setAllTiles((v) => !v)} />}
           </section>
 
           <div className="fit-fill grid gap-3 md:grid-cols-2">
@@ -233,7 +228,9 @@ export default function HomePage({ setPage, onEnter, onSettings, onReports }) {
             </div>
           </Panel>
           <Panel icon={History} title="Aktivitas pra-nikah" tone="mint" className="fit-fill">
-            <ActivityFeed items={activity} reduce={reduce} onOpen={(_, p) => setPage(p ?? 'home')} />
+            {/* sama dengan Beranda: layar lebar daftar, ponsel slider bergantian */}
+            <div className="hidden min-h-0 flex-1 flex-col md:flex"><ActivityFeed items={activity} reduce={reduce} onOpen={(_, p) => setPage(p ?? 'home')} /></div>
+            <ActivityTicker className="md:hidden" items={activity} reduce={reduce} onOpen={(_, p) => setPage(p ?? 'home')} />
           </Panel>
         </div>
       </div>

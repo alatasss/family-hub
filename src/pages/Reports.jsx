@@ -51,7 +51,7 @@ export default function ReportsPage({ initial }) {
   return (
     <div className="flex flex-col gap-3 sm:gap-4">
       <PageHeader img={IMG.aktivitas} title="Laporan keluarga" subtitle={`${KIND_LABEL[kind]} · ${p.label}`}
-        info={p.current ? <Pill color="#C9773F">periode berjalan</Pill> : saved ? <Pill color="#3E9C78">tersimpan</Pill> : null}
+        badge={p.current ? <Pill color="#C9773F">berjalan</Pill> : saved ? <Pill color="#3E9C78">tersimpan</Pill> : null}
         actions={<>
           <ExportMenu onHTML={exportHTML} onPDF={exportPDF} onCSV={exportCSV} />
           {parent && <Button icon={Save} onClick={save}>{saved ? 'Perbarui' : 'Simpan laporan'}</Button>}

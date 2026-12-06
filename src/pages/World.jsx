@@ -7,11 +7,11 @@ import { MusicButton } from '../lib/music'
 import { ReviewButton } from '../components/Review'
 import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { HeartHandshake, BellRing, LayoutGrid, ChevronUp, BellOff, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+import { HeartHandshake, BellRing, BellOff, Landmark, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
 import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, ActIcon, Avatar, LangSwitch } from '../components/ui'
-import { StatCard, ActivityFeed, ActivityTicker, Panel, InfoPill, IconTile } from '../components/Dash'
+import { StatCard, ActivityFeed, ActivityTicker, Panel, InfoPill, IconTile, PillRow, PILL, PILL_OK, PILL_ALERT, MoreTile, MOBILE_TILES } from '../components/Dash'
 import { MODULE_HUE } from '../lib/palette'
 import { QuickPrefs } from '../components/Layout'
 import { notifyState, enableNotify, disableNotify } from '../lib/notify'
@@ -211,39 +211,6 @@ function AgendaPanel({ data, modules, upcoming, go, onMore }) {
   )
 }
 
-/** Ponsel: badge sapaan bergantian satu per satu (geser naik seperti notifikasi). Berhenti saat disentuh/difokus. */
-function PillTicker({ items, reduce }) {
-  const [i, setI] = useState(0)
-  const [hold, setHold] = useState(false)
-  const holdT = useRef(null)
-  useEffect(() => () => clearTimeout(holdT.current), [])
-  const n = items.length
-  useEffect(() => {
-    if (n < 2 || hold || reduce) return
-    const t = setInterval(() => setI((x) => (x + 1) % n), 3500)
-    return () => clearInterval(t)
-  }, [n, hold, reduce])
-  if (!n) return null
-  // gerak dikurangi: tampil berjajar dan bisa digeser, tanpa pergantian otomatis
-  if (reduce) return <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 sm:hidden">{items}</div>
-  const cur = items[i % n]
-  return (
-    <div className="flex h-8 items-center gap-2 overflow-hidden sm:hidden" onPointerDown={() => { setHold(true); clearTimeout(holdT.current); holdT.current = setTimeout(() => setHold(false), 6000) }} onFocus={() => setHold(true)} onBlur={() => setHold(false)} aria-live="polite">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={cur.key} className="flex min-w-0" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>{cur}</motion.div>
-      </AnimatePresence>
-      {n > 1 && (
-        <span className="ml-auto flex shrink-0 gap-1" aria-hidden="true">
-          {items.map((x, k) => <span key={x.key} className={cx('h-1.5 rounded-full transition-all', k === i % n ? 'w-3 bg-[#2FA37A]' : 'w-1.5 bg-charcoal/15 dark:bg-white/20')} />)}
-        </span>
-      )}
-    </div>
-  )
-}
-
-const PILL = 't-med inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] transition hover:brightness-95 sm:h-8 sm:px-3 sm:text-xs'
-const PILL_OK = 'bg-[#62BE9A]/12 text-[#2F7D5E] dark:text-[#7FD3B0]'
-const PILL_ALERT = 'bg-blush/12 text-blush-dark'
 
 export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const { data, me, user, signOut, theme, toggleTheme } = useStore()
@@ -283,6 +250,7 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   const pre = allowedIds.includes('premarital') ? premaritalDues(data) : { items: [], total: 0 }
   const unpaidCount = unpaid.length + pre.items.length
   const unpaidTotal = billsTotal + pre.total
+  const lateBills = unpaid.some((b) => b.due && String(b.due).slice(0, 10) < isoDay(new Date())) || pre.items.some((x) => x.overdue)
   const pm = allowedIds.includes('premarital') ? premaritalMoney(data) : null
   const daysTo = (d) => { const x = String(d ?? '').slice(0, 10); return x ? Math.ceil((new Date(`${x}T00:00`) - new Date(`${isoDay(new Date())}T00:00`)) / 864e5) : null }
   const toAkad = daysTo(data.settings?.weddingDate), toLamaran = daysTo(data.engagement?.date)
@@ -478,6 +446,22 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               </button>
             ),
 
+
+            // info penting (bukan hitung mundur pernikahan): tagihan belum dibayar & cicilan yang segera jatuh tempo
+            unpaidCount > 0 && (
+              <button key="bills" type="button" onClick={() => (unpaid.length ? go('operations', 'bills') : go('premarital', 'budget'))}
+                title={`${unpaidCount} tagihan belum dibayar · ${rupiahShort(unpaidTotal)}`} className={cx(PILL, lateBills ? PILL_ALERT : PILL_OK)}>
+                <ReceiptText size={14} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{unpaidCount} tagihan · {rupiahShort(unpaidTotal)}</span>
+              </button>
+            ),
+            nextDebt && nextDebtDays != null && nextDebtDays <= 7 && (
+              <button key="debt" type="button" onClick={() => go('finance', 'fin_debts')} title={`Cicilan ${nextDebt.name}`} className={cx(PILL, nextDebtDays < 0 ? PILL_ALERT : PILL_OK)}>
+                <Landmark size={14} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{nextDebt.name} · {nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari`}</span>
+              </button>
+            ),
+
             <button key="report" type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
               title={toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}
               className={cx(PILL, toRead || monthReview.counts.alert ? PILL_ALERT : PILL_OK)}>
@@ -485,25 +469,12 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               <span className="truncate">{toRead ? 'Laporan baru' : attention ? `${attention} perlu perhatian` : 'Ulasan baik'}</span>
             </button>,
 
-            pm && ((toLamaran != null && toLamaran >= 0) || (toAkad != null && toAkad >= 0)) && (
-              <button key="pre" type="button" onClick={() => go('premarital')} title={`Pra-nikah · dibayar ${rupiahShort(pm.paid)} dari ${rupiahShort(pm.budget)}`} className={cx(PILL, PILL_OK)}>
-                <HeartHandshake size={14} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{[
-                  toLamaran != null && toLamaran >= 0 && (toLamaran ? `Lamaran ${toLamaran} hari` : 'Lamaran hari ini'),
-                  toAkad != null && toAkad >= 0 && (toAkad ? `Akad ${toAkad} hari` : 'Akad hari ini'),
-                ].filter(Boolean).join(' · ')}</span>
-              </button>
-            ),
-
             <p key="hello" className={cx(PILL, PILL_OK)} title={fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{greeting}, <span translate="no">{me?.short}</span></span>
             </p>,
             ].filter(Boolean)
-            return <>
-              <PillTicker items={pills} reduce={reduce} />
-              <div className="no-scrollbar hidden min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:flex md:gap-3 md:overflow-visible">{pills}</div>
-            </>
+            return <PillRow items={pills} reduce={reduce} />
           })()}
         </section>
 
@@ -515,24 +486,18 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
           {/* ── Modul ─────────────────────────────────── */}
           <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
-            {/* ponsel: 4 kolom × 3 baris, ubin terakhir "Lainnya" membuka sisanya; layar lebar: 5 × 3 semua tampil */}
+            {/* ponsel: 4 kolom × 2 baris, ubin terakhir "Lainnya" membuka sisanya; layar lebar: 5 × 3 semua tampil */}
             <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3 md:h-full md:grid-rows-3">
               {allowed.map((m, i) => {
                 const { count, next } = modInfo(m)
                 return (
                   <IconTile key={m.id} hue={MODULE_HUE[m.id]} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
-                    className={!allMods && allowed.length > 12 && i >= 11 ? 'max-sm:!hidden' : undefined}
+                    className={!allMods && allowed.length > MOBILE_TILES + 1 && i >= MOBILE_TILES ? 'max-sm:!hidden' : undefined}
                     count={count}
                     badges={next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : []} />
                 )
               })}
-              {allowed.length > 12 && (
-                <button type="button" onClick={() => setAllMods((v) => !v)} aria-expanded={allMods}
-                  className="glass flex aspect-square cursor-pointer flex-col items-center justify-center !rounded-xl px-0.5 py-2 text-center sm:hidden">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark dark:text-[#7FD3B0]">{allMods ? <ChevronUp size={18} aria-hidden="true" /> : <LayoutGrid size={18} aria-hidden="true" />}</span>
-                  <span className="t-bold mt-1 text-[10px] leading-tight">{allMods ? 'Tutup' : `Lainnya · ${allowed.length - 11}`}</span>
-                </button>
-              )}
+              {allowed.length > MOBILE_TILES + 1 && <MoreTile open={allMods} hidden={allowed.length - MOBILE_TILES} onClick={() => setAllMods((v) => !v)} />}
             </div>
           </section>
 

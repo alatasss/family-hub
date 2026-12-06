@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { stillOf } from '../lib/icons'
 import { motion, animate, AnimatePresence } from 'framer-motion'
-import { History } from 'lucide-react'
+import { History, ChevronUp, LayoutGrid } from 'lucide-react'
 import { moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
 import { cx, timeAgo } from '../lib/utils'
@@ -86,6 +86,16 @@ export function IconTile({ icon, label, title, count, unit = 'catatan', badges =
   )
 }
 
+/** Ponsel: grid ubin dibatasi 2 baris (4 kolom). Ubin terakhir "Lainnya" membuka/menutup sisanya. */
+export const MOBILE_TILES = 7
+export const MoreTile = ({ open, hidden, onClick }) => (
+  <button type="button" onClick={onClick} aria-expanded={open}
+    className="glass flex aspect-square cursor-pointer flex-col items-center justify-center !rounded-xl px-0.5 py-2 text-center sm:!hidden">
+    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-rose/10 text-rose-dark dark:text-[#7FD3B0]">{open ? <ChevronUp size={20} aria-hidden="true" /> : <LayoutGrid size={20} aria-hidden="true" />}</span>
+    <span className="t-bold mt-1 text-[10px] leading-tight">{open ? 'Tutup' : `Lainnya · ${hidden}`}</span>
+  </button>
+)
+
 /** Untuk aktivitas lama yang belum menyimpan modul: tebak dari kata kuncinya */
 const GUESS = [
   ['premarital', /checklist|tamu|vendor|seserahan|moodboard|anggaran|pra-nikah|undangan|lamaran|hantaran/i],
@@ -132,12 +142,54 @@ export function Panel({ icon: Icon, img, title, tone = 'pink', right, children, 
           <TitleIcon icon={Icon} img={img} tone={tone} />
           <span className="truncate">{title}</span>
         </h2>
-        {right && <span className="card-action ml-auto">{right}</span>}
+        {right && <span className="card-action -my-1 ml-auto">{right}</span>}
       </div>
       {children}
     </section>
   )
 }
+
+/** Ponsel: badge sapaan bergantian satu per satu (geser naik seperti notifikasi). Berhenti saat disentuh/difokus. */
+export function PillTicker({ items, reduce }) {
+  const [i, setI] = useState(0)
+  const [hold, setHold] = useState(false)
+  const holdT = useRef(null)
+  useEffect(() => () => clearTimeout(holdT.current), [])
+  const n = items.length
+  useEffect(() => {
+    if (n < 2 || hold || reduce) return
+    const t = setInterval(() => setI((x) => (x + 1) % n), 3500)
+    return () => clearInterval(t)
+  }, [n, hold, reduce])
+  if (!n) return null
+  // gerak dikurangi: tampil berjajar dan bisa digeser, tanpa pergantian otomatis
+  if (reduce) return <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 sm:hidden">{items}</div>
+  const cur = items[i % n]
+  return (
+    <div className="flex h-8 items-center gap-2 overflow-hidden sm:hidden" onPointerDown={() => { setHold(true); clearTimeout(holdT.current); holdT.current = setTimeout(() => setHold(false), 6000) }} onFocus={() => setHold(true)} onBlur={() => setHold(false)} aria-live="polite">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={cur.key} className="flex min-w-0" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>{cur}</motion.div>
+      </AnimatePresence>
+      {n > 1 && (
+        <span className="ml-auto flex shrink-0 gap-1" aria-hidden="true">
+          {items.map((x, k) => <span key={x.key} className={cx('h-1.5 rounded-full transition-all', k === i % n ? 'w-3 bg-[#2FA37A]' : 'w-1.5 bg-charcoal/15 dark:bg-white/20')} />)}
+        </span>
+      )}
+    </div>
+  )
+}
+
+export const PILL = 't-med inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[11px] transition hover:brightness-95 sm:h-8 sm:px-3 sm:text-xs'
+export const PILL_OK = 'bg-[#62BE9A]/12 text-[#2F7D5E] dark:text-[#7FD3B0]'
+export const PILL_ALERT = 'bg-blush/12 text-blush-dark'
+
+/** Baris info seperti notifikasi: ponsel bergiliran satu per satu, layar lebar berjajar. Dipakai di Beranda & ringkasan modul. */
+export const PillRow = ({ items, reduce }) => !items.length ? null : (
+  <>
+    <PillTicker items={items} reduce={reduce} />
+    <div className="no-scrollbar hidden min-w-0 flex-nowrap items-center gap-2 overflow-x-auto sm:flex md:gap-3 md:overflow-visible">{items}</div>
+  </>
+)
 
 /** Ponsel: aktivitas tampil satu per satu bergantian, masuk dari bawah seperti notifikasi. Berhenti sebentar saat disentuh. */
 export function ActivityTicker({ items, reduce, onOpen, className }) {
@@ -157,10 +209,11 @@ export function ActivityTicker({ items, reduce, onOpen, className }) {
   return (
     <div className={cx('relative', className)} aria-live="polite"
       onPointerDown={() => { setHold(true); clearTimeout(t.current); t.current = setTimeout(() => setHold(false), 6000) }}>
-      <div className="h-[52px] overflow-hidden">
+      {/* tinggi tetap untuk 2 baris teks (lebih panjang diberi …), supaya tidak terpotong & tidak melompat */}
+      <div className="h-[72px] overflow-hidden">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={cur.id} initial={{ y: 22, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -22, opacity: 0 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-            <ActivityFeed items={[cur]} onOpen={onOpen} reduce />
+            <ActivityFeed items={[cur]} onOpen={onOpen} reduce clamp />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -174,7 +227,7 @@ export function ActivityTicker({ items, reduce, onOpen, className }) {
 }
 
 /** Daftar aktivitas dengan ikon & label modul */
-export function ActivityFeed({ items, reduce, onOpen }) {
+export function ActivityFeed({ items, reduce, onOpen, clamp }) {
   if (!items.length) return <p className="truncate text-xs opacity-65">Belum ada aktivitas.</p>
   return (
     <ul className="-mr-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-1.5">
@@ -191,7 +244,7 @@ export function ActivityFeed({ items, reduce, onOpen }) {
                   <span className="t-med truncate rounded-full bg-[#62BE9A]/12 px-1.5 py-px text-[10px] text-[#3E9C78]">{m?.name ?? 'Umum'}</span>
                   <span className="ml-auto shrink-0 whitespace-nowrap text-[10px] opacity-55">{timeAgo(a.at)}</span>
                 </span>
-                <span className="mt-0.5 block text-xs leading-snug"><span translate="no" className="t-med">{who}</span> <span className="">{a.text}</span></span>
+                <span className={cx('mt-0.5 block text-xs leading-snug', clamp && 'line-clamp-2')}><span translate="no" className="t-med">{who}</span> <span className="">{a.text}</span></span>
               </span>
             </button>
           </motion.li>
