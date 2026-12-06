@@ -94,13 +94,14 @@ export default function ModuleHome({ moduleId, setPage, onReports }) {
   const first = mod.cols[0]
   const n = Math.max(mod.cols.length, 4)
   return (
-    <div className="fit flex flex-col gap-4">
-      <PageHeader img={mod.icon} title={mod.name} subtitle={mod.desc}
+    <div className="fit flex flex-col gap-3 sm:gap-4">
+      {/* di ponsel nama modul sudah ada di header atas, jadi judul halaman = "Ringkasan" seperti halaman lain */}
+      <PageHeader img={mod.icon} title={<><span className="md:hidden">Ringkasan</span><span className="max-md:hidden">{mod.name}</span></>} subtitle={mod.desc}
         actions={<Button icon={Plus} onClick={() => setAdding(first)}>Tambah {COLLECTIONS[first].singular}</Button>} />
 
       <ReviewStrip moduleId={moduleId} onOpen={onReports} />
 
-      <section aria-label="Ringkasan" className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': n }}>
+      <section aria-label="Ringkasan" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ '--n': n }}>
         {mod.cols.map((c, i) => <Tile key={c} i={i} col={c} onOpen={() => setPage(c)} />)}
       </section>
 

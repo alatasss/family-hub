@@ -13,7 +13,7 @@ import { useMusic, MusicButton } from '../lib/music'
 /* Grid modul: ikon bisa di-drag */
 function ModuleGrid() {
   return (
-    <div className="mx-auto grid w-full max-w-[480px] grid-cols-5 gap-x-2 gap-y-5 sm:gap-x-3">
+    <div className="mx-auto grid w-full max-w-[480px] grid-cols-5 gap-x-2 gap-y-4 sm:gap-x-3 sm:gap-y-5">
       {MODULES.map((m, i) => (
         <motion.div
           key={m.id}
@@ -27,7 +27,7 @@ function ModuleGrid() {
           className="flex cursor-grab touch-none select-none flex-col items-center text-center active:cursor-grabbing"
         >
           <img src={m.icon} alt="" draggable="false" width="64" height="64" className="pointer-events-none h-9 w-9 object-contain sm:h-11 sm:w-11" />
-          <span className="t-med mt-2 text-[11px] leading-tight sm:text-xs">{m.name}</span>
+          <span className="t-med mt-2 text-xs leading-tight max-sm:sr-only">{m.name}</span>
         </motion.div>
       ))}
     </div>
@@ -68,7 +68,7 @@ function Karaoke({ song, lyrics }) {
 
 function PlaneShape() {
   return (
-    <svg viewBox="0 0 150 84" width="150" height="84" className="block h-[64px] w-[114px] shrink-0 overflow-visible md:h-[84px] md:w-[150px]" aria-hidden="true">
+    <svg viewBox="0 0 150 84" width="150" height="84" className="block h-[46px] w-[82px] shrink-0 overflow-visible md:h-[84px] md:w-[150px]" aria-hidden="true">
       {/* ekor */}
       <path d="M10 14 Q12 10 17 10 H24 L40 38 H14 Z" fill="#FF8B94" />
       <path d="M6 40 H40 L36 49 H12 Q6 49 6 44 Z" fill="#F26B78" />
@@ -112,7 +112,7 @@ function WelcomePlane({ onDone }) {
       <motion.div initial={{ opacity: 0 }}
         animate={phase === 'out' ? { opacity: 0, transition: { duration: 2.2, ease: [0.55, 0, 0.75, 0.2] } } : { opacity: 1, transition: { duration: 0.6 } }}
         onClick={phase === 'out' ? undefined : close}
-        className={`absolute inset-0 bg-charcoal/10 backdrop-blur-[5px] ${phase === 'out' ? 'pointer-events-none' : 'pointer-events-auto'}`} />
+        className={`absolute inset-0 bg-charcoal/10 backdrop-blur-[3px] md:backdrop-blur-[5px] ${phase === 'out' ? 'pointer-events-none' : 'pointer-events-auto'}`} />
       <motion.div
         initial={{ x: '-110vw', y: 0, rotate: 0 }}
         animate={
@@ -121,26 +121,26 @@ function WelcomePlane({ onDone }) {
           : { x: '110vw', y: 0, transition: { duration: 2.2, ease: [0.55, 0, 0.75, 0.2] } }
         }
         onAnimationComplete={() => { if (phase === 'in') setPhase('hold'); else if (phase === 'out') { setPhase('done'); onDone?.() } }}
-        className="relative flex items-center px-4"
+        className="relative flex items-center px-3 md:px-4"
       >
         {/* bendera hijau bergelombang seperti di balon udara */}
         <motion.div
           animate={{ skewY: [-2.5, 2.5, -2.5], scaleX: [0.98, 1.01, 0.98] }}
           transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
           style={{ transformOrigin: '100% 50%' }}
-          className="pointer-events-auto relative min-w-0 max-w-[min(72vw,440px)] py-7 pl-14 pr-8 text-left text-white drop-shadow-[0_18px_30px_rgba(43,34,51,0.28)]"
+          className="pointer-events-auto relative w-[min(64vw,440px)] min-w-0 py-4 pl-9 pr-5 text-left text-white drop-shadow-[0_14px_24px_rgba(43,34,51,0.25)] md:w-auto md:max-w-[440px] md:py-7 md:pl-14 md:pr-8"
         >
           <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
             <path d="M0 4 Q100 -6 200 4 T400 4 L400 96 Q300 106 200 96 T0 96 L34 50 Z" fill="#62BE9A" />
-            <rect x="392" y="0" width="8" height="100" fill="#2B2233" />
+            <rect x="395" y="0" width="5" height="100" fill="#2B2233" />
           </svg>
           <div className="relative">
-            <p className="t-bold text-xl md:text-2xl">Selamat datang, wahai terkasih</p>
-            <p className="t-med mt-2 text-sm leading-relaxed opacity-95 md:text-[15px]">Semoga hari ini kita saling menguatkan, saling memaafkan, dan terus bertumbuh dalam cinta.</p>
+            <p className="t-bold text-[15px] leading-snug md:text-2xl">Selamat datang, wahai terkasih</p>
+            <p className="t-med mt-1.5 text-xs leading-relaxed opacity-95 md:mt-2 md:text-[15px]">Semoga hari ini kita saling menguatkan, saling memaafkan, dan terus bertumbuh dalam cinta.</p>
           </div>
         </motion.div>
         {/* tali */}
-        <svg viewBox="0 0 40 40" width="40" height="40" className="block h-10 w-8 shrink-0 md:w-10" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="40" height="40" className="block h-7 w-5 shrink-0 md:h-10 md:w-10" aria-hidden="true">
           <path d="M0 8 L40 20 M0 32 L40 20" stroke="#2B2233" strokeWidth="1.5" fill="none" />
         </svg>
         <PlaneShape />
@@ -162,18 +162,18 @@ function LoveNote({ open, onClose }) {
           exit={{ y: 120, opacity: 0, transition: { duration: 0.3 } }}
           className="fixed inset-x-0 bottom-0 z-40 bg-rose text-white shadow-[0_-12px_40px_-15px_rgba(255,139,148,0.7)]"
         >
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-5 sm:flex-row sm:items-center md:px-10 md:py-6">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:flex-row sm:items-center sm:gap-4 md:px-10 md:py-6">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-white max-sm:hidden">
             <motion.span animate={{ scale: [1, 1.18, 1] }} transition={{ duration: 1.2, repeat: Infinity }}><Heart size={20} fill="currentColor" /></motion.span>
           </span>
           <div className="min-w-0 flex-1">
             <p className="t-bold text-[15px] md:text-base">Bagaimana harimu hari ini, sayang?</p>
-            <p className="t-light mt-1 text-sm leading-relaxed opacity-95">
+            <p className="t-light mt-1 text-[13px] leading-relaxed opacity-95 sm:text-sm">
               Semoga lelahmu hari ini menjadi pahala dan berbuah kebaikan. Apa pun yang sedang kamu hadapi, kamu tidak sendirian, kita hadapi berdua. Tetap semangat, ya. Terima kasih sudah menjadi pasangan terbaik yang selalu mendampingi, dalam suka maupun duka.
             </p>
           </div>
           <button type="button" onClick={onClose}
-            className="t-bold shrink-0 cursor-pointer self-end rounded-full bg-white px-5 py-2.5 text-sm text-rose-dark shadow-[0_8px_20px_-8px_rgba(43,34,51,0.35)] hover:brightness-105 active:scale-95 sm:self-center">
+            className="t-bold shrink-0 cursor-pointer rounded-full bg-white px-5 py-2.5 text-sm text-rose-dark max-sm:w-full sm:self-center shadow-[0_8px_20px_-8px_rgba(43,34,51,0.35)] hover:brightness-105 active:scale-95">
             Terima kasih juga
           </button>
           </div>
@@ -237,7 +237,7 @@ export function Splash({ onLogin }) {
     <WelcomePlane onDone={() => setNoteOpen(true)} />
     <LoveNote open={noteOpen} onClose={() => { setNoteOpen(false); setBurst(true) }} />
     <HeartBurst show={burst} onDone={() => setBurst(false)} />
-    <main className="mx-auto grid min-h-screen max-w-6xl content-center items-center justify-center gap-10 px-6 py-10 md:items-end md:grid-cols-[1.1fr_1fr] md:gap-12 md:px-10">
+    <main className="mx-auto grid min-h-screen max-w-6xl content-start items-center justify-center gap-6 px-5 pb-28 pt-6 md:content-center md:items-end md:grid-cols-[1.1fr_1fr] md:gap-12 md:px-10 md:py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="relative flex flex-col items-center">
         <motion.button
           type="button"
@@ -247,9 +247,9 @@ export function Splash({ onLogin }) {
           transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           whileHover={{ scale: 1.12 }}
           whileTap={{ scale: 0.92 }}
-          className="relative z-10 -mb-10 cursor-pointer md:-mb-20"
+          className="relative z-10 -mb-6 cursor-pointer md:-mb-20"
         >
-          <img src={balloonImg} alt="" draggable="false" width="192" height="202" className="pointer-events-none h-auto w-44 -translate-x-2 drop-shadow-[0_12px_20px_rgba(43,34,51,0.15)] md:w-64 md:-translate-x-6" />
+          <img src={balloonImg} alt="" draggable="false" width="192" height="202" className="pointer-events-none h-auto w-28 -translate-x-2 drop-shadow-[0_12px_20px_rgba(43,34,51,0.15)] sm:w-44 md:w-64 md:-translate-x-6" />
         </motion.button>
         <div className="relative w-full max-w-[380px] md:max-w-[680px]">
           <img src={sceneImg} alt="Suami berpeci dan istri berkerudung berdiri di jalan menuju Makkah, dengan bus, pohon, awan, dan uang berguguran" width="760" height="516" className="h-auto w-full" />
@@ -272,20 +272,28 @@ export function Splash({ onLogin }) {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }} className="mx-auto w-full max-w-[480px]">
         <div className="text-left">
           <div>
-            <h1 translate="no" className="t-bold text-4xl md:text-5xl">Assalamu&rsquo;alaikum</h1>
-            <figure className="mt-4">
-              <blockquote className="t-light text-[15px] leading-relaxed opacity-80">
+            <h1 translate="no" className="t-bold text-[28px] leading-tight sm:text-4xl md:text-5xl">Assalamu&rsquo;alaikum</h1>
+            <figure className="mt-2.5 sm:mt-4">
+              <blockquote className="t-light text-sm leading-relaxed opacity-80 sm:text-[15px]">
                 &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.&rdquo;{' '}
                 <cite className="whitespace-nowrap not-italic">(QS. Ar-Rum: 21)</cite>
               </blockquote>
             </figure>
           </div>
         </div>
-        <div className="mt-10">
+        {/* Tombol masuk yang jelas (selain mengetuk balon) */}
+        <div className="mt-6 hidden md:block">
+          <Button onClick={onLogin} className="w-full" icon={ArrowRight}>Masuk atau daftar</Button>
+        </div>
+        <div className="mt-7 md:mt-10">
           <ModuleGrid />
         </div>
       </motion.div>
     </main>
+    {/* Ponsel: tombol utama menempel di bawah seperti aplikasi */}
+    <div className="app-tabbar fixed inset-x-0 bottom-0 z-30 px-5 pt-3 md:hidden">
+      <Button onClick={onLogin} className="h-11 w-full text-sm" icon={ArrowRight}>Masuk atau daftar</Button>
+    </div>
     </>
   )
 }
@@ -328,14 +336,14 @@ export function AuthPage({ initialMode = 'login', initialError = '', onBack }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-8">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-start px-4 py-5 sm:justify-center sm:px-5 sm:py-8">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="flex w-full flex-col">
         <div className="rounded-3xl bg-white p-5 shadow-[0_20px_50px_-25px_rgba(98,190,154,0.6)] ring-1 ring-[#62BE9A]/20 md:p-6 dark:bg-white/5 dark:ring-white/10">
           <div className="flex items-center justify-between">
             <button onClick={onBack} className="t-med inline-flex cursor-pointer items-center gap-1.5 text-sm text-rose-dark transition hover:opacity-75"><ArrowLeft size={16} /> Kembali</button>
             <MusicButton />
           </div>
-          <h1 className="t-bold mt-5 text-[34px] leading-tight">{mode === 'login' ? 'Masuk' : 'Buat akun'}</h1>
+          <h1 className="t-bold mt-4 text-[28px] leading-tight sm:mt-5 sm:text-[34px]">{mode === 'login' ? 'Masuk' : 'Buat akun'}</h1>
           <p className="t-light mt-2 text-[15px] opacity-75">{mode === 'login' ? 'Selamat datang kembali.' : 'Gratis, tanpa kartu kredit.'}</p>
           <div className="mb-5 mt-6 grid grid-cols-2 rounded-2xl bg-[#62BE9A]/12 p-1" role="tablist">
             {[['login', 'Masuk'], ['signup', 'Daftar']].map(([id, label]) => (

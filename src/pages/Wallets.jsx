@@ -48,7 +48,7 @@ export default function WalletsPage({ setPage }) {
   const monthName = new Date().toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={COL_IMG.fin_wallets} title="Dompet & Kantong"
         subtitle={wallets.length ? `${wallets.length} dompet · total ${rupiah(st.total)}` : 'Atur ke mana uang keluarga disimpan'}
         actions={<>

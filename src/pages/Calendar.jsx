@@ -60,7 +60,7 @@ export default function CalendarPage() {
   const num = (n) => String(Math.round(n))
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.calendar} icon={CalendarDays} title="Kalender" subtitle="Fitting, vendor, akad, resepsi"
         actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Jadwal Baru</Button>} />
 

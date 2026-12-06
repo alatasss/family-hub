@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe } from 'lucide-react'
+import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe, ChevronDown } from 'lucide-react'
 import { illuOf } from '../data/illus'
 import { LANGS, useLang } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
@@ -26,7 +26,7 @@ export const Button = ({ variant = 'primary', className, children, icon: Icon, s
   <button
     className={cx(
       'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl t-med transition-all duration-300 disabled:opacity-50 cursor-pointer',
-      size === 'sm' ? 'h-9 px-3.5 text-xs' : 'h-10 px-4 text-sm',
+      size === 'sm' ? 'h-8 px-3 text-xs sm:h-9 sm:px-3.5' : 'h-9 px-3.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm',
       variant === 'primary' && 'bg-rose text-white shadow-[0_10px_22px_-12px_rgba(242,107,120,0.95)] hover:brightness-105 active:brightness-95',
       variant === 'ghost' && 'glass-strong text-rose-dark hover:border-rose/40 hover:bg-rose/5',
       variant === 'danger' && 'bg-red-500/85 text-white hover:bg-red-500',
@@ -91,23 +91,52 @@ export const InfoLabel = ({ icon: Icon, tone = 'green', children, className }) =
 /** Kepala halaman: ikon pink diam, judul 1 baris, keterangan sebagai label info */
 export const PageHeader = ({ icon: Icon, img, title, subtitle, actions, info }) => (
   <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-    <div className="flex min-w-[min(100%,16rem)] flex-1 items-center gap-3">
+    <div className="flex min-w-[min(100%,16rem)] flex-1 items-center gap-3 max-sm:basis-full">
       {(img || illuOf(Icon))
-        ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-12 w-12 shrink-0" draggable="false" />
+        ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 md:h-12 md:w-12" draggable="false" />
         : Icon && <Icon size={28} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-rose-dark" />}
       <div className="min-w-0">
-        <h1 className="t-bold truncate text-[28px] leading-tight md:text-[32px]">{title}</h1>
+        <h1 className="t-bold truncate text-xl leading-tight sm:text-[28px] md:text-[32px]">{title}</h1>
         {(subtitle || info) && (
-          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2">
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-2 md:mt-1.5">
             {subtitle && <InfoLabel>{subtitle}</InfoLabel>}
             {info}
           </div>
         )}
       </div>
     </div>
-    {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+    {/* ponsel: tombol selalu di bawah judul, lebar penuh dan sama besar */}
+    {actions && <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:min-w-[calc(50%-0.25rem)] max-sm:[&>*]:flex-1 max-sm:[&>div>button]:w-full">{actions}</div>}
   </div>
 )
+
+/** Kartu yang bisa dibuka-tutup. Pilihan terakhir diingat per perangkat; di ponsel bisa mulai tertutup. */
+const isPhone = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767.98px)').matches
+export function useCollapse(id, { defaultOpen = true, phoneOpen = defaultOpen } = {}) {
+  const key = `fh-open-${id}`
+  const [open, setOpen] = useState(() => {
+    try { const v = localStorage.getItem(key); if (v != null) return v === '1' } catch { /* abaikan */ }
+    return isPhone() ? phoneOpen : defaultOpen
+  })
+  const toggle = () => setOpen((o) => { try { localStorage.setItem(key, o ? '0' : '1') } catch { /* abaikan */ } return !o })
+  return [open, toggle]
+}
+export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = true, phoneOpen, className, children }) {
+  const [open, toggle] = useCollapse(id, { defaultOpen, phoneOpen })
+  return (
+    <Glass className={cx('shrink-0 p-4 md:p-5', className)}>
+      <div className="flex min-h-8 items-center gap-3">
+        <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
+          <TitleIcon icon={icon} img={img} tone={tone} />
+          <span className="t-bold truncate text-sm">{title}</span>
+          <ChevronDown size={16} aria-hidden="true" className={cx('ml-auto shrink-0 opacity-50 transition-transform', open && 'rotate-180')} />
+        </button>
+        {right && <div className="shrink-0">{right}</div>}
+      </div>
+      {open && <div className="mt-3">{children}</div>}
+    </Glass>
+  )
+}
 
 /** Judul kartu: ikon dalam kotak kecil berwarna + teks tebal 14px */
 export const TitleIcon = ({ icon: Icon, img, tone = 'pink' }) => {

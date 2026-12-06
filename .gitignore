@@ -9,3 +9,5 @@ dist-single
 !.env.example
 .DS_Store
 *.log
+.vercel
+.env*

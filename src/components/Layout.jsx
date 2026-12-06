@@ -47,6 +47,25 @@ const NavIcon = ({ n, active }) => (
   </span>
 )
 
+/** Label pendek untuk navigasi bawah: "Dompet & Kantong" → "Dompet" */
+const shortLabel = (l) => l.split(' & ')[0]
+
+/** Preferensi cepat (lagu, bahasa, tema) untuk menu di layar kecil, supaya header tidak penuh ikon */
+export function QuickPrefs({ up }) {
+  const { theme, toggleTheme } = useStore()
+  const cell = 'flex flex-col items-center gap-0.5 rounded-xl bg-charcoal/[0.04] py-1.5 text-[11px] dark:bg-white/5'
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      <div className={cell}><MusicButton /><span className="opacity-70">Lagu</span></div>
+      <div className={cell}><LangSwitch up={up} /><span className="opacity-70">Bahasa</span></div>
+      <div className={cell}>
+        <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
+        <span className="opacity-70">{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+      </div>
+    </div>
+  )
+}
+
 /** Latar polos: putih di mode terang, hitam pekat di mode gelap (tanpa animasi supaya ringan) */
 export const Background = () => <div className="mesh" />
 
@@ -108,23 +127,17 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
         </div>
       </aside>
 
-      {/* Header mobile */}
-      <header className="glass sticky top-0 z-30 m-3 flex items-center justify-between px-4 py-2.5 md:hidden">
-        <div className="flex min-w-0 items-center gap-2">
-          <button onClick={onWorld} aria-label="Kembali ke Dashboard" className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-charcoal dark:text-white"><ArrowLeft size={18} /></button>
-          <img src={stillOf(mod.icon)} alt="" className="h-8 w-8 shrink-0 rounded-lg" /><span className="t-bold truncate">{mod.name}</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <IconButton icon={Search} label="Cari" onClick={onSearch} />
-          <ReviewButton />
-          <MusicButton />
-          <LangSwitch />
-          <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
-          <button onClick={onSettings} aria-label="Profil & pengaturan" className="cursor-pointer"><Avatar who={me.id} size={30} /></button>
-        </div>
+      {/* Header mobile: app bar ringkas (kembali · modul · cari · kabar · profil) */}
+      <header className="app-bar sticky top-0 z-30 flex h-14 items-center gap-1 px-2 md:hidden">
+        <button onClick={onWorld} aria-label="Kembali ke Beranda" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-charcoal active:bg-charcoal/5 dark:text-white dark:active:bg-white/10"><ArrowLeft size={20} /></button>
+        <img src={stillOf(mod.icon)} alt="" className="h-7 w-7 shrink-0" />
+        <span className="t-bold ml-1 min-w-0 flex-1 truncate text-[17px]">{mod.name}</span>
+        <IconButton icon={Search} label="Cari" onClick={onSearch} className="!h-10 !w-10 rounded-full" />
+        <ReviewButton className="!h-10 !w-10" />
+        <button onClick={onSettings} aria-label="Profil & pengaturan" className="ml-0.5 mr-1 shrink-0 cursor-pointer"><Avatar who={me.id} size={30} /></button>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-2 md:flex md:h-screen md:flex-col md:px-6 md:py-4">
+      <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:flex md:h-screen md:flex-col md:px-6 md:py-4">
         <AnimatePresence mode="wait">
           <motion.div key={page} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }} className="page-fit mx-auto w-full max-w-7xl md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
             {children}
@@ -132,15 +145,15 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
         </AnimatePresence>
       </main>
 
-      {/* Bottom nav mobile */}
-      <nav className="glass-strong nav-solid shadow-xl fixed inset-x-3 bottom-3 z-40 flex justify-around px-2 py-2 md:hidden" aria-label="Navigasi bawah">
+      {/* Tab bar bawah (mobile) */}
+      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-40 flex px-1 pt-1.5 md:hidden" aria-label="Navigasi bawah">
         {[...NAV.filter((n) => MOBILE_MAIN.includes(n.id)), { id: '__more', label: 'Lainnya', icon: MoreHorizontal }].map((n) => {
           const active = n.id === '__more' ? !MOBILE_MAIN.includes(page) : page === n.id
           return (
-            <button key={n.id} onClick={() => (n.id === '__more' ? setMore(true) : go(n.id))} aria-current={active ? 'page' : undefined}
-              className={cx('flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] t-med transition cursor-pointer', active ? 'text-rose' : 'opacity-70')}>
-              <span className={cx('flex h-8 w-8 items-center justify-center rounded-xl transition', active && 'bg-white shadow-md ring-2 ring-rose')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-7 w-7" /> : <n.icon size={17} strokeWidth={1.7} />}</span>
-              {n.label}
+            <button key={n.id} onClick={() => (n.id === '__more' ? setMore(true) : go(n.id))} aria-current={active ? 'page' : undefined} aria-label={n.label}
+              className={cx('flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 pb-1 text-[11px] transition', active ? 't-bold text-rose-dark' : 't-med opacity-65')}>
+              <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition', active && 'bg-rose/12')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-6 w-6" /> : <n.icon size={20} strokeWidth={1.8} />}</span>
+              <span className="w-full truncate px-1">{shortLabel(n.label)}</span>
             </button>
           )
         })}
@@ -150,13 +163,15 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
         {more && (
           <motion.div className="fixed inset-0 z-50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="absolute inset-0 bg-charcoal/30 backdrop-blur-sm" onClick={() => setMore(false)} />
-            <motion.div className="modal-glass absolute inset-x-3 bottom-3 grid grid-cols-3 gap-2 p-4" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
+            <motion.div className="modal-glass absolute inset-x-0 bottom-0 grid max-h-[85vh] grid-cols-3 gap-2 overflow-y-auto !rounded-b-none !rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
+              <span className="col-span-3 mx-auto -mt-1 mb-1 h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
               {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).map((n) => (
                 <button key={n.id} onClick={() => go(n.id)} className={cx('flex flex-col items-center gap-1.5 rounded-2xl p-3 text-xs t-med cursor-pointer', page === n.id ? 'rose-grad' : 'hover:bg-white/40 dark:hover:bg-white/10')}>
-                  {n.img ? <img src={stillOf(n.img)} alt="" className="h-9 w-9" /> : <n.icon size={20} strokeWidth={1.6} />}{n.label}
+                  {n.img ? <img src={stillOf(n.img)} alt="" className="h-9 w-9" /> : <n.icon size={20} strokeWidth={1.6} />}<span className="w-full truncate">{n.label}</span>
                 </button>
               ))}
-              <button onClick={() => { setMore(false); onWorld() }} className="col-span-3 t-bold mt-1 flex h-10 items-center justify-start gap-1.5 px-2 text-sm text-charcoal dark:text-white cursor-pointer"><ArrowLeft size={14} /> Kembali</button>
+              <div className="col-span-3 mt-1 border-t border-charcoal/10 pt-3 dark:border-white/10"><QuickPrefs up /></div>
+              <button onClick={() => { setMore(false); onWorld() }} className="col-span-3 t-bold mt-1 flex h-10 items-center justify-start gap-1.5 px-2 text-sm text-charcoal dark:text-white cursor-pointer"><ArrowLeft size={14} /> Kembali ke Beranda</button>
               <button onClick={() => { setMore(false); signOut() }} className="col-span-3 flex items-center justify-center gap-1.5 text-xs opacity-60 cursor-pointer"><LogOut size={12} /> Keluar</button>
             </motion.div>
           </motion.div>
@@ -168,11 +183,17 @@ export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onS
 
 
 /** Halaman profil umum (pengaturan keluarga) — berdiri sendiri, tidak di dalam modul */
-export function ProfileShell({ onWorld, children }) {
+export function ProfileShell({ onWorld, title, children }) {
   const { theme, toggleTheme, signOut } = useStore()
   return (
     <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden">
-      <header className="mx-auto flex w-full max-w-7xl shrink-0 items-center justify-between gap-3 px-4 pt-4 md:px-6">
+      {/* Ponsel: app bar sama dengan halaman modul */}
+      <header className="app-bar sticky top-0 z-30 flex h-14 items-center gap-1 px-2 md:hidden">
+        <button onClick={onWorld} aria-label="Kembali ke Beranda" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-charcoal active:bg-charcoal/5 dark:text-white dark:active:bg-white/10"><ArrowLeft size={20} /></button>
+        <span className="t-bold ml-1 min-w-0 flex-1 truncate text-[17px]">{title}</span>
+        <ReviewButton className="!h-10 !w-10" />
+      </header>
+      <header className="mx-auto hidden w-full max-w-7xl shrink-0 items-center justify-between gap-3 px-6 pt-4 md:flex">
         <motion.button onClick={onWorld} whileHover={{ x: -3 }} whileTap={{ scale: 0.97 }}
           className="t-bold flex h-10 cursor-pointer items-center gap-2 px-1 text-sm text-charcoal transition hover:opacity-70 dark:text-white">
           <ArrowLeft size={16} aria-hidden="true" /> Kembali
@@ -185,7 +206,7 @@ export function ProfileShell({ onWorld, children }) {
           <IconButton icon={LogOut} label="Keluar" onClick={signOut} />
         </div>
       </header>
-      <main className="page-fit mx-auto w-full max-w-7xl px-4 pb-8 pt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:pb-4 scrollbar-thin">
+      <main className="page-fit mx-auto w-full max-w-7xl px-4 pb-8 pt-3 md:pt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-6 md:pb-4 scrollbar-thin">
         {children}
       </main>
     </div>

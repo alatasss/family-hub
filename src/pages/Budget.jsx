@@ -93,7 +93,7 @@ export default function Budget() {
   const list = transactions.filter((t) => filter === 'semua' || t.category === filter).sort((a, b) => b.date.localeCompare(a.date))
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.budget} icon={Wallet} title="Anggaran" subtitle="Rencana vs realisasi"
         actions={<><Button variant="ghost" icon={Settings2} onClick={() => setAlloc(true)}>Atur Anggaran</Button><Button icon={Plus} onClick={() => setTx({})}>Catat Transaksi</Button></>} />
 

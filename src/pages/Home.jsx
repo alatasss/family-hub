@@ -84,7 +84,7 @@ export default function HomePage({ setPage, onSettings, onReports }) {
   ]
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       {/* ── Judul + label ─────────────────────────── */}
       <header className="min-w-0 shrink-0">
         <h1 className="t-bold truncate text-[28px] leading-tight md:text-[32px]">{data.settings.name1?.trim() && data.settings.name2?.trim() ? <>{USERS.p1.short} <span className="text-rose">&amp;</span> {USERS.p2.short}</> : 'Persiapan Pra-nikah'}</h1>

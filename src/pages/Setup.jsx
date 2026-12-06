@@ -8,7 +8,7 @@ import {
   Mail, MessageCircle, MessageSquare, Share2, Link2, Download, Upload, Palette, Database, Sun, Moon, Globe, ShieldCheck, RefreshCw, UserMinus,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Button, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle } from '../components/ui'
+import { Button, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible } from '../components/ui'
 import { approvalCfg, REVIEW_COLS, colInfo } from '../lib/approval'
 import { APP_NAME, USERS } from '../data/constants'
 import { MODULES } from '../data/modules'
@@ -143,8 +143,7 @@ function MyProfile() {
   const inp = (k, props = {}) => <input className="input" value={f[k]} onChange={set(k)} {...props} />
   const sel = (k, opts, labels = {}) => <select className="input" value={f[k]} onChange={set(k)}>{opts.map((o) => <option key={o} value={o}>{labels[o] ?? (o || 'Pilih')}</option>)}</select>
   return (
-    <Glass className="shrink-0 p-4 md:p-5">
-      <CardTitle icon={UserRound} right={<span className="t-med text-xs text-[#3E9C78]">{pct}% lengkap</span>}>Profil saya</CardTitle>
+    <Collapsible id="set-profile" icon={UserRound} title="Profil saya" right={<span className="t-med text-xs text-[#3E9C78]">{pct}% lengkap</span>}>
       <form onSubmit={submit} className="grid gap-4">
         <PhotoPicker who={user} value={f.avatar} onChange={set('avatar')} />
         <div className="h-1.5 overflow-hidden rounded-full bg-[#62BE9A]/12" aria-hidden="true"><div className="h-full rounded-full bg-[#62BE9A] transition-all" style={{ width: `${pct}%` }} /></div>
@@ -202,7 +201,7 @@ function MyProfile() {
         <p className="flex gap-2 text-[11px] leading-relaxed opacity-60"><ShieldCheck size={14} className="mt-px shrink-0" /> Hanya anggota keluargamu yang bisa melihat profil ini.</p>
         <div className="flex justify-end"><Button type="submit" icon={Check} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan profil'}</Button></div>
       </form>
-    </Glass>
+    </Collapsible>
   )
 }
 
@@ -276,8 +275,7 @@ function FamilyCard() {
   }
   const submit = (e) => { e.preventDefault(); setPath('settings', (st) => ({ ...st, familyName: f.name.trim(), address: f.address.trim(), motto: f.motto.trim() })); toast('Data keluarga disimpan') }
   return (
-    <Glass className="shrink-0 p-4 md:p-5">
-      <CardTitle img={IMG.home}>Keluarga</CardTitle>
+    <Collapsible id="set-family" img={IMG.home} title="Keluarga" phoneOpen={false}>
       <form onSubmit={submit} className="grid gap-3">
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => ref.current?.click()} className={cx('flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl', s.familyLogo ? '' : 'border-2 border-dashed border-rose/40 text-rose')}>
@@ -295,7 +293,7 @@ function FamilyCard() {
         <Field label="Motto keluarga"><input className="input" placeholder="Mis. Sakinah, mawaddah, warahmah" value={f.motto} onChange={set('motto')} maxLength={80} /></Field>
         <div className="flex justify-end"><Button type="submit" icon={Check}>Simpan</Button></div>
       </form>
-    </Glass>
+    </Collapsible>
   )
 }
 
@@ -314,13 +312,12 @@ function PrefsCard() {
     </div>
   )
   return (
-    <Glass className="shrink-0 p-4 md:p-5">
-      <CardTitle icon={Palette}>Preferensi</CardTitle>
+    <Collapsible id="set-prefs" icon={Palette} title="Preferensi" phoneOpen={false}>
       <div className="grid gap-3">
         <Field label="Bahasa"><Seg items={LANGS.map((l) => ({ id: l.id, label: l.name, icon: Globe, raw: true }))} value={lang} onPick={setLang} /></Field>
         <Field label="Tema"><Seg items={[{ id: 'light', label: 'Terang', icon: Sun }, { id: 'dark', label: 'Gelap', icon: Moon }]} value={theme} onPick={(t) => t !== theme && toggleTheme()} /></Field>
       </div>
-    </Glass>
+    </Collapsible>
   )
 }
 
@@ -341,8 +338,7 @@ function DataCard() {
     try { restore(JSON.parse(await f.text())); toast('Data dipulihkan') } catch { toast('File cadangan tidak valid', 'warn') }
   }
   return (
-    <Glass className="shrink-0 p-4 md:p-5">
-      <CardTitle icon={Database}>Data & akun</CardTitle>
+    <Collapsible id="set-data" icon={Database} title="Data & akun" phoneOpen={false}>
       <div className="grid gap-2">
         {!me?.member && (
           <>
@@ -373,7 +369,7 @@ function DataCard() {
           </button>
         ))}
       </div>
-    </Glass>
+    </Collapsible>
   )
 }
 
@@ -442,8 +438,7 @@ function ApprovalCard() {
     toast('Aturan persetujuan disimpan')
   }
   return (
-    <Glass className="shrink-0 p-4 md:p-5">
-      <CardTitle icon={ShieldCheck}>Aturan persetujuan</CardTitle>
+    <Collapsible id="set-approval" icon={ShieldCheck} title="Aturan persetujuan" phoneOpen={false}>
       <form onSubmit={submit} className="grid gap-3">
         <p className="text-xs leading-relaxed opacity-70">Hal penting baru berlaku setelah disetujui pasangan. Pasangan bisa menyetujui, meminta revisi, atau menolak; pengaju bisa mengedit atau membatalkan. Semua aktivitas lain tetap tercatat di Kabar.</p>
         <Toggle checked={f.enabled} onChange={(b) => setF({ ...f, enabled: b })} label="Wajib persetujuan" on="Persetujuan aktif" off="Persetujuan nonaktif" />
@@ -465,7 +460,7 @@ function ApprovalCard() {
         </>}
         {user !== 'p1' && user !== 'p2' ? null : <div className="flex justify-end"><Button type="submit" icon={Check}>Simpan</Button></div>}
       </form>
-    </Glass>
+    </Collapsible>
   )
 }
 
@@ -474,7 +469,7 @@ export default function SettingsPage() {
   const { session, me } = useStore()
   const parent = !me?.member
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.pengaturan} icon={Settings} title="Profil" subtitle={`Masuk sebagai ${session?.email}`} />
       {parent && <Workflow />}
       <div className="fit-fill grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -600,8 +595,7 @@ function Members() {
   const pinv = inviteOf('p2')
 
   return (
-    <Glass className="p-4 md:p-5">
-      <CardTitle icon={Users} right={parent && <Button size="sm" variant="ghost" icon={UserPlus} onClick={() => setEdit({ name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' })}>Undang</Button>}>Anggota keluarga</CardTitle>
+    <Collapsible id="set-members" icon={Users} title="Anggota keluarga" phoneOpen={false} right={parent && <Button size="sm" variant="ghost" icon={UserPlus} onClick={() => setEdit({ name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' })}>Undang</Button>} className="p-4 md:p-5">
       <ul className="space-y-2">
         <Row who="p1" name={USERS.p1.name} sub="Kepala keluarga" badge={<Pill color="#D95F6B"><Crown size={11} /> Kepala keluarga</Pill>} />
         <Row who="p2" name={data.settings.name2 || 'Pasangan'} sub={pinv ? pinv.email || pinv.phone || 'Pasangan' : 'Pasangan · akses penuh'}
@@ -622,7 +616,7 @@ function Members() {
           <div className="mt-5 flex justify-end"><Button onClick={() => setSendTo(null)}>Selesai</Button></div>
         </Modal>
       )}
-    </Glass>
+    </Collapsible>
   )
 }
 

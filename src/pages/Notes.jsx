@@ -21,7 +21,7 @@ export default function Notes() {
   }
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.notes} icon={StickyNote} title="Catatan" subtitle="Ide, pesan, hal penting" />
       <section aria-label="Ringkasan catatan" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[

@@ -91,8 +91,8 @@ export default function App() {
   )
   else if (family === null) content = <JoinFamily />
   else if (!data || !user) content = loading
-  else if (view === 'reports') content = <ProfileShell onWorld={toWorld}><ReportsPage key={JSON.stringify(reportInit)} initial={reportInit} /></ProfileShell>
-  else if (view === 'settings') content = <ProfileShell onWorld={toWorld}><SettingsPage /></ProfileShell>
+  else if (view === 'reports') content = <ProfileShell onWorld={toWorld} title="Laporan"><ReportsPage key={JSON.stringify(reportInit)} initial={reportInit} /></ProfileShell>
+  else if (view === 'settings') content = <ProfileShell onWorld={toWorld} title="Pengaturan"><SettingsPage /></ProfileShell>
   else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} onReports={openReports} />
   else {
     let Page

@@ -61,7 +61,7 @@ export default function Vendors() {
   const maxRating = Math.max(...cmpList.map((v) => v.rating))
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.vendor} icon={Store} title="Vendor" subtitle="Simpan, nilai, bandingkan"
         actions={<><Button variant="ghost" icon={Scale} disabled={compare.length < 2} onClick={() => setShowCmp(true)}>Bandingkan ({compare.length})</Button><Button icon={Plus} onClick={() => setEdit({})}>Vendor Baru</Button></>} />
 

@@ -77,6 +77,16 @@ body {
 }
 .dark .modal-glass { background: #141417; border-color: rgba(255,255,255,0.1); box-shadow: 0 24px 60px -20px rgba(0,0,0,0.9); }
 
+/* Bilah aplikasi (mobile): header & tab bar menempel di tepi layar, latar padat */
+:root { --appbar-bg: #FFFFFF; --appbar-line: #F1EAE6; }
+.dark { --appbar-bg: #09090B; --appbar-line: rgba(255,255,255,0.08); }
+@utility app-bar { background: var(--appbar-bg); border-bottom: 1px solid var(--appbar-line); }
+@utility app-tabbar {
+  background: var(--appbar-bg); border-top: 1px solid var(--appbar-line);
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
 .glass-hover { transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease; }
 .glass-hover:hover {
   transform: translateY(-4px);
@@ -155,6 +165,13 @@ input[type=number] { -moz-appearance: textfield; }
 /* Isi grid/flex boleh menyusut: mencegah halaman melebar di HP */
 .grid > *, .min-w-0 { min-width: 0; }
 html, body { overflow-x: clip; }
+
+/* Ponsel: skala sedikit lebih kecil supaya padat seperti aplikasi (semua ukuran rem ikut mengecil) */
+@media (max-width: 767.98px) {
+  html { font-size: 15px; }
+  .glass, .modal-glass { border-radius: 16px; }
+  .glass-strong { border-radius: 12px; }
+}
 
 /* World: orbit berputar pelan, berhenti saat disentuh */
 @keyframes spin { to { transform: rotate(360deg); } }

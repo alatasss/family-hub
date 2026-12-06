@@ -141,7 +141,7 @@ export default function Checklist() {
   ]
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.checklist} icon={ListChecks} title="Checklist" subtitle={`${doneCount} dari ${data.tasks.length} selesai`}
         actions={<Button icon={Plus} onClick={() => setEditing({})}>Tugas Baru</Button>} />
 

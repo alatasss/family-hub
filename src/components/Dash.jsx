@@ -37,19 +37,19 @@ export function StatCard({ s, i, reduce, onOpen }) {
       initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.06 + i * 0.06, type: 'spring', stiffness: 240, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }} whileTap={onOpen && !reduce ? { scale: 0.98 } : undefined}
-      className={cx('glass group relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3.5 text-left transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
+      className={cx('glass group relative flex h-full w-full min-w-0 flex-col overflow-hidden p-3 text-left sm:p-3.5 transition-shadow hover:shadow-[0_16px_32px_-16px_rgba(255,139,148,0.45)]', onOpen && 'cursor-pointer')}>
       {s.img
-        ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-20 w-20 opacity-[0.12]" draggable="false" />
+        ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-4 -right-4 h-16 w-16 opacity-[0.10] sm:h-20 sm:w-20 sm:opacity-[0.12]" draggable="false" />
         : <span aria-hidden="true" className={cx('pointer-events-none absolute -bottom-3 -right-3 opacity-[0.07]', ac.mark)}><s.icon size={64} strokeWidth={1.5} /></span>}
       <span className="relative flex min-w-0 items-center gap-2">
         {s.img
-          ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0" draggable="false" />
+          ? <img src={stillOf(s.img)} alt="" aria-hidden="true" className="h-7 w-7 shrink-0 sm:h-9 sm:w-9" draggable="false" />
           : <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', ac.box)}><s.icon size={16} strokeWidth={1.9} aria-hidden="true" /></span>}
         <span className="t-med truncate text-xs text-[#8A6A78] dark:text-white/70">{s.label}</span>
         {s.alert && <span className="relative ml-auto flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-rose" /></span>}
       </span>
-      <span className={cx('t-bold relative mt-2.5 truncate text-2xl leading-none', ac.num)}><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
-      <span className="relative mt-auto pt-2">
+      <span className={cx('t-bold relative mt-2 truncate text-xl leading-none sm:mt-2.5 sm:text-2xl', ac.num)}><CountUp value={s.num} fmt={s.fmt} reduce={reduce} /></span>
+      <span className="relative mt-auto pt-1.5 sm:pt-2">
         {s.pct != null && (
           <span className="mb-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-charcoal/[0.06] dark:bg-white/10">
             <motion.span className="block h-full rounded-full" style={{ background: ac.bar }} initial={{ width: 0 }} animate={{ width: `${s.pct}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
@@ -67,20 +67,24 @@ export function IconTile({ icon, label, title, count, badges = [], i = 0, reduce
     <motion.button type="button" onClick={onClick} title={title}
       initial={reduce ? false : { opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.12 + i * 0.03, type: 'spring', stiffness: 260, damping: 22 }}
       whileHover={reduce ? undefined : { y: -3 }}
-      className="glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center">
+      className="glass glass-hover group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-center p-2.5 text-center max-sm:aspect-square max-sm:!rounded-2xl max-sm:p-1.5">
+      {/* di ponsel ubin hanya ikon: angka jadi lencana kecil di sudut, pengingat jadi titik */}
+      {badges.length > 0 && (
+        <span aria-hidden="true" className={cx('absolute left-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white sm:hidden dark:ring-[#131316]', badges[0].tone === 'alert' ? 'bg-rose' : 'bg-[#F2A774]')} />
+      )}
       {count != null && (
         <span aria-label={`${count} catatan`} title={`${count} catatan`}
-          className={cx('t-bold absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] leading-none tabular-nums sm:right-2 sm:top-2',
+          className={cx('t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none tabular-nums sm:right-2 sm:top-2 sm:h-5 sm:min-w-5 sm:px-1.5 sm:text-[11px]',
             count ? 'bg-[#62BE9A]/15 text-[#3E9C78]' : 'bg-charcoal/6 text-charcoal/45 dark:bg-white/8 dark:text-white/45')}>
           {count > 99 ? '99+' : count}
         </span>
       )}
       {/* diam secara default, bergerak saat disorot / difokus */}
-      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-10 w-10 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
-      <img src={icon} alt="" width="48" height="48" className="hidden h-10 w-10 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
-      <span className="t-bold mt-2 w-full truncate text-[13px]">{label}</span>
+      <img src={stillOf(icon)} alt="" width="48" height="48" className="h-9 w-9 group-hover:hidden group-focus-visible:hidden sm:h-12 sm:w-12" draggable="false" />
+      <img src={icon} alt="" width="48" height="48" className="hidden h-9 w-9 group-hover:block group-focus-visible:block sm:h-12 sm:w-12" draggable="false" loading="lazy" />
+      <span className="t-bold mt-2 w-full truncate text-[13px] max-sm:sr-only">{label}</span>
       {badges.length > 0 && (
-        <span className="mt-1.5 flex w-full flex-nowrap items-center justify-center gap-1 overflow-hidden">
+        <span className="mt-1.5 hidden w-full sm:flex flex-nowrap items-center justify-center gap-1 overflow-hidden">
           {badges.map((b, k) => (
             <span key={k} className={cx('t-med min-w-0 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px]',
               b.tone === 'alert' ? 'bg-rose text-white' : b.tone === 'pink' ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]', k === 0 && 'shrink-0')}>{b.text}</span>
@@ -131,7 +135,7 @@ export function InfoPill({ icon: Icon, tone = 'green', children, className }) {
 /** Panel ringkas dengan judul kecil (gaya sama dengan CardTitle) dan isi yang bisa di-scroll */
 export function Panel({ icon: Icon, img, title, tone = 'pink', right, children, className, label }) {
   return (
-    <section className={cx('glass flex max-h-80 min-h-0 flex-col p-4 md:max-h-none', className)} aria-label={label ?? title}>
+    <section className={cx('glass flex max-h-80 min-h-0 flex-col p-3.5 sm:p-4 md:max-h-none', className)} aria-label={label ?? title}>
       <div className="mb-2.5 flex shrink-0 items-center gap-2">
         <h2 className="t-bold flex min-w-0 items-center gap-2 text-sm">
           <TitleIcon icon={Icon} img={img} tone={tone} />

@@ -57,7 +57,7 @@ export default function Moodboard() {
   }
 
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={STILL.moodboard} icon={Images} title="Moodboard" subtitle="Dekorasi, gaun, kue, warna"
         actions={<Button icon={Plus} onClick={() => setAdding(true)}>Tambah Inspirasi</Button>} />
       <section aria-label="Ringkasan moodboard" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">

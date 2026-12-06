@@ -49,7 +49,7 @@ export default function ReportsPage({ initial }) {
   const allOpen = report.sections.every((s) => openIds.has(s.id))
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <PageHeader img={IMG.aktivitas} title="Laporan keluarga" subtitle={`${KIND_LABEL[kind]} · ${p.label}`}
         info={p.current ? <Pill color="#C9773F">periode berjalan</Pill> : saved ? <Pill color="#3E9C78">tersimpan</Pill> : null}
         actions={<>

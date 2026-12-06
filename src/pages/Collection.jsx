@@ -259,7 +259,7 @@ function Row({ col, item, onEdit }) {
     if (!done) { toast('Selesai'); celebrate() }
   }
   return (
-    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-4', done && 'opacity-60', item.review?.action === 'delete' && item.review.status === 'pending' && 'opacity-70')}>
+    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-4 max-sm:gap-2.5 max-sm:p-3', done && 'opacity-60', item.review?.action === 'delete' && item.review.status === 'pending' && 'opacity-70')}>
       {def.done && (
         <button onClick={toggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done}
           className={cx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition cursor-pointer', done ? 'rose-grad border-transparent text-white' : 'border-rose/50 hover:bg-rose/10')}>
@@ -267,13 +267,13 @@ function Row({ col, item, onEdit }) {
         </button>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <p translate="no" className={cx('min-w-0 break-words text-[15px] leading-snug', done && 'line-through')}>{title}</p>
+        <div className="flex items-start justify-between gap-3 max-sm:flex-col max-sm:gap-0.5">
+          <p translate="no" className={cx('t-med min-w-0 break-words text-sm leading-snug sm:text-[15px]', done && 'line-through')}>{title}</p>
           {def.amount && item[def.amount] !== '' && item[def.amount] != null && (
-            <p className={cx('t-med inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[15px]', isIn && 'text-rose', isMove && 'opacity-70')}>{isMove && <ArrowLeftRight size={13} aria-hidden="true" />}{isIn ? '+' : ''}{rupiah(item[def.amount])}</p>
+            <p className={cx('t-med inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm sm:text-[15px]', isIn && 'text-rose', isMove && 'opacity-70')}>{isMove && <ArrowLeftRight size={13} aria-hidden="true" />}{isIn ? '+' : ''}{rupiah(item[def.amount])}</p>
           )}
         </div>
-        {meta.length > 0 && <div className="t-light mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] opacity-80">{meta}</div>}
+        {meta.length > 0 && <div className="t-light mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs opacity-80 sm:gap-x-3 sm:gap-y-1.5 sm:text-[13px]">{meta}</div>}
         {prog !== null && (
           <div className="mt-3 flex items-center gap-3">
             <div className="flex-1"><ProgressBar value={prog} /></div>
@@ -285,8 +285,9 @@ function Row({ col, item, onEdit }) {
         {files.length > 0 && <FileChips files={files} />}
         <ReviewBadge col={col} item={item} onEdit={() => onEdit(item)} />
       </div>
-      {who && item[who.k] && <Avatar who={item[who.k]} size={24} />}
-      <div className="flex shrink-0 items-center gap-0.5">
+      {/* di ponsel tombol disusun tegak supaya judul & nominal punya ruang penuh */}
+      <div className="flex shrink-0 items-center gap-0.5 max-sm:-my-1 max-sm:-mr-1.5 max-sm:flex-col">
+        {who && item[who.k] && <span className="mr-1 max-sm:mb-1 max-sm:mr-0"><Avatar who={item[who.k]} size={24} /></span>}
         {files.length > 0 && <button onClick={() => files.forEach((m) => downloadFile(m))} aria-label="Unduh lampiran" title="Unduh lampiran" className="cursor-pointer rounded-lg p-1.5 text-[#3E9C78] opacity-70 hover:bg-[#62BE9A]/12 hover:opacity-100"><Download size={15} /></button>}
         <button onClick={() => onEdit(item)} aria-label="Ubah" title="Ubah" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-charcoal/5 hover:opacity-100 dark:hover:bg-white/10"><Pencil size={15} /></button>
         <button onClick={() => setAsk(true)} aria-label="Hapus" title="Hapus" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-rose/10 hover:text-rose-dark hover:opacity-100"><Trash2 size={15} /></button>
@@ -329,7 +330,7 @@ export default function CollectionPage({ col, autoNew }) {
     ])
   }
   return (
-    <div className="fit flex flex-col gap-4">
+    <div className="fit flex flex-col gap-3 sm:gap-4">
       <PageHeader img={COL_IMG[col]} title={def.title} subtitle={`${stats.count} ${def.singular}${stats.total !== null ? ` · ${rupiah(stats.total)}` : ''}${stats.open !== null ? ` · ${stats.open} belum selesai` : ''}`}
         actions={<>{all.length > 0 && <Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor</Button>}<Button icon={Plus} onClick={() => setEdit({})}>Tambah</Button></>} />
       <Glass className="fit-fill flex flex-col p-4 md:p-5">

@@ -1,9 +1,10 @@
 /* Tampilan ulasan: daftar ulasan, kisi angka, dan strip "Ulasan" di setiap halaman ringkasan. */
 import { useMemo, useState } from 'react'
-import { TriangleAlert, AlertCircle, CircleCheck, Info, ArrowRight, TrendingUp, TrendingDown } from 'lucide-react'
+import { TriangleAlert, AlertCircle, CircleCheck, Info, ArrowRight, TrendingUp, TrendingDown, ChevronDown } from 'lucide-react'
 import { useStore } from '../store/store'
 import { moduleReview, periodOf, TONE, fmtMetric } from '../lib/insights'
 import { cx } from '../lib/utils'
+import { useCollapse } from './ui'
 
 const TONE_ICON = { alert: TriangleAlert, warn: AlertCircle, good: CircleCheck, info: Info }
 
@@ -50,13 +51,18 @@ const RANGES = [['week', 'Minggu ini'], ['month', 'Bulan ini'], ['year', 'Tahun 
 export function ReviewStrip({ moduleId, onOpen }) {
   const { data } = useStore()
   const [kind, setKind] = useState('month')
+  const [open, toggle] = useCollapse('review-strip', { phoneOpen: false })
   const r = useMemo(() => moduleReview(data, moduleId, periodOf(kind)), [data, moduleId, kind])
   const top = r.insights.slice(0, 3)
   const more = r.insights.length - top.length
   return (
-    <section aria-label="Ulasan" className="glass shrink-0 p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="t-bold text-sm">Ulasan</h2>
+    <section aria-label="Ulasan" className="glass shrink-0 p-3.5 sm:p-4">
+      <div className={cx('flex flex-wrap items-center gap-x-3 gap-y-2', open && 'mb-3')}>
+        <h2 className="text-sm">
+          <button type="button" onClick={toggle} aria-expanded={open} className="t-bold inline-flex cursor-pointer items-center gap-1">
+            Ulasan <ChevronDown size={15} aria-hidden="true" className={cx('opacity-50 transition-transform', open && 'rotate-180')} />
+          </button>
+        </h2>
         <div role="tablist" aria-label="Periode ulasan" className="flex rounded-lg bg-charcoal/5 p-0.5 dark:bg-white/8">
           {RANGES.map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
@@ -73,12 +79,12 @@ export function ReviewStrip({ moduleId, onOpen }) {
           Laporan lengkap <ArrowRight size={13} aria-hidden="true" />
         </button>
       </div>
-      {top.length ? (
+      {open && (top.length ? (
         <div className="grid gap-x-6 gap-y-2 md:grid-cols-3">
           {top.map((x, i) => <InsightList key={i} items={[x]} />)}
         </div>
-      ) : <p className="text-sm opacity-60">Belum ada ulasan untuk periode ini. Ulasan muncul otomatis setelah ada catatan.</p>}
-      {more > 0 && <p className="mt-2 text-[11px] opacity-60">+{more} ulasan lain di laporan lengkap</p>}
+      ) : <p className="text-sm opacity-60">Belum ada ulasan untuk periode ini. Ulasan muncul otomatis setelah ada catatan.</p>)}
+      {open && more > 0 && <p className="mt-2 text-[11px] opacity-60">+{more} ulasan lain di laporan lengkap</p>}
     </section>
   )
 }

@@ -12,6 +12,7 @@ import { useStore } from '../store/store'
 import { APP_NAME } from '../data/constants'
 import { IconButton, Avatar, LangSwitch } from '../components/ui'
 import { StatCard, ActivityFeed, Panel, InfoPill, IconTile } from '../components/Dash'
+import { QuickPrefs } from '../components/Layout'
 import { MODULES, moduleById } from '../data/modules'
 import { USERS } from '../data/constants'
 import { getReminders } from '../lib/collections'
@@ -32,7 +33,7 @@ function Popover({ open, onClose, children, className, label }) {
       {open && (
         <motion.div ref={ref} role="dialog" aria-label={label}
           initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }}
-          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[74px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#141417] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
+          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[62px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#141417] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
           {children}
         </motion.div>
       )}
@@ -89,7 +90,7 @@ function FamilyLogo({ editable }) {
     <div className="group relative shrink-0">
       <button type="button" disabled={!editable} onClick={() => input.current?.click()}
         aria-label={logo ? 'Ganti logo keluarga' : 'Unggah logo keluarga'} title={editable ? (logo ? 'Ganti logo' : 'Unggah logo') : undefined}
-        className={cx('flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl transition', logo ? '' : 'border-2 border-dashed border-rose/40 text-rose hover:border-rose hover:bg-rose/8', editable && 'cursor-pointer')}>
+        className={cx('flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl transition sm:h-10 sm:w-10', logo ? '' : 'border-2 border-dashed border-rose/40 text-rose hover:border-rose hover:bg-rose/8', editable && 'cursor-pointer')}>
         {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : editable && <ImagePlus size={16} aria-hidden="true" />}
       </button>
       {logo && editable && (
@@ -122,7 +123,7 @@ function FamilyName({ editable, compact }) {
   )
   return (
     <h1 className="group flex min-w-0 items-center gap-1">
-      <span translate="no" className={cx('t-bold truncate leading-tight', compact ? 'text-lg' : 'text-[28px] md:text-[32px]')}>{name}</span>
+      <span translate="no" className={cx('t-bold truncate leading-tight', compact ? 'text-base sm:text-lg' : 'text-[28px] md:text-[32px]')}>{name}</span>
       {editable && (
         <button type="button" onClick={() => { setV(name); setEdit(true) }} aria-label="Ganti nama keluarga" title="Ganti nama keluarga"
           className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-rose opacity-0 transition hover:bg-rose/8 group-hover:opacity-70 focus:opacity-100"><Pencil size={14} /></button>
@@ -197,9 +198,9 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
   return (
     <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden">
       {/* ── Header ─────────────────────────────────────────── */}
-      <header className="relative z-40">
-        <motion.div initial={reduce ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex h-[72px] w-full items-center gap-4 border-b border-charcoal/[0.06] px-4 md:px-8 dark:border-white/10">
-          <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none md:basis-[280px]">
+      <header className="relative z-40 max-md:app-bar max-md:sticky max-md:top-0">
+        <motion.div initial={reduce ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex h-14 w-full items-center gap-2 px-3 md:h-[72px] md:gap-4 md:border-b md:border-charcoal/[0.06] md:px-8 md:dark:border-white/10">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none md:basis-[280px] md:gap-3">
             <FamilyLogo editable={!me?.member} />
             <div className="min-w-0">
               <FamilyName editable={!me?.member} compact />
@@ -213,11 +214,11 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
             <span className="t-med shrink-0 rounded-md border border-rose/15 bg-white px-1.5 py-0.5 text-[11px] text-[#7A5A68] dark:bg-white/5 dark:text-white/60">Ctrl K</span>
           </button>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0 md:basis-[280px] md:justify-end">
-            <IconButton icon={Search} label="Cari (Ctrl+K)" onClick={onSearch} className="md:hidden" />
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0 md:gap-1.5 md:basis-[280px] md:justify-end">
+            <IconButton icon={Search} label="Cari (Ctrl+K)" onClick={onSearch} className="!h-10 !w-10 rounded-full md:!hidden" />
 
             {quick.length > 0 && (
-              <div className="relative">
+              <div className="relative hidden md:block">
                 <button onClick={() => setMenu(menu === 'add' ? null : 'add')} aria-expanded={menu === 'add'} aria-haspopup="true"
                   className="rose-grad t-med inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm text-white cursor-pointer transition hover:brightness-105 sm:px-3.5">
                   <Plus size={16} aria-hidden="true" /><span className="hidden sm:inline">Tambah</span><span className="sr-only sm:hidden">Tambah cepat</span>
@@ -237,17 +238,20 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               </div>
             )}
 
-            <IconButton icon={BarChart3} label="Laporan & ulasan" onClick={() => onReports?.()} />
+            <span className="hidden md:contents">
+              <IconButton icon={BarChart3} label="Laporan & ulasan" onClick={() => onReports?.()} />
+            </span>
 
-            <ReviewButton />
+            <ReviewButton className="max-md:!h-10 max-md:!w-10" />
 
-            <MusicButton />
-
-            <LangSwitch />
+            <span className="hidden md:contents">
+              <MusicButton />
+              <LangSwitch />
+            </span>
 
             <div className="relative">
               <button onClick={openNotif} aria-label={`Notifikasi${unseen ? `, ${unseen} baru` : ''}`} title="Notifikasi" aria-expanded={menu === 'notif'}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl cursor-pointer transition hover:bg-rose/8">
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition hover:bg-rose/8 md:h-9 md:w-9 md:rounded-xl">
                 <Bell size={17} strokeWidth={1.7} aria-hidden="true" />
                 {unseen > 0 && <span className="t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] leading-none text-white ring-2 ring-white dark:ring-[#131316]">{unseen > 9 ? '9+' : unseen}</span>}
               </button>
@@ -295,12 +299,14 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
               </Popover>
             </div>
 
-            <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
+            <span className="hidden md:contents">
+              <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
+            </span>
 
             <div className="relative">
               <button onClick={() => setMenu(menu === 'me' ? null : 'me')} aria-label="Menu akun" aria-expanded={menu === 'me'} className="ml-0.5 inline-flex items-center gap-1 rounded-full p-0.5 pr-1.5 cursor-pointer transition hover:bg-rose/8">
                 <Avatar who={user} size={32} />
-                <ChevronDown size={14} className="opacity-50" aria-hidden="true" />
+                <ChevronDown size={14} className="hidden opacity-50 md:block" aria-hidden="true" />
               </button>
               <Popover open={menu === 'me'} onClose={close} label="Menu akun" className="w-64 p-1.5">
                 <div className="flex items-center gap-3 px-2.5 py-2.5">
@@ -308,6 +314,8 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
                   <div className="min-w-0"><p translate="no" className="t-med truncate text-sm">{me?.name}</p><p className="truncate text-xs opacity-60">{me?.role}</p></div>
                 </div>
                 <div className="my-1 h-px bg-rose/10" />
+                <div className="px-1 pb-1.5 pt-0.5 md:hidden"><QuickPrefs /></div>
+                <button onClick={() => { close(); onReports?.() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8 md:hidden"><BarChart3 size={16} /> Laporan & ulasan</button>
                 {!me?.member && (
                   <button onClick={() => { close(); onSettings() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8"><Settings size={16} /> Pengaturan & anggota</button>
                 )}
@@ -318,24 +326,24 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         </motion.div>
       </header>
 
-      <motion.main className="w-full px-4 pb-16 md:flex md:min-h-0 md:flex-1 md:flex-col md:px-8 md:pb-6"
+      <motion.main className="w-full px-4 pb-28 md:flex md:min-h-0 md:flex-1 md:flex-col md:px-8 md:pb-6"
         initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
 
         {/* ── Sapaan ───────────────────────────────────── */}
-        <section className="pt-4">
-          <div className="flex min-w-0 flex-nowrap items-center gap-3">
-            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs', overdue ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+        <section className="pt-3 md:pt-4">
+          <div className="no-scrollbar -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 md:mx-0 md:gap-3 md:overflow-visible md:px-0">
+            <p role="status" className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs', overdue ? 'bg-rose/12 text-rose-dark' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
               <Info size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{week.length ? `Ada ${week.length} agenda dalam 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}.` : 'Tidak ada agenda 7 hari ke depan. Waktunya istirahat bersama.'}</span>
             </p>
 
             <button type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
-              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-rose/12 text-rose-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
+              className={cx('t-med inline-flex min-w-0 shrink-0 max-w-full cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] transition sm:px-3 sm:py-1.5 sm:text-xs hover:brightness-95', toRead || monthReview.counts.alert ? 'bg-rose/12 text-rose-dark' : attention ? 'bg-[#F2A774]/18 text-[#B5653A]' : 'bg-[#62BE9A]/12 text-[#3E9C78]')}>
               <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
               <span className="truncate">{toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}</span>
             </button>
 
-            <p className="t-med inline-flex min-w-0 shrink items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-3 py-1.5 text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
+            <p className="t-med inline-flex min-w-0 shrink-0 items-center gap-1.5 rounded-full bg-[#FFD3B6]/45 px-2.5 py-1 text-[11px] sm:shrink sm:px-3 sm:py-1.5 sm:text-xs text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]">
               {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
               <span className="truncate">{greeting}, <span translate="no">{me?.short}</span> · {fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
             </p>
@@ -343,11 +351,11 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
         </section>
 
         {/* ── Kartu ringkasan ──────────────────────────── */}
-        <section aria-label="Ringkasan" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <section aria-label="Ringkasan" className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} reduce={reduce} onOpen={s.to ? () => go(s.to[0], s.to[1]) : null} />)}
         </section>
 
-        <div className="mt-4 grid gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
+        <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
           {/* ── Modul ─────────────────────────────────── */}
           <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
             <div className="grid grid-cols-5 gap-2 sm:gap-3 md:h-full md:grid-rows-3">
@@ -386,6 +394,37 @@ export default function World({ onEnter, onSearch, onSettings, onReports }) {
           </div>
         </div>
       </motion.main>
+
+      {/* Tombol tambah melayang (mobile) */}
+      {quick.length > 0 && (
+        <button type="button" onClick={() => setMenu('add-sheet')} aria-label="Tambah cepat"
+          className="rose-grad fixed bottom-5 right-5 z-40 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[0_12px_28px_-10px_rgba(242,107,120,0.9)] active:scale-95 md:hidden"
+          style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
+          <Plus size={26} aria-hidden="true" />
+        </button>
+      )}
+      <AnimatePresence>
+        {menu === 'add-sheet' && (
+          <motion.div className="fixed inset-0 z-50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <div className="absolute inset-0 bg-charcoal/30" onClick={close} />
+            <motion.div role="dialog" aria-label="Tambah cepat" className="modal-glass absolute inset-x-0 bottom-0 !rounded-b-none !rounded-t-3xl p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
+              <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
+              <p className="t-bold px-2 pb-2 text-sm">Tambah cepat</p>
+              <div className="grid grid-cols-3 gap-2">
+                {quick.map((q) => {
+                  const m = moduleById(q.module)
+                  return (
+                    <button key={q.col} onClick={() => go(q.module, q.col, { new: true })} className="flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-3 text-center text-xs active:bg-rose/8">
+                      <img src={stillOf(m.icon)} alt="" className="h-9 w-9" />
+                      <span className="t-med w-full truncate">{q.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
