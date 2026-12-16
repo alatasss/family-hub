@@ -222,7 +222,7 @@ export function Letter({ onClose }) {
           {on && song.track === 0 && <Karaoke song={song} lyrics={LYRICS} />}
         </div>
       </Story>
-      <main className="mx-auto flex max-w-xl flex-col items-center px-5 pb-12">
+      <main className="relative z-10 mx-auto flex max-w-xl flex-col items-center px-5 pb-12">
         <h1 translate="no" className="t-bold mt-4 text-[28px] leading-tight">Assalamu&rsquo;alaikum</h1>
         <blockquote className="mt-3 text-center text-base leading-relaxed text-[var(--label2)]">
           &ldquo;Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.&rdquo;{' '}
@@ -243,7 +243,7 @@ function Screen({ scene, name, title, sub, children }) {
   return (
     <div className="ob flex min-h-screen flex-col">
       <Story scene={scene} name={name} h={Math.round(Math.min(290, Math.max(180, vh * 0.31)))} />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
         <h1 className="t-bold text-[28px] leading-[1.15]">{title}</h1>
         {sub && <p className="mt-1 text-[15px] leading-snug text-[var(--label2)]">{sub}</p>}
         {children}

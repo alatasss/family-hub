@@ -96,11 +96,12 @@ export function Story({ scene, h, tall, family, name, partner, date, modules = [
     </motion.div>
   )
   return (
-    <section className={cx('story relative isolate w-full shrink-0 overflow-hidden', className)} style={{ height: `calc(env(safe-area-inset-top) + ${h}px)` }}>
-      <div aria-hidden="true" className="story-fade absolute inset-0 -z-10">
+    <section className={cx('story relative isolate w-full shrink-0 overflow-x-clip', className)} style={{ height: `calc(env(safe-area-inset-top) + ${h}px)` }}>
+      <div aria-hidden="true" className="story-fade absolute inset-x-0 -bottom-[52px] top-0 -z-10 overflow-hidden">
         {Object.entries(SKIES).map(([t, v]) => (
           <div key={t} className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: Number(t === s.t), background: `linear-gradient(${v.sky.join(', ')} 78%)` }}>
-            <Hills s={v} id={t} className="!h-[var(--hills)] md:!bottom-0" style={{ '--hills': `${k * 168}px` }} />
+            <Hills s={v} id={t} className="!bottom-[52px] !h-[var(--hills)]" style={{ '--hills': `${k * 168}px` }} />
+            <i className="absolute inset-x-0 bottom-0 h-[53px]" style={{ background: v.grass[1] }} />
             {t === 'malam' && <Stars />}
           </div>
         ))}

@@ -171,7 +171,8 @@ html, body { overflow-x: clip; }
 /* ── Onboarding (components/Story.jsx, pages/Onboarding.jsx) ── */
 .ob { background: #FFFFFF; }
 .dark .ob { background: #09090B; }
-.story-fade { -webkit-mask-image: linear-gradient(to top, transparent 4px, rgb(0 0 0 / .1) 12px, rgb(0 0 0 / .5) 28px, rgb(0 0 0 / .9) 46px, #000 58px); mask-image: linear-gradient(to top, transparent 4px, rgb(0 0 0 / .1) 12px, rgb(0 0 0 / .5) 28px, rgb(0 0 0 / .9) 46px, #000 58px); }
+/* larut pelan (lengkung halus, bukan lurus) sampai 52px di bawah panggung, di belakang tulisan */
+.story-fade { -webkit-mask-image: linear-gradient(to top, rgb(0 0 0 / 0.0) 0px, rgb(0 0 0 / 0.005) 11px, rgb(0 0 0 / 0.035) 22px, rgb(0 0 0 / 0.104) 33px, rgb(0 0 0 / 0.21) 44px, rgb(0 0 0 / 0.347) 55px, rgb(0 0 0 / 0.5) 66px, rgb(0 0 0 / 0.653) 77px, rgb(0 0 0 / 0.79) 88px, rgb(0 0 0 / 0.896) 99px, rgb(0 0 0 / 0.965) 110px, rgb(0 0 0 / 0.995) 121px, rgb(0 0 0 / 1.0) 132px); mask-image: linear-gradient(to top, rgb(0 0 0 / 0.0) 0px, rgb(0 0 0 / 0.005) 11px, rgb(0 0 0 / 0.035) 22px, rgb(0 0 0 / 0.104) 33px, rgb(0 0 0 / 0.21) 44px, rgb(0 0 0 / 0.347) 55px, rgb(0 0 0 / 0.5) 66px, rgb(0 0 0 / 0.653) 77px, rgb(0 0 0 / 0.79) 88px, rgb(0 0 0 / 0.896) 99px, rgb(0 0 0 / 0.965) 110px, rgb(0 0 0 / 0.995) 121px, rgb(0 0 0 / 1.0) 132px); }
 .ob input:focus-visible { outline: none; } /* bingkai fokus ada di kotak ketiknya */
 .ob-ring { transform-origin: 50% 0; animation: ob-ring 2.6s ease-in-out .9s infinite; }
 .ob-coin { opacity: 0; animation: ob-coin 2.4s cubic-bezier(.5,0,.9,.6) infinite; }

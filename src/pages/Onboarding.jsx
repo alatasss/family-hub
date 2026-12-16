@@ -110,7 +110,7 @@ function Talk({ id, stage, scene, tall, lines, reply, progress, dots = SLIDES, o
             <button type="button" onClick={onSkip} className={cx('t-med h-11 min-w-14 cursor-pointer px-2 text-right text-[15px] active:opacity-50', !onSkip && 'invisible')}>{skip}</button>
           </header>
         </Story>
-        <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto overflow-x-hidden px-5 no-scrollbar">
+        <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col overflow-y-auto overflow-x-hidden px-5 no-scrollbar">
           <div className="flex min-h-9 shrink-0 justify-end">
             <AnimatePresence mode="popLayout">
               {reply && <motion.span key={reply} layoutId={`reply-${reply}`} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }} translate="no" className="t-med max-w-[80%] self-start truncate rounded-[18px] rounded-br-md bg-[var(--solid)] px-4 py-2 text-sm text-white">{t(reply)}</motion.span>}
