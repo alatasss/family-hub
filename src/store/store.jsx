@@ -25,7 +25,8 @@ export const useStore = () => useContext(Ctx)
 export function StoreProvider({ children }) {
   const [data, setData] = useState(null)
   const [session, setSession] = useState(undefined) // undefined = sedang dicek
-  const [theme, setThemeState] = useState(() => prefs.get('theme', window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  // selalu mulai terang; gelap hanya bila dipilih sendiri di Akun (kunci lama 'theme' terisi otomatis dari ponsel, jadi tidak dipakai)
+  const [theme, setThemeState] = useState(() => (prefs.get('mode', 'light') === 'dark' ? 'dark' : 'light'))
   const [toasts, setToasts] = useState([])
   const [confetti, setConfetti] = useState(0)
   const loaded = useRef(false)
@@ -178,13 +179,12 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    prefs.set('theme', theme)
   }, [theme])
 
   if (data) applyNames(data.settings, data.members)
   const validUser = user && USERS[user] ? user : null
 
-  const toggleTheme = () => setThemeState((t) => (t === 'dark' ? 'light' : 'dark'))
+  const toggleTheme = () => { const next = theme === 'dark' ? 'light' : 'dark'; prefs.set('mode', next); setThemeState(next) }
 
   const toast = useCallback((message, kind = 'success') => {
     const id = uid()

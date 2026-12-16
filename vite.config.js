@@ -9,7 +9,7 @@ const build = Date.now().toString(36)
 /* Layar pembuka sebelum JavaScript selesai dimuat: langit fajar, warna awal Splash.
  * React menggantinya begitu aplikasi siap (lihat Splash di components/Story.jsx). */
 const BOOT = '<div class="boot"></div>'
-const BOOT_CSS = '.boot{position:fixed;inset:0;background:linear-gradient(#0B6B45,#3FA873 45%,#F8DC8E 75%)}'
+const BOOT_CSS = '.boot{position:fixed;inset:0;background:linear-gradient(#6EC3FF,#F6E3B4 48%,#FFC861 75%)}'
 
 /** Jadikan web ini aplikasi yang bisa dipasang: tag di <head>, layar pembuka, dan daftar berkas untuk service worker */
 const pwa = () => ({
@@ -20,7 +20,7 @@ const pwa = () => ({
       html: html
         .replace(/<link rel="icon"[\s\S]*?<\/svg>' \/>/, '<link rel="icon" type="image/png" href="/icons/favicon.png" />')
         .replace('initial-scale=1.0"', 'initial-scale=1.0, viewport-fit=cover"')
-        .replace('<meta name="theme-color" content="#B76E79" />', '<meta name="theme-color" content="#0B6B45" />')
+        .replace('<meta name="theme-color" content="#B76E79" />', '<meta name="theme-color" content="#6EC3FF" />')
         .replace('<div id="root"></div>', `<div id="root">${BOOT}</div>`),
       tags: [
         { tag: 'link', attrs: { rel: 'manifest', href: '/manifest.webmanifest' }, injectTo: 'head' },

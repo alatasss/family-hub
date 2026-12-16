@@ -7,6 +7,7 @@ import { ART } from '../data/illus'
 import { moduleById } from '../data/modules'
 import { Hills, Person, SKIES, Stars } from './Scene'
 import { cx } from '../lib/utils'
+import { holdSky } from '../lib/pwa'
 
 const SPRING = { type: 'spring', stiffness: 80, damping: 16 }
 const POP = { type: 'spring', stiffness: 230, damping: 15 }
@@ -78,6 +79,7 @@ const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 export function Story({ scene, h, tall, family, name, partner, date, modules = [], children, className }) {
   const reduce = useReducedMotion()
   const s = SCENES[scene]
+  useEffect(() => holdSky(SKIES[s.t].sky[0]), [s.t])
   const [vw, setVw] = useState(() => window.innerWidth)
   const [beat, setBeat] = useState(0)
   useEffect(() => { const f = () => setVw(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
@@ -158,12 +160,13 @@ const BIRDS = [[0, 0, 22], [-30, 15, 18], [-34, -17, 17], [-62, 30, 15], [-68, -
 export function Splash() {
   const reduce = useReducedMotion()
   const [k] = useState(() => Math.min(window.innerWidth / 360, 1.35))
+  useEffect(() => holdSky(SKIES.pagi.sky[0]), [])
   const SOFT = [0.22, 0.9, 0.3, 1]
   const on = (initial, animate, transition) => ({ initial: reduce ? false : initial, animate, transition })
   const grow = (delay) => on({ scaleY: 0, scaleX: 0.7 }, { scaleY: 1, scaleX: 1 }, { type: 'spring', stiffness: 170, damping: 13, delay })
   const ground = { bottom: '20%', height: 190 * k } // di bawahnya rumput polos
   return (
-    <motion.div role="status" aria-label="Memuat…" className="fixed inset-0 z-[95] overflow-hidden" style={{ background: 'linear-gradient(#0B6B45, #3FA873 45%, #F8DC8E 75%)' }} exit={{ opacity: 0, scale: reduce ? 1 : 1.05 }} transition={{ duration: 0.5, ease: 'easeInOut' }}>
+    <motion.div role="status" aria-label="Memuat…" className="fixed inset-0 z-[95] overflow-hidden" style={{ background: 'linear-gradient(#6EC3FF, #F6E3B4 48%, #FFC861 75%)' }} exit={{ opacity: 0, scale: reduce ? 1 : 1.05 }} transition={{ duration: 0.5, ease: 'easeInOut' }}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <motion.div className="absolute inset-0" style={{ background: `linear-gradient(${SKIES.pagi.sky.join(', ')} 72%)` }} {...on({ opacity: 0 }, { opacity: 1 }, { duration: 1.5, delay: 0.15, ease: 'easeInOut' })} />
         {/* matahari + cahayanya */}

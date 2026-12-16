@@ -184,7 +184,8 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { [class*="ob-"] { animation: none !important; } .ob-coin { opacity: 1; } }
 
 /* Rasa aplikasi: tanpa kilat abu-abu saat disentuh; saat dipasang, tarik-ke-bawah tidak memuat ulang halaman */
-html { -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; color-scheme: only light; } /* ponsel bermode gelap tidak ikut menggelapkan */
+html.dark { color-scheme: dark; }
 body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 @media (display-mode: standalone) {
   html { overscroll-behavior-y: none; }

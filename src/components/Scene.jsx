@@ -7,6 +7,7 @@ import { ART } from '../data/illus'
 import { greetings, REPLIES } from '../data/greetings'
 import { Avatar } from './ui'
 import { cx } from '../lib/utils'
+import { holdSky } from '../lib/pwa'
 
 /* letak lengan (geser dari tengah, %) dan garis mata tiap tokoh */
 const RIG = { man: { dx: 21, dy: 16, eye: 29.4 }, woman: { dx: 22, dy: 18, eye: 28.2 }, boy: { dx: 22, dy: 23, eye: 33 }, girl: { dx: 18, dy: 24, eye: 33 } }
@@ -124,10 +125,11 @@ export function HomeScene({ name, partner, kind = 'nikah', days, kids = [], flow
   // berhenti bergerak saat tergulir keluar layar; jalur jam & baterai baru diberi latar setelah pemandangan lewat
   useEffect(() => {
     const root = document.documentElement
+    let release
     const a = new IntersectionObserver(([e]) => setLive(e.isIntersecting))
-    const b = new IntersectionObserver(([e]) => { if (e.isIntersecting) root.dataset.sky = time; else delete root.dataset.sky }, { rootMargin: '-190px 0px 0px 0px' })
+    const b = new IntersectionObserver(([e]) => { release?.(); release = null; if (e.isIntersecting) { root.dataset.sky = time; release = holdSky(SKIES[time].sky[0]) } else delete root.dataset.sky }, { rootMargin: '-190px 0px 0px 0px' })
     a.observe(box.current); b.observe(box.current)
-    return () => { a.disconnect(); b.disconnect(); delete root.dataset.sky }
+    return () => { a.disconnect(); b.disconnect(); release?.(); delete root.dataset.sky }
   }, [time])
   const spots = [[54, 0], [124, 1], [-6, 2]] // kiri (px) & jeda gerak anak ke-1, 2, 3
   return (

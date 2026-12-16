@@ -50,5 +50,20 @@ export function registerApp() {
   else window.addEventListener('load', start, { once: true })
 }
 
-/** Warna bilah status ponsel: menyatu dengan bagian atas layar. inApp = di dalam aplikasi (gelap sedikit berbeda), selain itu onboarding (putih) */
-export const setBarColor = (dark, inApp) => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? (inApp ? '#0B0F0C' : '#09090B') : '#FFFFFF')
+/* Warna bilah status ponsel (jam & baterai): menyambung dengan bagian paling atas layar.
+ * Layar berlangit "memegang" warnanya selama tampil; yang terakhir dibuka menang. Tanpa langit: warna latar biasa. */
+let plain = '#FFFFFF'
+const skies = []
+const paint = () => {
+  const sky = skies.at(-1)?.color
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', sky ?? plain)
+  document.documentElement.style.backgroundColor = sky ?? ''
+}
+/** inApp = di dalam aplikasi (gelap sedikit berbeda dari onboarding) */
+export const setBarColor = (dark, inApp) => { plain = dark ? (inApp ? '#0B0F0C' : '#09090B') : '#FFFFFF'; paint() }
+/** Pegang warna langit; mengembalikan fungsi untuk melepasnya */
+export const holdSky = (color) => {
+  const me = { color }
+  skies.push(me); paint()
+  return () => { const i = skies.indexOf(me); if (i >= 0) { skies.splice(i, 1); paint() } }
+}
