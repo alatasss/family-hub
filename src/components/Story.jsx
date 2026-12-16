@@ -105,8 +105,8 @@ export function Story({ scene, h, tall, family, name, partner, date, modules = [
             {t === 'malam' && <Stars />}
           </div>
         ))}
-        <img src={ART.cloud} alt="" className="drift absolute top-[38%] w-[92px]" style={{ animationDuration: '64s', animationDelay: '-14s', opacity: night ? 0.22 : 0.95 }} />
-        <img src={ART.cloud} alt="" className="drift absolute top-[24%] w-[58px]" style={{ animationDuration: '48s', animationDelay: '-36s', opacity: night ? 0.16 : 0.85 }} />
+        <img src={ART.cloud} alt="" className="drift absolute" style={{ top: tall ? '21%' : '13%', width: tall ? 92 : 62, animationDuration: '64s', animationDelay: '-14s', opacity: night ? 0.22 : 0.95 }} />
+        <img src={ART.cloud} alt="" className="drift absolute" style={{ top: tall ? '12%' : '24%', width: tall ? 58 : 40, animationDuration: '48s', animationDelay: '-36s', opacity: night ? 0.16 : 0.85 }} />
       </div>
       <div className="absolute bottom-0 left-1/2 h-px w-[360px] origin-bottom" style={{ transform: `translateX(-50%) scale(${k})` }}>
         {/* matahari turun, bulan naik */}
@@ -117,8 +117,9 @@ export function Story({ scene, h, tall, family, name, partner, date, modules = [
           <At x={30} y={102} w={50}><Img src={ART.tree} className="sway" /></At>
           <At x={334} y={106} w={44}><Img src={ART.tree} className="sway" /></At>
           <motion.div className="pointer-events-none absolute bottom-0 left-0 w-[150px] origin-bottom" initial={false} animate={{ x: hx - 75, y: -hy, scale: hw / 150, opacity: hw ? 1 : 0 }} transition={SPRING}>
-            <span className="absolute bottom-[1%] left-[14%] h-[7%] w-[72%] rounded-full bg-[#00391C]/35 blur-[5px]" />
-            <Img src={ART[night ? 'house-night' : 'house-day']} className="relative" />
+            <Img src={ART[night ? 'house-night' : 'house-day']} />
+            {/* gundukan rumput menutup kaki rumah: berdiri di tanah, tidak melayang */}
+            <svg viewBox="0 0 150 30" className="absolute -bottom-[17px] left-0 w-full overflow-visible"><defs><linearGradient id="tuft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={SKIES[s.t].grass[0]} /><stop offset="1" stopColor={SKIES[s.t].grass[0]} stopOpacity="0" /></linearGradient></defs><path d="M-22 22 C14 12 34 5 76 5 C116 5 140 10 172 22 V30 H-22 Z" fill="url(#tuft)" /></svg>
             {night && <span className="absolute bottom-0 left-1/4 -z-10 h-10 w-1/2 rounded-full bg-[#FFD66B]/60 blur-[14px]" />}
           </motion.div>
           {[18, 92, 150, 214, 268, 342].map((x, i) => <At key={x} x={x} y={62 + ((i * 11) % 26)} w={13}><Img src={ART[`flower-${'abc'[i % 3]}`]} className="sway" /></At>)}

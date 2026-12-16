@@ -70,12 +70,12 @@ function Message({ lines, onDone }) {
 /** Balasan siap ketuk. Setelah diketuk, ia melayang naik menjadi gelembung balasan (layoutId sama). */
 const Reply = ({ children, label, primary, icon: Icon, className, ...p }) => (
   <motion.button type="button" layoutId={`reply-${label ?? children}`} whileTap={{ scale: 0.97 }} {...p}
-    className={cx('t-med flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[15px] leading-snug disabled:cursor-default disabled:opacity-50',
+    className={cx('t-med flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-7 py-2.5 text-center text-[15px] leading-snug disabled:cursor-default disabled:opacity-50',
       primary ? 'bg-[var(--solid)] text-white' : 'bg-[var(--wash)] text-[var(--tint)]', className)}>
     {Icon && <Icon size={18} aria-hidden="true" />}<span translate="no">{t(children)}</span>
   </motion.button>
 )
-const Quiet = ({ children, ...p }) => <button type="button" {...p} className="t-med mx-auto block min-h-11 cursor-pointer px-4 text-sm text-[var(--label2)]">{children}</button>
+const Quiet = ({ children, ...p }) => <button type="button" {...p} className="t-med block min-h-11 cursor-pointer text-[15px] active:opacity-50 text-[var(--label2)]">{children}</button>
 
 /** Kotak ketik dengan tombol kirim, seperti aplikasi pesan */
 function Composer({ value, onChange, onSend, label, disabled, className, ...p }) {
@@ -83,7 +83,7 @@ function Composer({ value, onChange, onSend, label, disabled, className, ...p })
   // layar sentuh: jangan langsung membuka keyboard; biarkan pesannya terbaca dulu
   useEffect(() => { if (window.matchMedia('(pointer: fine)').matches) ref.current?.focus() }, [])
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (String(value).trim()) onSend() }} className="flex items-center gap-2 rounded-full bg-[var(--fill)] p-1.5 pl-5 focus-within:ring-2 focus-within:ring-[var(--solid)]">
+    <form onSubmit={(e) => { e.preventDefault(); if (String(value).trim()) onSend() }} className="flex w-full max-w-[290px] items-center gap-2 rounded-full bg-[var(--fill)] p-1.5 pl-5 focus-within:ring-2 focus-within:ring-[var(--solid)]">
       <input ref={ref} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={label} autoComplete="off" enterKeyHint="send" {...p}
         className={cx('h-11 min-w-0 flex-1 bg-transparent text-base leading-[2.75rem] outline-none placeholder:overflow-visible placeholder:text-[var(--label2)]', className)} />
       <button type="submit" disabled={disabled || !String(value).trim()} aria-label="Kirim" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--solid)] text-white transition disabled:cursor-default disabled:opacity-35"><ArrowUp size={20} aria-hidden="true" /></button>
@@ -100,7 +100,7 @@ function Talk({ id, stage, scene, tall, lines, reply, progress, dots = SLIDES, o
   return (
     <MotionConfig reducedMotion="user">
       <div className="ob fixed inset-x-0 z-20 flex flex-col" style={{ top, height: h }}>
-        <Story {...stage} scene={scene} tall={tall} h={Math.round(52 + (small ? h * 0.2 : Math.min(h * (tall ? (h < 660 ? 0.3 : 0.43) : h < 660 ? 0.22 : 0.28), tall ? 400 : 260)))}>
+        <Story {...stage} scene={scene} tall={tall} h={Math.round(52 + (small ? h * 0.2 : Math.min(h * (tall ? (h < 660 ? 0.32 : 0.47) : h < 660 ? 0.22 : 0.3), tall ? 440 : 280)))}>
           {/* di atas langit: kembali · titik kemajuan · lewati */}
           <header className="absolute inset-x-0 top-[env(safe-area-inset-top)] mx-auto flex h-[52px] max-w-xl items-center justify-between px-3 transition-colors duration-700" style={{ color: inkOf(scene) }}>
             <button type="button" onClick={onBack} aria-label="Kembali" className={cx('flex h-11 w-14 cursor-pointer items-center pl-2 active:opacity-50', !onBack && 'invisible')}><ChevronLeft size={24} strokeWidth={2.4} aria-hidden="true" /></button>
@@ -118,8 +118,8 @@ function Talk({ id, stage, scene, tall, lines, reply, progress, dots = SLIDES, o
           </div>
           <div className="mt-3 shrink-0"><Message key={id} lines={lines} onDone={() => setReady(id)} /></div>
           {error && <p role="alert" className="mt-3 rounded-2xl bg-blush/10 px-4 py-2.5 text-sm text-blush-dark">{error}</p>}
-          <div className="mt-auto shrink-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
-            {ready === id && <motion.div key={id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="grid gap-2.5">{children}</motion.div>}
+          <div className="shrink-0 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
+            {ready === id && <motion.div key={id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</motion.div>}
           </div>
         </div>
       </div>
@@ -167,7 +167,7 @@ export function Intro({ onDone, replay, name: known = '' }) {
         <Composer label="Nama panggilan" maxLength={40} autoComplete="given-name" value={s.name} onChange={(v) => setS({ ...s, name: v })} onSend={() => go('stage', s.name.trim())} />
         <Quiet onClick={() => go('stage', 'Nanti saja', { name: '' })}>Nanti saja</Quiet>
       </>)}
-      {step === 'stage' && <div className="grid grid-cols-3 gap-3">{STAGES.map(([id, label, img], i) => (
+      {step === 'stage' && <div className="grid w-full grid-cols-3 gap-3">{STAGES.map(([id, label, img], i) => (
         <motion.button key={id} type="button" layoutId={`reply-${label}`} onClick={() => go(id, label, { family: id })} whileTap={{ scale: 0.95 }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 20, delay: i * 0.07 }}
           className="t-med flex min-h-[124px] [@media(max-height:660px)]:min-h-[100px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[16px] bg-[var(--card)] px-2 py-3 text-center text-[13px] leading-tight shadow-[0_2px_14px_rgba(0,60,30,.1)] dark:bg-[var(--fill)]">
           <img src={ART[img]} alt="" className="h-12 w-12 object-contain [@media(max-height:660px)]:h-9" /><span translate="no" className="flex min-h-8 items-center">{t(label)}</span>
@@ -227,7 +227,7 @@ export function JoinChat() {
       </>}
       {step === 'code' && <Composer label="Kode undangan" maxLength={6} autoCapitalize="characters" className="t-bold uppercase tracking-[0.25em] placeholder:font-normal placeholder:normal-case placeholder:tracking-normal" value={code} disabled={busy || code.length !== 6}
         onChange={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, ''))} onSend={() => code.length === 6 && !busy && run(() => joinByCode(code))} />}
-      {step !== 'auto' && <p className="pt-1 text-center text-xs text-[var(--label2)]"><span translate="no">{session?.email}</span> · <button type="button" onClick={signOut} className="inline-flex min-h-8 cursor-pointer items-center gap-1 underline"><LogOut size={12} aria-hidden="true" /> Pakai akun lain</button></p>}
+      {step !== 'auto' && <p className="w-full pt-1 text-xs text-[var(--label2)]"><span translate="no">{session?.email}</span> · <button type="button" onClick={signOut} className="inline-flex min-h-8 cursor-pointer items-center gap-1 underline"><LogOut size={12} aria-hidden="true" /> Pakai akun lain</button></p>}
     </Talk>
   )
 }
@@ -256,7 +256,7 @@ const SAY = {
 }
 
 const IosSteps = () => (
-  <ol className="grid gap-2 rounded-[16px] bg-[var(--wash)] p-4 text-sm">
+  <ol className="grid w-full gap-2 rounded-[16px] bg-[var(--wash)] p-4 text-sm">
     {[[Share, 'Ketuk tombol Bagikan di browser'], [SquarePlus, 'Pilih “Tambah ke Layar Utama”'], [Check, 'Ketuk Tambah, lalu buka dari layar utama']].map(([Icon, text], i) => (
       <li key={i} className="flex items-center gap-3"><Icon size={20} className="shrink-0 text-[var(--tint)]" aria-hidden="true" /><span>{text}</span></li>
     ))}
@@ -332,7 +332,7 @@ export function SetupChat({ onDone }) {
       </>}
       {step === 'welcome' && <Reply primary onClick={() => next('Terima kasih juga')}>Terima kasih juga</Reply>}
       {step === 'focus' && <>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="mb-1 grid w-full grid-cols-3 gap-2">
           {FOCUS.map((id) => {
             const m = moduleById(id), on = focus.includes(id)
             return (
@@ -358,7 +358,7 @@ export function SetupChat({ onDone }) {
         <Quiet disabled={busy} onClick={() => next('Nanti saja')}>{busy ? 'Membuat undangan…' : 'Nanti saja'}</Quiet>
       </>}
       {step === 'invite' && invite && <>
-        <SendInvite invite={{ ...invite, partner: true }} family={s.familyName?.trim() || APP_NAME} />
+        <div className="w-full"><SendInvite invite={{ ...invite, partner: true }} family={s.familyName?.trim() || APP_NAME} /></div>
         <Reply primary onClick={() => next('Lanjutkan')}>Lanjutkan</Reply>
       </>}
       {step === 'notify' && <>
