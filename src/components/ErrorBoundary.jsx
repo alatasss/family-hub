@@ -12,12 +12,12 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#FFF8F6', fontFamily: '"Helvetica Neue", Helvetica, Inter, Arial, sans-serif', color: '#2B2233' }}>
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: '#F2F2F7', fontFamily: '"Helvetica Neue", Helvetica, Inter, Arial, sans-serif', color: '#2B2233' }}>
         <div style={{ maxWidth: 440, background: '#fff', borderRadius: 24, padding: 28, boxShadow: '0 20px 40px -20px rgba(150,90,90,.3)' }}>
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Ada yang tidak beres</h1>
           <p style={{ fontWeight: 300, marginTop: 8, lineHeight: 1.5 }}>Data kalian aman. Coba muat ulang; jika masih terjadi, kirim pesan error di bawah ini.</p>
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#FFE6E4', color: '#C9505C', padding: 12, borderRadius: 12 }}>{String(this.state.error?.message || this.state.error)}</pre>
-          <button onClick={this.reset} style={{ marginTop: 12, background: '#22865F', color: '#fff', border: 0, borderRadius: 14, padding: '12px 18px', fontWeight: 500, cursor: 'pointer' }}>Muat ulang</button>
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, background: '#FFFFFF', color: '#C9303E', padding: 12, borderRadius: 12 }}>{String(this.state.error?.message || this.state.error)}</pre>
+          <button onClick={this.reset} style={{ marginTop: 12, background: '#00883A', color: '#fff', border: 0, borderRadius: 14, padding: '12px 18px', fontWeight: 500, cursor: 'pointer' }}>Muat ulang</button>
         </div>
       </div>
     )

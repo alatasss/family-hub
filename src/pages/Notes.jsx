@@ -1,72 +1,67 @@
+/* Catatan bersama: kartu dua kolom; menulis lewat lembar, supaya halaman hanya berisi catatannya. */
 import { useState } from 'react'
-import { STILL } from '../assets/icons/still'
 import { AnimatePresence, motion } from 'framer-motion'
-import { StickyNote, Plus, Pin, Trash2, Send, Lightbulb, MessageCircleHeart, AlertCircle } from 'lucide-react'
+import { StickyNote, Plus, Pin, Trash2 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Avatar, Empty, Button } from '../components/ui'
-import { StatCard } from '../components/Dash'
+import { PageHeader, Avatar, Empty, Button, Modal, FormActions } from '../components/ui'
+import { Chips } from '../components/ios'
 import { NOTE_TYPES, USERS } from '../data/constants'
 import { timeAgo, cx } from '../lib/utils'
 
-export default function Notes() {
-  const { data, add, update, remove, toast, user } = useStore()
+const TYPES = Object.entries(NOTE_TYPES).map(([id, v]) => ({ id, label: v.label }))
+
+function NoteForm({ onClose }) {
+  const { add, toast, user } = useStore()
   const [text, setText] = useState('')
   const [type, setType] = useState('ide')
-  const notes = [...data.notes].sort((a, b) => (b.pinned - a.pinned) || b.createdAt.localeCompare(a.createdAt))
   const submit = (e) => {
     e.preventDefault()
-    if (!text.trim()) return
+    if (!text.trim()) return toast('Tulis catatannya dulu', 'warn')
     add('notes', { text: text.trim(), type, author: user, pinned: false }, `menulis catatan ${NOTE_TYPES[type].label.toLowerCase()}`)
-    setText(''); toast('Catatan ditempel')
+    toast('Catatan ditempel'); onClose()
   }
-
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.notes} icon={StickyNote} title="Catatan" />
-      <section aria-label="Ringkasan catatan" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { img: STILL.notes, icon: StickyNote, label: 'Semua catatan', num: data.notes.length, fmt: (n) => String(Math.round(n)), sub: `${data.notes.filter((n) => n.pinned).length} disematkan` },
-          { img: STILL.diary, icon: Lightbulb, label: 'Ide', num: data.notes.filter((n) => n.type === 'ide').length, fmt: (n) => String(Math.round(n)), sub: 'Ide persiapan' },
-          { img: STILL.marriage, icon: MessageCircleHeart, label: 'Pesan pasangan', num: data.notes.filter((n) => n.type === 'pesan').length, fmt: (n) => String(Math.round(n)), sub: 'Untuk satu sama lain' },
-          { img: STILL.goals, icon: AlertCircle, label: 'Penting', num: data.notes.filter((n) => n.type === 'penting').length, fmt: (n) => String(Math.round(n)), sub: 'Jangan sampai lupa' },
-        ].map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
-      </section>
-      <div className="fit-fill grid gap-4 md:grid-cols-[300px_minmax(0,1fr)]">
-      <Glass as="form" onSubmit={submit} className="flex flex-col self-start p-4">
-        <label htmlFor="note" className="sr-only">Tulis catatan</label>
-        <textarea id="note" className="input min-h-32 resize-none" placeholder="Tulis catatan…" value={text} onChange={(e) => setText(e.target.value)} />
-        <div className="mt-3 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(NOTE_TYPES).map(([k, v]) => (
-              <button type="button" key={k} onClick={() => setType(k)} aria-pressed={type === k} className={cx('t-med rounded-full px-3 py-1.5 text-xs transition cursor-pointer', type === k ? 'rose-grad' : 'glass-strong')}>{v.label}</button>
-            ))}
-          </div>
-          <Button type="submit" icon={Send} className="w-full">Tempel catatan</Button>
-        </div>
-      </Glass>
+    <Modal open onClose={onClose} title="Catatan baru">
+      <form onSubmit={submit} className="grid gap-4">
+        <textarea aria-label="Tulis catatan" className="input min-h-40 resize-none" placeholder="Tulis catatan…" value={text} onChange={(e) => setText(e.target.value)} />
+        <Chips label="Jenis catatan" options={TYPES} value={type} onChange={setType} />
+        <FormActions onCancel={onClose} submitLabel="Tempel catatan" />
+      </form>
+    </Modal>
+  )
+}
 
-      {notes.length === 0 ? <Glass className="flex items-center justify-center"><Empty icon={StickyNote} title="Papan masih kosong" text="Tempel ide pertama kalian di sini." /></Glass> : (
-        <div className="fit-scroll grid content-start gap-3 p-1 sm:grid-cols-2 xl:grid-cols-3">
-          <AnimatePresence>
-            {notes.map((n, i) => (
-              <motion.div key={n.id} layout initial={{ opacity: 0, scale: 0.9, rotate: 0 }} animate={{ opacity: 1, scale: 1, rotate: i % 2 ? 1 : -1 }} exit={{ opacity: 0, scale: 0.8 }} whileHover={{ rotate: 0, y: -4 }}
-                className={`tone-${NOTE_TYPES[n.type]?.tone} tone-bg relative flex min-h-[170px] flex-col rounded-[20px] p-4 shadow-[0_12px_28px_-14px_rgba(150,90,90,0.3)]`}>
-                {n.pinned && <Pin size={18} className="absolute -top-2 left-1/2 -translate-x-1/2 rotate-12 text-rose" fill="currentColor" />}
-                <span className="t-med tone-fg text-[11px] uppercase tracking-wide">{NOTE_TYPES[n.type]?.label}</span>
-                <p className="mt-2 flex-1 whitespace-pre-wrap text-sm leading-relaxed">{n.text}</p>
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-2 text-xs opacity-75"><Avatar who={n.author} size={20} /><span className="truncate">{USERS[n.author]?.short} · {timeAgo(n.createdAt)}</span></span>
-                  <div className="flex gap-1">
-                    <button onClick={() => update('notes', n.id, { pinned: !n.pinned })} aria-label={n.pinned ? 'Lepas sematan' : 'Sematkan'} className="rounded-lg p-1.5 opacity-60 hover:opacity-100 cursor-pointer"><Pin size={14} /></button>
-                    <button onClick={() => { remove('notes', n.id, 'menghapus sebuah catatan'); toast('Catatan dihapus', 'delete') }} aria-label="Hapus catatan" className="rounded-lg p-1.5 opacity-60 hover:opacity-100 cursor-pointer"><Trash2 size={14} /></button>
-                  </div>
+export default function Notes() {
+  const { data, update, remove, toast } = useStore()
+  const [writing, setWriting] = useState(false)
+  const [type, setType] = useState('semua')
+  const all = [...data.notes].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || String(b.createdAt).localeCompare(String(a.createdAt)))
+  const notes = all.filter((n) => type === 'semua' || n.type === type)
+  const icon = 'flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--label2)] hover:bg-[var(--fill)] active:bg-[var(--fill)]'
+  return (
+    <div className="mx-auto grid max-w-5xl gap-4 pb-4">
+      <PageHeader title="Catatan" actions={<Button icon={Plus} onClick={() => setWriting(true)}>Tulis catatan</Button>} />
+      {all.length === 0 ? <div className="rounded-[26px] bg-[var(--card)]"><Empty icon={StickyNote} title="Papan masih kosong" text="Tempel ide pertama kalian di sini." action={<Button onClick={() => setWriting(true)}>Tulis catatan</Button>} /></div> : <>
+        <Chips label="Jenis catatan" options={[{ id: 'semua', label: 'Semua', count: all.length }, ...TYPES.map((t) => ({ ...t, count: all.filter((n) => n.type === t.id).length })).filter((t) => t.count)]} value={type} onChange={setType} />
+        <div className="columns-2 gap-3 md:columns-3">
+          <AnimatePresence initial={false}>
+            {notes.map((n) => (
+              <motion.article key={n.id} layout initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="mb-3 flex break-inside-avoid flex-col rounded-[22px] bg-[var(--card)] p-4 pb-2">
+                <p className={cx('t-med text-[13px]', n.type === 'penting' ? 'text-blush-dark' : 'text-rose-dark')}>{NOTE_TYPES[n.type]?.label}</p>
+                <p translate="no" className="mt-1 whitespace-pre-wrap break-words text-base leading-snug">{n.text}</p>
+                <div className="mt-2 flex items-center gap-2 text-[13px] text-[var(--label2)]">
+                  <Avatar who={n.author} size={20} ring={false} /><span className="min-w-0 flex-1 truncate" title={USERS[n.author]?.short}>{timeAgo(n.createdAt)}</span>
                 </div>
-              </motion.div>
+                <div className="-mx-2 mt-1 flex justify-end">
+                  <button type="button" onClick={() => update('notes', n.id, { pinned: !n.pinned })} aria-label={n.pinned ? 'Lepas sematan' : 'Sematkan'} aria-pressed={!!n.pinned} className={cx(icon, n.pinned && 'text-rose-dark')}><Pin size={17} fill={n.pinned ? 'currentColor' : 'none'} /></button>
+                  <button type="button" onClick={() => { remove('notes', n.id, 'menghapus sebuah catatan'); toast('Catatan dihapus', 'delete') }} aria-label="Hapus catatan" className={icon}><Trash2 size={17} /></button>
+                </div>
+              </motion.article>
             ))}
           </AnimatePresence>
         </div>
-      )}
-      </div>
+      </>}
+      {writing && <NoteForm onClose={() => setWriting(false)} />}
     </div>
   )
 }

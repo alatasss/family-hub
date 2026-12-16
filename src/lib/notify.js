@@ -22,7 +22,7 @@ const swReg = () => {
 
 async function show(title, body, tag) {
   const reg = await swReg()
-  if (reg?.showNotification) return reg.showNotification(title, { body, tag, lang: 'id' })
+  if (reg?.showNotification) return reg.showNotification(title, { body, tag, lang: 'id', icon: '/icons/icon-192.png', badge: '/icons/badge-96.png' })
   try { new Notification(title, { body, tag, lang: 'id' }) } catch { /* perangkat tanpa dukungan */ }
 }
 

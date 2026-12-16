@@ -1,219 +1,218 @@
-import { useState } from 'react'
-import { stillOf } from '../lib/icons'
-import { MusicButton } from '../lib/music'
-import { ReviewButton } from './Review'
-import { AnimatePresence, motion } from 'framer-motion'
+/* Kerangka aplikasi, tanpa kepala halaman. Ponsel: satu bilah kaca mengambang di bawah.
+ * Beranda · Modul · Agenda · Akun, dengan tombol Catat di ujung kanan. Di dalam modul bilah yang sama berisi gambar tiap
+ * halamannya (titik kecil = halaman yang dibuka) dengan tombol mundur di kiri. Layar lebar: bilah samping. */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  Home, ListChecks, Wallet, Users, Store, CalendarDays, Images, Gift, StickyNote,
-  Moon, Sun, LogOut, Gem, MoreHorizontal, Settings, Search, LayoutGrid, ArrowLeft, ListOrdered,
+  Home, ListChecks, Wallet, Users, Store, CalendarDays, Images, Gift, StickyNote, Gem, LayoutGrid, ListOrdered,
+  Plus, Search, BarChart3, ChevronLeft,
 } from 'lucide-react'
-import { COLLECTIONS, moduleById } from '../data/modules'
-import { APP_NAME } from '../data/constants'
-import { COL_IMG } from '../data/illus'
+import { COLLECTIONS, MODULES, moduleById } from '../data/modules'
+import { ART, COL_IMG } from '../data/illus'
 import { useStore } from '../store/store'
-import { Avatar, IconButton, LangSwitch } from './ui'
+import { Avatar, Modal } from './ui'
+import { FamilyLogo, FamilyName } from './Family'
+import { ReviewButton, useInbox } from './Review'
+import { ShellCtx } from '../lib/shell'
+import { getReminders } from '../lib/collections'
 import { cx } from '../lib/utils'
-import ic_beranda from '../assets/icons/pre/beranda.svg'
-import ic_checklist from '../assets/icons/pre/checklist.svg'
-import ic_budget from '../assets/icons/pre/budget.svg'
-import ic_guests from '../assets/icons/pre/guests.svg'
-import ic_vendor from '../assets/icons/pre/vendor.svg'
-import ic_calendar from '../assets/icons/pre/calendar.svg'
-import ic_moodboard from '../assets/icons/pre/moodboard.svg'
-import ic_seserahan from '../assets/icons/pre/seserahan.svg'
-import ic_lamaran from '../assets/icons/pre/lamaran.svg'
-import ic_notes from '../assets/icons/pre/notes.svg'
-import ic_rundown from '../assets/icons/pre/rundown.svg'
 
 export const PREMARITAL_NAV = [
-  { id: 'home', label: 'Beranda', icon: Home, img: ic_beranda },
-  { id: 'lamaran', label: 'Lamaran', icon: Gem, img: ic_lamaran },
-  { id: 'checklist', label: 'Checklist', icon: ListChecks, img: ic_checklist },
-  { id: 'budget', label: 'Anggaran', icon: Wallet, img: ic_budget },
-  { id: 'guests', label: 'Tamu', icon: Users, img: ic_guests },
-  { id: 'vendors', label: 'Vendor', icon: Store, img: ic_vendor },
-  { id: 'calendar', label: 'Kalender', icon: CalendarDays, img: ic_calendar },
-  { id: 'rundown', label: 'Rundown', icon: ListOrdered, img: ic_rundown },
-  { id: 'moodboard', label: 'Moodboard', icon: Images, img: ic_moodboard },
-  { id: 'seserahan', label: 'Seserahan', icon: Gift, img: ic_seserahan },
-  { id: 'notes', label: 'Catatan', icon: StickyNote, img: ic_notes },
+  { id: 'home', label: 'Ringkasan', icon: Home, img: ART.premarital },
+  { id: 'lamaran', label: 'Lamaran', icon: Gem, img: ART.lamaran },
+  { id: 'checklist', label: 'Checklist', icon: ListChecks, img: ART.checklist },
+  { id: 'budget', label: 'Anggaran', icon: Wallet, img: ART.budget },
+  { id: 'guests', label: 'Tamu', icon: Users, img: ART.guests },
+  { id: 'vendors', label: 'Vendor', icon: Store, img: ART.vendors },
+  { id: 'calendar', label: 'Kalender', icon: CalendarDays, img: ART.calendar },
+  { id: 'rundown', label: 'Rundown', icon: ListOrdered, img: ART.rundown },
+  { id: 'moodboard', label: 'Moodboard', icon: Images, img: ART.moodboard },
+  { id: 'seserahan', label: 'Seserahan', icon: Gift, img: ART.seserahan },
+  { id: 'notes', label: 'Catatan', icon: StickyNote, img: ART.notes },
 ]
-function navFor(moduleId) {
+export function navFor(moduleId) {
   const mod = moduleById(moduleId)
   // halaman khusus modul (mis. game Tangkap Kata) tampil tepat setelah Ringkasan
-  const local = moduleId === 'premarital' ? PREMARITAL_NAV : [{ id: 'home', label: 'Ringkasan', icon: LayoutGrid, img: ic_beranda }, ...(mod.pages ?? []).map((p) => ({ ...p, img: COL_IMG[p.id] })), ...mod.cols.map((c) => ({ id: c, label: COLLECTIONS[c].title, icon: COLLECTIONS[c].icon, img: COL_IMG[c] }))]
+  const local = moduleId === 'premarital' ? PREMARITAL_NAV : [{ id: 'home', label: 'Ringkasan', icon: LayoutGrid, img: mod.icon }, ...(mod.pages ?? []).map((p) => ({ ...p, img: COL_IMG[p.id] })), ...mod.cols.map((c) => ({ id: c, label: COLLECTIONS[c].title, icon: COLLECTIONS[c].icon, img: COL_IMG[c] }))]
   return local
 }
 
-/** Ikon menu: ilustrasi tanpa latar */
-const NavIcon = ({ n, active }) => (
-  <span className="relative flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
-    {n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-7 w-7" draggable="false" /> : <n.icon size={16} strokeWidth={1.8} className="text-rose-dark" />}
-  </span>
-)
+const QUICK = [
+  { label: 'Transaksi', module: 'finance', col: 'fin_tx' },
+  { label: 'Tagihan', module: 'operations', col: 'bills' },
+  { label: 'Acara', module: 'operations', col: 'family_events' },
+  { label: 'Goal', module: 'goals', col: 'goals' },
+  { label: 'Dokumen', module: 'vault', col: 'documents' },
+  { label: 'Kesehatan', module: 'health', col: 'health_records' },
+  // Pra-nikah: halaman khusus (bukan koleksi umum); tab = bagian halaman yang dibuka
+  { label: 'Biaya pra-nikah', module: 'premarital', col: 'budget', img: ART.budget },
+  { label: 'Tamu', module: 'premarital', col: 'guests', img: ART.guests },
+  { label: 'Amplop', module: 'premarital', col: 'guests', tab: 'amplop', img: ART.seserahan },
+]
 
-/** Label pendek untuk navigasi bawah: "Dompet & Kantong" → "Dompet" */
-const shortLabel = (l) => l.split(' & ')[0]
-
-/** Preferensi cepat (lagu, bahasa, tema) untuk menu di layar kecil, supaya header tidak penuh ikon */
-export function QuickPrefs({ up }) {
-  const { theme, toggleTheme } = useStore()
-  const cell = 'flex flex-col items-center gap-0.5 rounded-xl bg-charcoal/[0.04] py-1.5 text-[11px] dark:bg-white/5'
-  return (
-    <div className="grid grid-cols-3 gap-1.5">
-      <div className={cell}><MusicButton /><span className="opacity-70">Lagu</span></div>
-      <div className={cell}><LangSwitch up={up} /><span className="opacity-70">Bahasa</span></div>
-      <div className={cell}>
-        <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
-        <span className="opacity-70">{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
-      </div>
-    </div>
-  )
+// ikon isi penuh: lebih jelas di ukuran kecil dan terasa seperti aplikasi
+const Solid = ({ d, size = 24 }) => <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d={d} /></svg>
+const D_ = {
+  home: 'M10.6 2.6a2.2 2.2 0 0 1 2.8 0l7 5.9c.7.6 1.1 1.4 1.1 2.3v7.7a2.9 2.9 0 0 1-2.9 2.900h-2.700a1 1 0 0 1-1-1V16a2.9 2.9 0 0 0-5.8 0v4.400a1 1 0 0 1-1 1H5.400a2.9 2.9 0 0 1-2.9-2.900v-7.700c0-.9.4-1.7 1.1-2.300z',
+  grid: 'M3 5.600A2.6 2.6 0 0 1 5.6 3h2.800A2.6 2.6 0 0 1 11 5.600v2.800A2.6 2.6 0 0 1 8.4 11H5.600A2.6 2.6 0 0 1 3 8.400zM13 5.600A2.6 2.6 0 0 1 15.6 3h2.800A2.6 2.6 0 0 1 21 5.600v2.800a2.6 2.6 0 0 1-2.6 2.600h-2.800A2.6 2.6 0 0 1 13 8.400zM3 15.600A2.6 2.6 0 0 1 5.6 13h2.800a2.6 2.6 0 0 1 2.6 2.600v2.800A2.6 2.6 0 0 1 8.4 21H5.600A2.6 2.6 0 0 1 3 18.400zM13 15.600a2.6 2.6 0 0 1 2.6-2.600h2.800a2.6 2.6 0 0 1 2.6 2.600v2.800a2.6 2.6 0 0 1-2.6 2.600h-2.800a2.6 2.6 0 0 1-2.6-2.600z',
+  agenda: 'M7.5 1.900a1.2 1.2 0 0 1 1.2 1.200v.700h6.600v-.700a1.2 1.2 0 1 1 2.4 0v.800a3.7 3.7 0 0 1 3.3 3.700v.900H3v-.900a3.7 3.7 0 0 1 3.3-3.700v-.800a1.2 1.2 0 0 1 1.2-1.200zM3 10.500h18v7.300a3.7 3.7 0 0 1-3.7 3.700H6.700A3.7 3.7 0 0 1 3 17.800zm4.5 2.600a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.600zm4.5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.600z',
+  user: 'M12 2.500a4.9 4.9 0 1 1 0 9.8 4.9 4.9 0 0 1 0-9.800zM8.7 13.700h6.600a5.2 5.2 0 0 1 5.2 5.2 2.6 2.6 0 0 1-2.6 2.600H6.100a2.6 2.6 0 0 1-2.6-2.6 5.2 5.2 0 0 1 5.2-5.200z',
 }
+const TABS = [
+  { id: 'world', label: 'Beranda', d: D_.home },
+  { id: 'modules', label: 'Modul', d: D_.grid },
+  { id: 'agenda', label: 'Agenda', d: D_.agenda },
+  { id: 'account', label: 'Akun', d: D_.user },
+]
+const depthOf = (view, page) => (TABS.some((t) => t.id === view) ? 0 : page === 'home' ? 1 : 2)
 
-/** Latar polos: putih di mode terang, hitam pekat di mode gelap (tanpa animasi supaya ringan) */
-export const Background = () => <div className="mesh" />
+const Badge = ({ n }) => n > 0 && <span aria-hidden="true" className="t-bold absolute -right-2 -top-1 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-sun px-1 text-[10px] leading-none text-[#2A1E00] ring-2 ring-[var(--card)]">{n > 9 ? '9+' : n}</span>
 
-export function Layout({ module: moduleId, page, setPage, onWorld, onSearch, onSettings, children }) {
-  const { me, theme, toggleTheme, signOut, data } = useStore()
-  const mod = moduleById(moduleId)
-  const NAV = navFor(moduleId)
-  const MOBILE_MAIN = NAV.slice(0, 3).map((n) => n.id)
-  const [more, setMore] = useState(false)
-  const go = (id) => { setPage(id); setMore(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-
+/** Isi bilah di dalam modul: mundur dan gambar tiap halaman. Nama halaman muncul sebentar di atas bilah. */
+function ModuleDock({ mod, pages, page, onBack, onPick, tip }) {
+  const row = useRef(null)
+  const placed = useRef(false)
+  useEffect(() => {
+    const el = row.current, on = el?.querySelector('[aria-current]')
+    if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: placed.current ? 'smooth' : 'instant' })
+    placed.current = true
+  }, [page])
   return (
-    <div className="min-h-screen md:flex md:h-screen md:overflow-hidden">
-      {/* Sidebar */}
-      <aside className="glass sticky top-4 m-4 hidden h-[calc(100vh-2rem)] w-64 shrink-0 flex-col p-4 md:flex" aria-label="Navigasi utama">
-        <motion.button onClick={onWorld} whileHover={{ x: -3 }} whileTap={{ scale: 0.97 }}
-          className="t-bold mb-5 flex h-8 w-fit shrink-0 cursor-pointer items-center gap-2 self-start px-1 text-sm text-charcoal transition hover:opacity-70 dark:text-white">
-          <ArrowLeft size={16} aria-hidden="true" /> Kembali
-        </motion.button>
-        <div className="mb-3 flex shrink-0 items-center gap-2.5 px-1">
-          <img src={mod.icon} alt="" width="40" height="40" className="h-10 w-10 shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="t-bold truncate text-base leading-tight">{mod.name}</p>
-            <p className="truncate text-[11px] opacity-65">{data.settings.familyName?.trim() || APP_NAME}</p>
-          </div>
-          <IconButton icon={Search} label="Cari (Ctrl+K)" onClick={onSearch} className="shrink-0" />
-        </div>
-        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden py-1 scrollbar-thin">
-          {NAV.map((n) => {
-            const active = page === n.id
-            return (
-              <button key={n.id} onClick={() => go(n.id)} aria-current={active ? 'page' : undefined}
-                className={cx('group flex w-full origin-left items-center gap-3 rounded-xl py-1.5 pl-2 pr-5 text-sm transition-all duration-200 ease-out cursor-pointer',
-                  active ? 'scale-[1.08] t-bold text-rose-dark' : 't-med hover:scale-[1.08] hover:text-rose-dark')}>
-                <NavIcon n={n} active={active} />
-                <span className="min-w-0 truncate text-left">{n.label}</span>
-                {active
-                  ? <motion.span layoutId="navDot" className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-rose" transition={{ type: 'spring', damping: 28, stiffness: 320 }} />
-                  : <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-rose opacity-0 transition-opacity duration-200 group-hover:opacity-60" aria-hidden="true" />}
-              </button>
-            )
-          })}
-        </nav>
-        <div className="glass-strong mt-3 shrink-0 space-y-1.5 p-2">
-          <button onClick={onSettings} title="Profil & pengaturan" className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-1 text-left transition hover:bg-charcoal/5 dark:hover:bg-white/5">
-            <Avatar who={me.id} size={32} />
-            <span className="min-w-0 flex-1">
-              <span translate="no" className="t-med block truncate text-sm leading-tight">{me.name}</span>
-              <span className="block truncate text-[11px] opacity-65">{me.role}</span>
-            </span>
-          </button>
-          <div className="flex items-center justify-between border-t border-charcoal/10 pt-1.5 dark:border-white/10">
-            <ReviewButton />
-            <MusicButton />
-            <LangSwitch up />
-            <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} className="!h-9 !w-9" />
-            <IconButton icon={LogOut} label="Keluar" onClick={signOut} className="!h-9 !w-9" />
-          </div>
-        </div>
-      </aside>
-
-      {/* Header mobile: app bar ringkas (kembali · modul · cari · kabar · profil) */}
-      <header className="app-bar sticky top-0 z-30 flex h-14 items-center gap-1 px-2 md:hidden">
-        <button onClick={onWorld} aria-label="Kembali ke Beranda" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-charcoal active:bg-charcoal/5 dark:text-white dark:active:bg-white/10"><ArrowLeft size={20} /></button>
-        <img src={stillOf(mod.icon)} alt="" className="h-7 w-7 shrink-0" />
-        <span className="t-bold ml-1 min-w-0 flex-1 truncate text-[17px]">{mod.name}</span>
-        <IconButton icon={Search} label="Cari" onClick={onSearch} className="!h-10 !w-10 rounded-full" />
-        <ReviewButton className="!h-10 !w-10" />
-        <button onClick={onSettings} aria-label="Profil & pengaturan" className="ml-0.5 mr-1 shrink-0 cursor-pointer"><Avatar who={me.id} size={30} /></button>
-      </header>
-
-      <main className="min-w-0 flex-1 px-4 pb-28 pt-3 md:flex md:h-screen md:flex-col md:px-6 md:py-4">
-        {/* halaman baru langsung tampil (tanpa menunggu animasi keluar), cukup pudar singkat */}
-        <motion.div key={page} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="page-fit w-full md:min-h-0 md:flex-1 md:overflow-y-auto md:pr-1 scrollbar-thin">
-          {children}
-        </motion.div>
-      </main>
-
-      {/* Tab bar bawah (mobile) */}
-      <nav className="app-tabbar fixed inset-x-0 bottom-0 z-40 flex px-1 pt-1.5 md:hidden" aria-label="Navigasi bawah">
-        {[...NAV.filter((n) => MOBILE_MAIN.includes(n.id)), { id: '__more', label: 'Lainnya', icon: MoreHorizontal }].map((n) => {
-          const active = n.id === '__more' ? !MOBILE_MAIN.includes(page) : page === n.id
+    <>
+      <AnimatePresence>{tip && <motion.span key={tip} aria-hidden="true" className="t-bold pointer-events-none absolute -top-10 left-1/2 whitespace-nowrap rounded-full bg-[var(--label)] px-3.5 py-1.5 text-[13px] text-[var(--bg)]" initial={{ opacity: 0, y: 10, x: '-50%', scale: 0.9 }} animate={{ opacity: 1, y: 0, x: '-50%', scale: 1 }} exit={{ opacity: 0, y: 4, x: '-50%' }} transition={{ type: 'spring', stiffness: 460, damping: 28 }}>{tip}</motion.span>}</AnimatePresence>
+      <button type="button" onClick={onBack} aria-label="Kembali" className="flex h-[52px] w-11 shrink-0 cursor-pointer items-center justify-center rounded-full active:bg-[var(--fill)]"><ChevronLeft size={27} strokeWidth={2.4} aria-hidden="true" /></button>
+      <div ref={row} role="group" aria-label={`Halaman ${mod.name}`} className="dock-pages no-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto">
+        {pages.map((p) => {
+          const on = p.id === page
           return (
-            <button key={n.id} onClick={() => (n.id === '__more' ? setMore(true) : go(n.id))} aria-current={active ? 'page' : undefined} aria-label={n.label}
-              className={cx('group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-0.5 pb-1 text-[11px] transition', active ? 't-bold text-rose-dark' : 't-med opacity-65 hover:opacity-100')}>
-              {/* aktif / disorot: ikon membesar, tanpa latar */}
-              <span className={cx('flex h-8 w-14 items-center justify-center transition-transform duration-200', active ? 'scale-125' : 'group-hover:scale-110 group-active:scale-95')}>{n.img ? <img src={active ? n.img : stillOf(n.img)} alt="" className="h-6 w-6" /> : <n.icon size={20} strokeWidth={1.8} />}</span>
-              <span className="w-full truncate px-1">{shortLabel(n.label)}</span>
+            <button key={p.id} type="button" onClick={() => onPick(p.id)} aria-label={p.label} aria-current={on ? 'page' : undefined} className="relative flex h-[54px] min-w-[50px] flex-1 cursor-pointer items-center justify-center transition active:scale-90">
+              <img src={p.img} alt="" draggable="false" className={cx('h-9 w-9 transition-transform duration-300 ease-[cubic-bezier(.34,1.6,.6,1)]', on ? '-translate-y-[3px] scale-110' : 'scale-[.88] opacity-70')} />
+              <i className={cx('absolute bottom-[3px] h-1 w-1 rounded-full bg-[var(--solid)] transition-opacity', !on && 'opacity-0')} />
             </button>
           )
         })}
-      </nav>
-
-      <AnimatePresence>
-        {more && (
-          <motion.div className="fixed inset-0 z-50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="absolute inset-0 bg-charcoal/40 md:bg-charcoal/30 md:backdrop-blur-sm" onClick={() => setMore(false)} />
-            <motion.div className="modal-glass absolute inset-x-0 bottom-0 grid max-h-[85vh] grid-cols-3 gap-2 overflow-y-auto !rounded-b-none !rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
-              <span className="col-span-3 mx-auto -mt-1 mb-1 h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
-              {NAV.filter((n) => !MOBILE_MAIN.includes(n.id)).map((n) => (
-                <button key={n.id} onClick={() => go(n.id)} className={cx('group flex flex-col items-center gap-1.5 rounded-2xl p-3 text-xs cursor-pointer', page === n.id ? 't-bold text-rose-dark' : 't-med')}>
-                  {n.img ? <img src={page === n.id ? n.img : stillOf(n.img)} alt="" className={cx('h-9 w-9 transition-transform duration-200', page === n.id ? 'scale-125' : 'group-hover:scale-110')} /> : <n.icon size={20} strokeWidth={1.6} className={cx('transition-transform duration-200', page === n.id ? 'scale-125' : 'group-hover:scale-110')} />}<span className="w-full truncate">{n.label}</span>
-                </button>
-              ))}
-              <div className="col-span-3 mt-1 border-t border-charcoal/10 pt-3 dark:border-white/10"><QuickPrefs up /></div>
-              <button onClick={() => { setMore(false); onWorld() }} className="col-span-3 t-bold mt-1 flex h-10 items-center justify-start gap-1.5 px-2 text-sm text-charcoal dark:text-white cursor-pointer"><ArrowLeft size={14} /> Kembali ke Beranda</button>
-              <button onClick={() => { setMore(false); signOut() }} className="col-span-3 flex items-center justify-center gap-1.5 text-xs opacity-60 cursor-pointer"><LogOut size={12} /> Keluar</button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+      </div>
+    </>
   )
 }
 
+/** view: tab, 'reports', atau id modul · tab: tab asal halaman ini */
+export function Shell({ view, page, tab, onTab, onEnter, onReports, onSearch, setPage, children }) {
+  const { me, data } = useStore()
+  const mod = moduleById(view)
+  const allowed = me?.member ? MODULES.filter((m) => me.modules.includes(m.id)) : MODULES
+  const ids = allowed.map((m) => m.id)
+  const quick = QUICK.filter((q) => ids.includes(q.module))
+  const late = useMemo(() => getReminders(data, { days: 0, modules: ids }).filter((r) => r.overdue).length, [data, ids.join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  const inbox = useInbox()
+  const reduce = useReducedMotion()
 
-/** Halaman profil umum (pengaturan keluarga) — berdiri sendiri, tidak di dalam modul */
-export function ProfileShell({ onWorld, title, children }) {
-  const { theme, toggleTheme, signOut } = useStore()
+  const [nav, setNav] = useState(null) // aksi "tambah" halaman ini { label, run }, diisi PageHeader
+  const [slot, setSlot] = useState(null)
+  const [adding, setAdding] = useState(false)
+
+  const key = `${view}/${page}`
+  const depth = depthOf(view, page)
+  const last = useRef({ key, depth, from: 0 })
+  // maju = datang dari kanan, mundur = dari kiri, pindah tab = cukup memudar
+  if (last.current.key !== key) last.current = { key, depth, from: Math.sign(depth - last.current.depth) * 56 }
+
+  const pages = useMemo(() => (mod ? navFor(view) : null), [mod, view])
+  const ctx = useMemo(() => ({ slot, setNav }), [slot])
+  const add = nav ?? (quick.length ? { label: 'Tambah cepat', run: () => setAdding(true) } : null)
+  const badge = { agenda: late, account: inbox }
+  // nama halaman modul muncul sebentar di atas bilah saat berpindah
+  const [tip, setTip] = useState(null)
+  useEffect(() => {
+    if (!mod) return setTip(null)
+    setTip(page === 'home' ? mod.name : pages.find((p) => p.id === page)?.label)
+    const t = setTimeout(() => setTip(null), 1500)
+    return () => clearTimeout(t)
+  }, [mod, page, pages])
+
+  const item = (active) => cx('flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 text-left text-sm transition', active ? 't-med bg-[var(--fill)] text-rose-dark' : 'hover:bg-[var(--fill)]')
   return (
-    <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden">
-      {/* Ponsel: app bar sama dengan halaman modul */}
-      <header className="app-bar sticky top-0 z-30 flex h-14 items-center gap-1 px-2 md:hidden">
-        <button onClick={onWorld} aria-label="Kembali ke Beranda" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-charcoal active:bg-charcoal/5 dark:text-white dark:active:bg-white/10"><ArrowLeft size={20} /></button>
-        <span className="t-bold ml-1 min-w-0 flex-1 truncate text-[17px]">{title}</span>
-        <ReviewButton className="!h-10 !w-10" />
-      </header>
-      <header className="hidden w-full shrink-0 items-center justify-between gap-3 px-8 pt-4 md:flex">
-        <motion.button onClick={onWorld} whileHover={{ x: -3 }} whileTap={{ scale: 0.97 }}
-          className="t-bold flex h-10 cursor-pointer items-center gap-2 px-1 text-sm text-charcoal transition hover:opacity-70 dark:text-white">
-          <ArrowLeft size={16} aria-hidden="true" /> Kembali
-        </motion.button>
-        <div className="flex items-center gap-1.5">
-          <ReviewButton />
-          <MusicButton />
-          <LangSwitch />
-          <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
-          <IconButton icon={LogOut} label="Keluar" onClick={signOut} />
+    <ShellCtx.Provider value={ctx}>
+      <div className="min-h-screen md:flex md:h-screen md:overflow-hidden">
+        {/* ── Layar lebar: bilah samping ── */}
+        <aside className="m-3 hidden w-[260px] shrink-0 flex-col card p-3 md:flex" aria-label="Navigasi utama">
+          <div className="flex shrink-0 items-center gap-2.5 px-1.5 pb-3 pt-1">
+            <FamilyLogo editable={!me?.member} />
+            <FamilyName as="p" editable={!me?.member} className="text-[17px]" />
+          </div>
+          <button type="button" onClick={onSearch} className="mb-2 flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-[12px] bg-[var(--fill)] px-2.5 text-left text-sm text-[var(--label2)]">
+            <Search size={16} aria-hidden="true" /><span className="flex-1">Cari</span><kbd className="font-sans text-xs opacity-80">Ctrl K</kbd>
+          </button>
+          <nav className="min-h-0 flex-1 overflow-y-auto scrollbar-thin" aria-label="Menu">
+            {[TABS[0], TABS[2]].map((t) => (
+              <button key={t.id} type="button" onClick={() => onTab(t.id)} aria-current={view === t.id ? 'page' : undefined} className={cx(item(view === t.id), 'h-10')}>
+                <span className="mx-0.5 shrink-0"><Solid d={t.d} size={20} /></span><span className="flex-1">{t.label}</span>
+                {t.id === 'agenda' && late > 0 && <span className="t-bold flex h-5 min-w-5 items-center justify-center rounded-full bg-sun px-1.5 text-[11px] text-[#2A1E00]">{late}</span>}
+              </button>
+            ))}
+            <button type="button" onClick={() => onReports()} aria-current={view === 'reports' ? 'page' : undefined} className={cx(item(view === 'reports'), 'h-10')}><BarChart3 size={19} strokeWidth={1.9} aria-hidden="true" className="mx-0.5 shrink-0" />Laporan</button>
+            <p className="t-med px-2.5 pb-1 pt-4 text-xs text-[var(--label2)]">Modul</p>
+            {allowed.map((m) => (
+              <div key={m.id}>
+                <button type="button" onClick={() => onEnter(m.id)} aria-current={view === m.id && page === 'home' ? 'page' : undefined} className={cx(item(view === m.id && page === 'home'), 'h-9')}>
+                  <img src={m.icon} alt="" className="h-6 w-6 shrink-0" /><span className={cx('truncate', view === m.id && 't-med')}>{m.name}</span>
+                </button>
+                {view === m.id && pages.filter((p) => p.id !== 'home').map((p) => (
+                  <button key={p.id} type="button" onClick={() => setPage(p.id)} aria-current={page === p.id ? 'page' : undefined} className={cx(item(page === p.id), 'h-8 pl-[42px] text-[13px]')}><span className="truncate">{p.label}</span></button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="mt-2 flex shrink-0 items-center gap-1 border-t-[.5px] border-[var(--line)] pt-2">
+            <button type="button" onClick={() => onTab('account')} aria-current={view === 'account' ? 'page' : undefined} className={cx(item(view === 'account'), 'h-12 flex-1')}>
+              <Avatar who={me.id} size={32} ring={false} />
+              <span className="min-w-0 flex-1"><span translate="no" className="block truncate leading-tight">{me.name}</span><span className="block truncate text-xs text-[var(--label2)]">{me.role}</span></span>
+            </button>
+            <ReviewButton />
+          </div>
+        </aside>
+
+        {/* bagian jam & baterai: isi yang digulir lewat di belakangnya */}
+        <div aria-hidden="true" className="status-strip fixed inset-x-0 top-0 z-30 md:hidden" />
+
+        <main className="relative min-w-0 flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+112px)] pt-[calc(env(safe-area-inset-top)+12px)] md:flex md:h-screen md:flex-col md:pb-0 md:pl-3 md:pr-6 md:pt-5">
+          <motion.div key={key} initial={{ opacity: 0, x: last.current.from }} animate={{ opacity: 1, x: 0 }} transition={{ duration: last.current.from ? 0.34 : 0.18, ease: [0.32, 0.72, 0, 1] }} className="page-fit w-full md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-24 md:pr-1 scrollbar-thin">
+            {children}
+            <div ref={setSlot} className="page-more mx-auto max-w-6xl" />
+          </motion.div>
+          {add && <button type="button" onClick={add.run} className="t-med absolute bottom-6 right-8 z-30 hidden h-[52px] cursor-pointer items-center gap-2 rounded-full bg-[var(--solid)] pl-4 pr-6 text-[15px] text-white shadow-[0_10px_26px_-8px_rgba(0,0,0,.4)] transition hover:brightness-110 active:scale-95 md:flex"><Plus size={22} strokeWidth={2.2} aria-hidden="true" /><span>{add.label}</span></button>}
+        </main>
+
+        {/* ── Ponsel: bilah mengambang ── */}
+        <div className="tab-dock fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[460px] items-center gap-2 px-3 md:hidden">
+          <nav className="bar-glass relative flex h-[62px] min-w-0 flex-1 items-center rounded-full p-1" aria-label="Navigasi utama">
+            {mod ? <ModuleDock key={view} mod={mod} pages={pages} page={page} tip={tip} onPick={setPage} onBack={() => (page === 'home' ? onTab(tab) : setPage('home'))} />
+              : TABS.map((t) => {
+                const on = tab === t.id
+                return (
+                  <button key={t.id} type="button" onClick={() => onTab(t.id)} aria-current={on ? 'page' : undefined} aria-label={t.id === 'agenda' && late ? `Agenda, ${late} terlewat` : t.id === 'account' && inbox ? `Akun, ${inbox} kabar baru` : t.label}
+                    className={cx('relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-full transition-colors', on ? 'text-rose-dark' : 'text-[var(--icon)]')}>
+                    {on && <motion.span layoutId="tab-pill" className="absolute inset-0 -z-10 rounded-full bg-[var(--pill)]" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                    <motion.span className="relative" animate={on && !reduce ? { y: [0, -5, 0], scale: [1, 1.14, 1] } : {}} transition={{ duration: 0.38 }}><Solid d={t.d} size={23} /><Badge n={badge[t.id]} /></motion.span>
+                    <span className="t-med text-[11px] leading-none">{t.label}</span>
+                  </button>
+                )
+              })}
+          </nav>
+          {add && <button type="button" onClick={add.run} aria-label={add.label} className="flex h-[62px] w-[62px] shrink-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full bg-[var(--solid)] text-white shadow-[0_8px_20px_-6px_rgba(0,120,50,.6)] transition active:scale-90"><Plus size={25} strokeWidth={3} aria-hidden="true" /><span className="t-bold text-[11px] leading-none">Catat</span></button>}
         </div>
-      </header>
-      <main className="page-fit w-full px-4 pb-8 pt-3 md:pt-4 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8 md:pb-4 scrollbar-thin">
-        {children}
-      </main>
-    </div>
+      </div>
+
+      <Modal open={adding} onClose={() => setAdding(false)} title="Catat apa?">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-5 pb-2 pt-1">
+          {quick.map((q, i) => (
+            <motion.button key={q.label} type="button" onClick={() => { setAdding(false); onEnter(q.module, q.col, { new: true, tab: q.tab }) }} className="flex min-w-0 cursor-pointer flex-col items-center gap-2" initial={reduce ? false : { opacity: 0, scale: 0.6, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.1 + i * 0.03 }} whileTap={{ scale: 0.9 }}>
+              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-[20px] bg-[var(--wash)]"><img src={q.img ?? COL_IMG[q.col]} alt="" draggable="false" className="h-12 w-12" /></span>
+              <span className="t-med w-full truncate text-center text-[13px] leading-tight">{q.label}</span>
+            </motion.button>
+          ))}
+        </div>
+      </Modal>
+    </ShellCtx.Provider>
   )
 }

@@ -4,7 +4,7 @@ import { isLive } from './finance'
 import { isPaid, vendorPayments } from './premarital'
 
 // Koleksi catatan masa lalu (diurutkan terbaru dulu, bukan pengingat)
-export const PAST_COLS = new Set(['fin_tx', 'checkins', 'milestones', 'growth', 'health_records', 'study', 'fin_zis', 'pregnancy'])
+export const PAST_COLS = new Set(['fin_tx', 'checkins', 'milestones', 'growth', 'health_records', 'study', 'fin_zis', 'pregnancy', 'diary'])
 // Tanggal yang berulang tiap tahun
 export const ANNUAL = { relatives: 'birthday', anniversaries: 'date', children: 'birth' }
 /** Tanggal tambahan di satu catatan yang juga perlu diingatkan: [kolom, label, bisa terlewat?]
@@ -36,14 +36,14 @@ const nextAnnual = (date) => {
 
 /* ── Agenda: semua tanggal yang diisi di aplikasi, dengan kategori warna ── */
 export const AGENDA_KINDS = {
-  wedding: { label: 'Pernikahan', color: '#E2546A' },
-  lamaran: { label: 'Lamaran', color: '#D99A1E' },
-  event: { label: 'Jadwal & acara', color: '#4C86E8' },
-  task: { label: 'Tugas & target', color: '#2FA37A' },
-  money: { label: 'Tagihan & keuangan', color: '#EE7D3B' },
-  health: { label: 'Kesehatan & anak', color: '#9B6AD6' },
-  family: { label: 'Keluarga & momen', color: '#E064A0' },
-  other: { label: 'Lain-lain', color: '#8A8F98' },
+  wedding: { label: 'Pernikahan', color: 'var(--ac)' },
+  lamaran: { label: 'Lamaran', color: 'var(--ac)' },
+  event: { label: 'Jadwal & acara', color: 'var(--ac)' },
+  task: { label: 'Tugas & target', color: 'var(--ac)' },
+  money: { label: 'Tagihan & keuangan', color: 'var(--ac)' },
+  health: { label: 'Kesehatan & anak', color: 'var(--ac)' },
+  family: { label: 'Keluarga & momen', color: 'var(--ac)' },
+  other: { label: 'Lain-lain', color: '#8E8E93' },
 }
 const COL_KIND = { family_events: 'event', school: 'event', meals: 'other', documents: 'other', legacy: 'other', contacts: 'other' }
 const MOD_KIND = { finance: 'money', operations: 'task', kids: 'health', health: 'health', marriage: 'family', circle: 'family', travel: 'event', games: 'event', goals: 'task', faith: 'task', home: 'task', vault: 'other', conflict: 'other' }
@@ -90,7 +90,8 @@ export function getAgenda(data, { from, to, modules, overdue = false } = {}) {
       if (ANNUAL[col]) {
         // anniversary otomatis dari tanggal akad: tahun pernikahannya sendiri sudah tampil sebagai "Akad nikah"
         for (let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++) if (!(it.auto && y === Number(raw.slice(0, 4)))) add({ ...base, when: `${y}${raw.slice(4)}` })
-      } else add({ ...base, when: raw, done: def.done ? !!it[def.done] : false, actionable: true })
+      // acara tanpa tanda selesai (agenda, sekolah, jadwal main) yang sudah lewat bukan tunggakan
+      } else add({ ...base, when: raw, done: def.done ? !!it[def.done] : false, actionable: !!def.done || kind !== 'event' })
     }
   }
   if (allow('premarital')) {

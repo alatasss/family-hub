@@ -3,21 +3,7 @@ import {
   ReceiptText, CalendarDays, Baby, Stethoscope, Ruler, Syringe, School, Star, FileText, Phone, ScrollText, Heart,
   WalletCards, MessageCircleHeart, CalendarHeart, Activity, Pill, Wrench, Boxes, Car, BookOpen, BookMarked, Sparkles, Users, Coins, Plane, Luggage, Gamepad2, Trophy, Languages, Handshake, NotebookPen,
 } from 'lucide-react'
-import premarital from '../assets/icons/premarital.svg'
-import finance from '../assets/icons/finance.svg'
-import goals from '../assets/icons/goals.svg'
-import operations from '../assets/icons/operations.svg'
-import kids from '../assets/icons/kids.svg'
-import vault from '../assets/icons/vault.svg'
-import marriage from '../assets/icons/marriage.svg'
-import health from '../assets/icons/health.svg'
-import home from '../assets/icons/home.svg'
-import faith from '../assets/icons/faith.svg'
-import circle from '../assets/icons/circle.svg'
-import travel from '../assets/icons/travel.svg'
-import games from '../assets/icons/games.svg'
-import conflict from '../assets/icons/conflict.svg'
-import diary from '../assets/icons/diary.svg'
+import { ART } from './illus'
 import { TRANSFER, INCOME_CATS, EXPENSE_CATS, WALLET_KINDS } from '../lib/finance'
 
 const opt = (...a) => a
@@ -258,21 +244,21 @@ export const COLLECTIONS = {
 
 /* ── Modul (pulau di World) ───────────────────────────────────── */
 export const MODULES = [
-  { id: 'premarital', name: 'Pra-nikah', desc: 'Persiapan menuju akad.', icon: premarital },
-  { id: 'finance', name: 'Keuangan', desc: 'Kas, dompet, tabungan, cicilan, aset.', icon: finance, cols: ['fin_tx', 'fin_wallets', 'fin_accounts', 'fin_debts', 'fin_zis', 'fin_insurance', 'fin_assets'] },
-  { id: 'goals', name: 'Goals', desc: 'Mimpi keluarga + tenggat.', icon: goals, cols: ['goals'] },
-  { id: 'operations', name: 'Operasional', desc: 'Tugas, menu, belanja, tagihan.', icon: operations, cols: ['chores', 'meals', 'groceries', 'bills', 'family_events'] },
-  { id: 'kids', name: 'Anak', desc: 'Tumbuh kembang & sekolah.', icon: kids, cols: ['children', 'pregnancy', 'growth', 'immunization', 'school', 'milestones'] },
-  { id: 'vault', name: 'Brankas', desc: 'Dokumen, kontak, wasiat.', icon: vault, cols: ['documents', 'contacts', 'legacy'] },
-  { id: 'marriage', name: 'Pernikahan', desc: 'Date night & check-in.', icon: marriage, cols: ['date_nights', 'checkins', 'anniversaries'] },
-  { id: 'health', name: 'Kesehatan', desc: 'Rekam medis & obat.', icon: health, cols: ['health_records', 'medications'] },
-  { id: 'home', name: 'Rumah', desc: 'Perawatan & kendaraan.', icon: home, cols: ['maintenance', 'inventory', 'vehicles'] },
-  { id: 'faith', name: 'Ibadah', desc: 'Target, hafalan, kajian.', icon: faith, cols: ['worship_goals', 'memorization', 'study', 'prayers'] },
-  { id: 'circle', name: 'Silsilah', short: 'Silsilah', desc: 'Kerabat & silaturahmi.', icon: circle, cols: ['relatives', 'arisan'] },
-  { id: 'travel', name: 'Liburan', desc: 'Rencana & bawaan.', icon: travel, cols: ['trips', 'packing'] },
-  { id: 'games', name: 'Games', desc: 'Permainan & jadwal main.', icon: games, cols: ['games', 'game_nights'], pages: [{ id: 'word_catch', label: 'Tangkap Kata', icon: Languages }] },
-  { id: 'conflict', name: 'Catatan Konflik', short: 'Konflik', desc: 'Catat & selesaikan bersama.', icon: conflict, cols: ['conflicts'] },
-  { id: 'diary', name: 'Diary', desc: 'Cerita & suasana hati.', icon: diary, cols: ['diary'] },
+  { id: 'premarital', name: 'Pra-nikah', desc: 'Persiapan menuju akad.', icon: ART.premarital },
+  { id: 'finance', name: 'Keuangan', desc: 'Kas, dompet, tabungan, cicilan, aset.', icon: ART.finance, cols: ['fin_tx', 'fin_wallets', 'fin_accounts', 'fin_debts', 'fin_zis', 'fin_insurance', 'fin_assets'] },
+  { id: 'goals', name: 'Goals', desc: 'Mimpi keluarga + tenggat.', icon: ART.goals, cols: ['goals'] },
+  { id: 'operations', name: 'Operasional', desc: 'Tugas, menu, belanja, tagihan.', icon: ART.operations, cols: ['chores', 'meals', 'groceries', 'bills', 'family_events'] },
+  { id: 'kids', name: 'Anak', desc: 'Tumbuh kembang & sekolah.', icon: ART.kids, cols: ['children', 'pregnancy', 'growth', 'immunization', 'school', 'milestones'] },
+  { id: 'vault', name: 'Brankas', desc: 'Dokumen, kontak, wasiat.', icon: ART.vault, cols: ['documents', 'contacts', 'legacy'] },
+  { id: 'marriage', name: 'Pernikahan', desc: 'Date night & check-in.', icon: ART.marriage, cols: ['date_nights', 'checkins', 'anniversaries'] },
+  { id: 'health', name: 'Kesehatan', desc: 'Rekam medis & obat.', icon: ART.health, cols: ['health_records', 'medications'] },
+  { id: 'home', name: 'Rumah', desc: 'Perawatan & kendaraan.', icon: ART.home, cols: ['maintenance', 'inventory', 'vehicles'] },
+  { id: 'faith', name: 'Ibadah', desc: 'Target, hafalan, kajian.', icon: ART.faith, cols: ['worship_goals', 'memorization', 'study', 'prayers'] },
+  { id: 'circle', name: 'Silsilah', short: 'Silsilah', desc: 'Kerabat & silaturahmi.', icon: ART.circle, cols: ['relatives', 'arisan'] },
+  { id: 'travel', name: 'Liburan', desc: 'Rencana & bawaan.', icon: ART.travel, cols: ['trips', 'packing'] },
+  { id: 'games', name: 'Games', desc: 'Permainan & jadwal main.', icon: ART.games, cols: ['games', 'game_nights'], pages: [{ id: 'word_catch', label: 'Tangkap Kata', icon: Languages }] },
+  { id: 'conflict', name: 'Catatan Konflik', short: 'Konflik', desc: 'Catat & selesaikan bersama.', icon: ART.conflict, cols: ['conflicts'] },
+  { id: 'diary', name: 'Diary', desc: 'Cerita & suasana hati.', icon: ART.diary, cols: ['diary'] },
 ]
 export const moduleById = (id) => MODULES.find((m) => m.id === id)
 

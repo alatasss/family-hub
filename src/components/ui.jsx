@@ -1,19 +1,22 @@
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe, ChevronDown, Users } from 'lucide-react'
+import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { CheckCircle2, Info, Trash2, X, AlertTriangle, Globe, ChevronDown, Users, Plus, Search } from 'lucide-react'
 import { illuOf } from '../data/illus'
 import { LANGS, useLang } from '../lib/i18n'
-import { useEffect, useRef, useState } from 'react'
+import { Children, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store/store'
 import { USERS } from '../data/constants'
 import { cx, rupiah } from '../lib/utils'
 import { prefs } from '../store/adapter'
+import { useBack } from '../lib/back'
+import { ShellCtx, usePhone } from '../lib/shell'
+import { Cell, Group, Switch } from './ios'
 
 export const Glass = ({ as: Tag = 'div', className, hover, strong, children, ...p }) => (
   <Tag className={cx(strong ? 'glass-strong' : 'glass', hover && 'glass-hover', className)} {...p}>{children}</Tag>
 )
 
-export const IconBadge = ({ icon: Icon, size = 40, className, tone = 'pink', color }) => (
+export const IconBadge = ({ icon: Icon, size = 40, className, tone = 'mint', color }) => (
   <span
     className={cx('inline-flex shrink-0 items-center justify-center rounded-full', !color && `tone-${tone} tone-bg tone-fg`, className)}
     style={{ width: size, height: size, ...(color ? { background: color + '22', color } : {}) }}
@@ -27,11 +30,11 @@ const textOf = (c) => [].concat(c).filter((x) => typeof x === 'string' || typeof
 export const Button = ({ variant = 'primary', className, children, icon: Icon, size = 'md', ...p }) => (
   <button title={Icon ? textOf(children) || undefined : undefined}
     className={cx(
-      'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl t-med transition-all duration-300 disabled:opacity-50 cursor-pointer',
-      size === 'sm' ? 'h-8 px-3 text-xs sm:h-9 sm:px-3.5' : 'h-9 px-3.5 text-[13px] sm:h-10 sm:px-4 sm:text-sm',
-      variant === 'primary' && 'bg-[#22865F] text-white shadow-[0_10px_22px_-12px_rgba(34,134,95,0.9)] hover:brightness-110 active:brightness-95',
-      variant === 'ghost' && 'glass-strong text-rose-dark hover:border-rose/40 hover:bg-rose/5',
-      variant === 'danger' && 'bg-red-500/85 text-white hover:bg-red-500',
+      'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full t-med transition duration-200 active:scale-[.97] disabled:opacity-50 cursor-pointer',
+      size === 'sm' ? 'h-9 px-4 text-sm' : 'h-11 px-5 text-base md:h-10 md:text-sm',
+      variant === 'primary' && 'bg-[var(--solid)] text-white hover:brightness-110',
+      variant === 'ghost' && 'bg-[var(--fill)] text-rose-dark hover:brightness-95',
+      variant === 'danger' && 'bg-blush text-white hover:brightness-110',
       className,
     )}
     {...p}
@@ -44,14 +47,14 @@ export const Button = ({ variant = 'primary', className, children, icon: Icon, s
 /** Tombol aksi berikon 32px (tambah, ubah, atur, buka): satu bentuk untuk semua kartu. Nama tampil sebagai tooltip. */
 export const ActIcon = ({ icon: I, label, primary, className, ...p }) => (
   <button type="button" aria-label={label} title={label} {...p}
-    className={cx('inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition disabled:cursor-default disabled:opacity-40',
-      primary ? 'bg-[#22865F] text-white' : 'bg-rose/10 text-rose-dark dark:text-[#7FD3B0]', 'hover:scale-110 active:scale-95', className)}>
+    className={cx('inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition disabled:cursor-default disabled:opacity-40',
+      primary ? 'bg-[var(--solid)] text-white' : 'bg-[var(--fill)] text-rose-dark', 'active:scale-95', className)}>
     <I size={18} strokeWidth={2} aria-hidden="true" />
   </button>
 )
 
 export const IconButton = ({ icon: Icon, label, className, ...p }) => (
-  <button aria-label={label} title={label} className={cx('inline-flex h-9 w-9 items-center justify-center rounded-xl transition hover:bg-white/40 dark:hover:bg-white/10 cursor-pointer', className)} {...p}>
+  <button aria-label={label} title={label} className={cx('inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-[var(--fill)] cursor-pointer', className)} {...p}>
     <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
   </button>
 )
@@ -66,11 +69,11 @@ export const Avatar = ({ who, size = 28, ring = true }) => {
     )
   }
   const u = USERS[who] ?? USERS.berdua
-  if (u.photo) return <img src={u.photo} alt="" title={u.name} className={cx('shrink-0 rounded-full object-cover', ring && 'ring-2 ring-white dark:ring-white/20')} style={{ width: size, height: size }} />
+  if (u.photo) return <img src={u.photo} alt="" title={u.name} className={cx('shrink-0 rounded-full object-cover', ring && 'ring-2 ring-[var(--card)]')} style={{ width: size, height: size }} />
   return (
     <span
       title={u.name}
-      className={cx('inline-flex shrink-0 items-center justify-center rounded-full text-white t-bold leading-none', ring && 'ring-2 ring-white dark:ring-white/20')}
+      className={cx('inline-flex shrink-0 items-center justify-center rounded-full text-white t-bold leading-none', ring && 'ring-2 ring-[var(--card)]')}
       style={{ width: size, height: size, fontSize: size * 0.42, background: u.color }}
     >
       {u.initial}
@@ -78,8 +81,10 @@ export const Avatar = ({ who, size = 28, ring = true }) => {
   )
 }
 
-export const Pill = ({ children, color = '#D95F6B', className }) => (
-  <span className={cx('inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] leading-none t-med', className)} style={{ background: color + '1F', color }}>
+// label kecil: hijau = beres, merah = perlu tindakan, selain itu abu-abu
+const PILL_TONE = { 'var(--ac)': 'bg-[var(--solid)]/12 text-rose-dark', '#C9303E': 'bg-blush/12 text-blush-dark' }
+export const Pill = ({ children, color = '#6B6B70', className }) => (
+  <span className={cx('inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] leading-none t-med', PILL_TONE[color] ?? 'bg-[var(--fill)] text-[var(--label2)]', className)}>
     {children}
   </span>
 )
@@ -90,37 +95,28 @@ export const Pill = ({ children, color = '#D95F6B', className }) => (
  * Label / badge  : 11px t-med          · Angka besar : t-bold 24px (text-2xl)
  */
 
-/** Label info bulat 1 baris */
-export const InfoLabel = ({ icon: Icon, tone = 'green', children, className }) => (
-  <span className={cx('t-med inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-xs',
-    tone === 'pink' ? 'bg-rose/12 text-rose-dark' : tone === 'peach' ? 'bg-[#FFD3B6]/45 text-[#B5653A] dark:bg-[#FFD3B6]/15 dark:text-[#FFD3B6]' : 'bg-[#62BE9A]/12 text-[#3E9C78]', className)}>
-    {Icon && <Icon size={14} className="shrink-0" aria-hidden="true" />}
-    <span className="truncate">{children}</span>
-  </span>
-)
-
-/** Kepala halaman: ikon pink diam, judul 1 baris, keterangan sebagai label info */
-export const PageHeader = ({ icon: Icon, img, title, subtitle, badge, actions, info }) => (
-  <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-wrap">
-    <div className="flex min-w-0 flex-1 items-center gap-3 sm:min-w-[min(100%,16rem)]">
-      {(img || illuOf(Icon))
-        ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-9 w-9 shrink-0 md:h-12 md:w-12" draggable="false" />
-        : Icon && <Icon size={28} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-rose-dark" />}
-      <div className="min-w-0 flex-1">
-        {/* satu baris: judul + subjudul sebagai badge kecil di sebelahnya */}
-        <div className="flex min-w-0 items-center gap-2">
-          {/* judul utuh lebih dulu; badge yang mengalah (terpotong …) bila tidak muat */}
-          <h1 className="t-bold max-w-full shrink-0 truncate text-xl leading-tight sm:text-[28px] md:text-[32px]">{title}</h1>
-          {subtitle && <span className="t-med inline-flex h-6 min-w-0 shrink items-center rounded-full bg-[#62BE9A]/12 px-2.5 text-[11px] text-[#2F7D5E] dark:text-[#7FD3B0] sm:h-7 sm:text-xs"><span className="truncate">{subtitle}</span></span>}
-          {badge}
-        </div>
-        {info && <div className="mt-1 flex min-w-0 items-center gap-2 md:mt-1.5">{info}</div>}
-      </div>
-    </div>
-    {/* ponsel: satu baris dengan judul; tombol berikon tampil sebagai ikon saja (index.css .page-actions) */}
-    {actions && <div className="page-actions flex shrink-0 items-center gap-2">{actions}</div>}
-  </div>
-)
+const flat = (n) => Children.toArray(n).flatMap((c) => (c?.type === Fragment ? flat(c.props.children) : [c]))
+/** Halaman tidak punya kepala: judul hanya untuk pembaca layar. Aksi "tambah" menjadi tombol + di tab bar,
+ *  aksi lain (ekspor, cetak, ubah) menjadi baris di bagian paling bawah halaman. Letaknya diatur components/Layout.jsx. */
+export function PageHeader({ title, actions }) {
+  const { slot, setNav } = useContext(ShellCtx) ?? {}
+  const list = flat(actions)
+  const main = list.find((c) => c.props?.icon === Plus)
+  const rest = list.filter((c) => c !== main)
+  const label = main ? textOf(main.props.children) : ''
+  const run = useRef(null)
+  run.current = main?.props.onClick
+  useLayoutEffect(() => {
+    setNav?.(label ? { label, run: () => run.current?.() } : null)
+    return () => setNav?.(null)
+  }, [setNav, label])
+  return (
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {slot && rest.length > 0 && createPortal(<Group>{rest.map((c) => <Cell key={textOf(c.props.children)} icon={c.props.icon} title={textOf(c.props.children)} onClick={c.props.onClick} disabled={c.props.disabled} chevron={false} />)}</Group>, slot)}
+    </>
+  )
+}
 
 /** Kartu yang bisa dibuka-tutup. Pilihan terakhir diingat per perangkat; di ponsel bisa mulai tertutup. */
 const isPhone = () => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767.98px)').matches
@@ -142,11 +138,11 @@ export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = t
       <div className="flex min-h-8 shrink-0 items-center gap-2">
         <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
           <TitleIcon icon={icon} img={img} tone={tone} />
-          <span className="t-bold truncate text-sm">{title}</span>
+          <span className="t-bold truncate text-[17px] md:text-[15px]">{title}</span>
         </button>
         {right && <div className="card-action">{right}</div>}
         <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? `Tutup ${title}` : `Buka ${title}`}
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] opacity-55 transition hover:bg-charcoal/5 hover:opacity-90 dark:hover:bg-white/10">
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-65 transition hover:bg-[var(--fill)]">
           <ChevronDown size={16} aria-hidden="true" className={cx('transition-transform', open && 'rotate-180')} />
         </button>
       </div>
@@ -156,15 +152,15 @@ export function Collapsible({ id, title, icon, img, tone, right, defaultOpen = t
 }
 
 /** Judul kartu: ikon dalam kotak kecil berwarna + teks tebal 14px */
-export const TitleIcon = ({ icon: Icon, img, tone = 'pink' }) => {
+export const TitleIcon = ({ icon: Icon, img, tone = 'mint' }) => {
   const src = img || illuOf(Icon)
   if (src) return <img src={src} alt="" aria-hidden="true" className="h-6 w-6 shrink-0" draggable="false" />
   return Icon ? <span className={`tone-${tone} tone-fg flex shrink-0 items-center`}><Icon size={17} strokeWidth={2} aria-hidden="true" /></span> : null
 }
 
-export const CardTitle = ({ icon: Icon, img, children, right, tone = 'pink' }) => (
+export const CardTitle = ({ icon: Icon, img, children, right, tone = 'mint' }) => (
   <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
-    <h2 className="t-bold flex min-w-0 items-center gap-2 text-sm">
+    <h2 className="t-bold flex min-w-0 items-center gap-2 text-[17px] md:text-[15px]">
       <TitleIcon icon={Icon} img={img} tone={tone} />
       <span className="truncate">{children}</span>
     </h2>
@@ -173,14 +169,24 @@ export const CardTitle = ({ icon: Icon, img, children, right, tone = 'pink' }) =
 )
 
 export const Empty = ({ icon: Icon, img, title, text, action }) => (
-  <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+  <div className="flex flex-col items-center justify-center px-6 py-8 text-center">
     <div className="relative mb-3">
-      {(img || illuOf(Icon)) ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-16 w-16" draggable="false" /> : <IconBadge icon={Icon} size={52} tone="pink" />}
+      {(img || illuOf(Icon)) ? <img src={img || illuOf(Icon)} alt="" aria-hidden="true" className="h-20 w-20" draggable="false" /> : <IconBadge icon={Icon} size={52} tone="mint" />}
     </div>
-    <p className="t-bold text-sm">{title}</p>
-    {text && <p className="mt-1 max-w-xs text-xs opacity-65">{text}</p>}
+    <p className="t-bold text-[17px]">{title}</p>
+    {text && <p className="mt-1 max-w-xs text-sm text-[var(--label2)]">{text}</p>}
     {action && <div className="mt-4">{action}</div>}
   </div>
+)
+
+/** Kolom cari kapsul, seperti di aplikasi iPhone */
+export const SearchField = ({ label, value, onChange, className }) => (
+  <label className={cx('relative block min-w-0', className)}>
+    <span className="sr-only">{label}</span>
+    <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--label2)]" />
+    <input type="search" enterKeyHint="search" className="h-11 w-full appearance-none rounded-full bg-[var(--fill)] pl-11 pr-11 text-base outline-none placeholder:text-[var(--label2)] focus:ring-2 focus:ring-[var(--solid)] md:h-10 md:text-sm [&::-webkit-search-cancel-button]:hidden" placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    {value && <button type="button" onClick={(e) => { e.preventDefault(); onChange('') }} aria-label="Hapus pencarian" className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center text-[var(--label2)]"><X size={17} aria-hidden="true" /></button>}
+  </label>
 )
 
 /** Input nominal rupiah: ada awalan "Rp" dan titik ribuan otomatis (1.500.000). onChange menerima angka mentah ("1500000"). */
@@ -217,11 +223,11 @@ export function Field({ label, children, className, req, hint }) {
   const [tip, setTip] = useState(false)
   return (
     <label className={cx('block min-w-0', className)}>
-      <span className="t-med mb-1.5 flex items-center gap-1 text-xs text-[#4F6159] dark:text-white/70">
+      <span className="t-med mb-1.5 flex items-center gap-1 text-[13px] text-[var(--label2)]">
         <span className="truncate">{label}</span>{req && <span className="text-rose" aria-hidden="true">*</span>}
         {/* petunjuk disembunyikan di balik ikon, supaya form tidak penuh teks */}
         {hint && <button type="button" onClick={(e) => { e.preventDefault(); setTip((v) => !v) }} aria-label="Info" aria-expanded={tip} title={typeof hint === 'string' ? hint : undefined}
-          className={cx('-my-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition', tip ? 'text-[#1F7A57] dark:text-[#7FD3B0]' : 'opacity-45 hover:opacity-80')}><Info size={13} aria-hidden="true" /></button>}
+          className={cx('-my-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition', tip ? 'text-rose-dark ' : 'opacity-45 hover:opacity-80')}><Info size={13} aria-hidden="true" /></button>}
       </span>
       {children}
       {hint && tip && <span className="mt-1 block text-[11px] leading-snug opacity-65">{hint}</span>}
@@ -229,15 +235,12 @@ export function Field({ label, children, className, req, hint }) {
   )
 }
 
-/** Sakelar ya/tidak berbentuk kolom input — sejajar dengan kolom lain */
+/** Sakelar ya/tidak selebar kolom isian: sejajar dengan kolom lain */
 export const Toggle = ({ checked, onChange, on = 'Sudah', off = 'Belum', label }) => (
-  <button type="button" role="switch" aria-checked={!!checked} aria-label={label} onClick={() => onChange(!checked)}
-    className={cx('input flex !h-11 cursor-pointer items-center justify-between gap-3 text-left transition', checked && '!border-[#62BE9A]/60 !bg-[#62BE9A]/8')}>
-    <span className={cx('t-med truncate text-sm', checked ? 'text-[#3E9C78]' : 'opacity-60')}>{checked ? on : off}</span>
-    <span className={cx('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-[#62BE9A]' : 'bg-charcoal/15 dark:bg-white/20')}>
-      <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all', checked ? 'left-[22px]' : 'left-0.5')} />
-    </span>
-  </button>
+  <div className="input flex !h-[50px] cursor-pointer items-center justify-between gap-3" onClick={(e) => { if (!e.target.closest('[role=switch]')) onChange(!checked) }}>
+    <span className="truncate text-base md:text-sm">{checked ? on : off}</span>
+    <Switch checked={checked} onChange={onChange} label={label} />
+  </div>
 )
 
 export const WhoSelect = ({ value, onChange, allowBoth = true }) => (
@@ -245,7 +248,7 @@ export const WhoSelect = ({ value, onChange, allowBoth = true }) => (
     {(allowBoth ? ['p1', 'p2', 'berdua'] : ['p1', 'p2']).map((w) => (
       <button
         type="button" key={w} role="radio" aria-checked={value === w} onClick={() => onChange(w)} title={USERS[w].name}
-        className={cx('flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] transition cursor-pointer sm:gap-2 sm:px-3 sm:text-sm', value === w ? 'rose-grad' : 'glass-strong')}
+        className={cx('flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] transition cursor-pointer sm:gap-2 sm:px-3 sm:text-sm', value === w ? 'rose-grad' : 'bg-[var(--field)]')}
       >
         {/* berdua: dua foto saling menumpuk supaya nama tetap muat di ponsel */}
         {w === 'berdua'
@@ -257,11 +260,15 @@ export const WhoSelect = ({ value, onChange, allowBoth = true }) => (
   </div>
 )
 
-export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitle }) => {
+export const Modal = ({ open, onClose, title, children, wide, subtitle }) => {
   const ref = useRef(null)
+  const drag = useDragControls()
+  const phone = usePhone()
+  useBack(!!open, onClose)
   useEffect(() => {
     if (!open) return
-    const h = (e) => e.key === 'Escape' && onClose()
+    // lembar di atas lembar: Escape hanya menutup yang paling atas
+    const h = (e) => e.key === 'Escape' && [...document.querySelectorAll('[role=dialog]')].at(-1) === ref.current && onClose()
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [open, onClose])
@@ -270,29 +277,33 @@ export const Modal = ({ open, onClose, title, children, wide, img, icon, subtitl
     const timer = setTimeout(() => {
       const dialog = ref.current
       const field = dialog?.querySelector('input:not([type="hidden"]):not([type="file"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[contenteditable="true"]')
-      ;(field ?? dialog)?.focus()
+      // ponsel: papan ketik hanya muncul sendiri untuk isian yang masih kosong, bukan saat mengubah data yang sudah ada
+      ;(field && !(phone && field.value) ? field : dialog)?.focus()
     }, 50)
     return () => clearTimeout(timer)
-  }, [open])
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   // Dirender langsung di <body> supaya tidak terpotong / bertumpuk di dalam kartu yang punya transform atau blur
   return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-charcoal/40 md:bg-charcoal/30 md:backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-black/35" onClick={onClose} />
           <motion.div
             ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={cx('modal-glass relative max-h-[90vh] w-full overflow-y-auto scrollbar-thin px-4 pb-6 rounded-b-none sm:rounded-b-[20px] sm:px-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
-            initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', damping: 26, stiffness: 300 }}
+            className={cx('modal-glass relative max-h-[92vh] w-full overflow-y-auto overscroll-contain scrollbar-thin px-4 pb-6 max-sm:rounded-b-none sm:px-6', wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
+            initial={phone ? { y: '100%' } : { y: 24, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={phone ? { y: '100%' } : { y: 24, opacity: 0 }} transition={phone ? { duration: 0.42, ease: [0.32, 0.72, 0, 1] } : { type: 'spring', damping: 28, stiffness: 320 }}
+            drag={phone ? 'y' : false} dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 1 }}
+            onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose() }}
           >
-            <div className="sticky top-0 z-10 -mx-4 mb-4 flex items-center gap-2.5 border-b border-charcoal/[0.06] bg-white px-4 py-3 dark:border-white/10 dark:bg-[#141417] sm:-mx-6 sm:mb-5 sm:gap-3 sm:px-6 sm:py-4">
-              {(img || illuOf(icon)) && <img src={img || illuOf(icon)} alt="" aria-hidden="true" className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" draggable="false" />}
-              <div className="min-w-0 flex-1">
-                <h3 className="t-bold truncate text-base leading-tight sm:text-lg">{title}</h3>
-                {subtitle && <p className="mt-0.5 line-clamp-2 text-xs leading-snug opacity-60 max-sm:hidden">{subtitle}</p>}
+            {/* kepala sheet: pegangan untuk ditarik turun, tutup di kiri, judul di tengah */}
+            <div onPointerDown={(e) => { if (phone && !e.target.closest('button')) drag.start(e) }} className="sticky top-0 z-10 -mx-4 mb-3 touch-none bg-[var(--sheet)] px-4 pb-2 pt-2 sm:-mx-6 sm:px-6 sm:pt-4">
+              <span className="mx-auto mb-1 block h-[5px] w-9 rounded-full bg-[#78788066] sm:hidden" aria-hidden="true" />
+              <div className="grid min-h-11 grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2">
+                <button type="button" onClick={onClose} aria-label="Tutup" title="Tutup" className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[var(--fill)] active:scale-95"><X size={18} strokeWidth={2.4} aria-hidden="true" /></button>
+                <h3 className="t-bold truncate text-center text-[17px] leading-tight">{title}</h3>
               </div>
-              <IconButton icon={X} label="Tutup" onClick={onClose} />
             </div>
+            {subtitle && <p className="-mt-1 mb-4 text-center text-sm leading-snug text-[var(--label2)]">{subtitle}</p>}
             {children}
           </motion.div>
         </motion.div>
@@ -325,9 +336,9 @@ export function WalletSelect({ value, onChange, label = 'Dibayar dari dompet', i
 /** Total otomatis untuk footer form: label kecil + angka besar */
 export const TotalSummary = ({ label = 'Total anggaran', value, note, tone }) => (
   <div className="min-w-0" aria-live="polite">
-    <span className="block text-[11px] opacity-60">{label}</span>
-    <span className="t-bold block truncate text-lg leading-tight tabular-nums text-rose-dark">{rupiah(value)}</span>
-    {note && <span className={cx('block truncate text-[11px]', tone === 'alert' ? 't-med text-blush-dark' : 'opacity-60')}>{note}</span>}
+    <span className="block text-[11px] opacity-65">{label}</span>
+    <span className="t-bold block truncate text-lg leading-tight tabular-nums">{rupiah(value)}</span>
+    {note && <span className={cx('block truncate text-[11px]', tone === 'alert' ? 't-med text-blush-dark' : 'opacity-65')}>{note}</span>}
   </div>
 )
 
@@ -351,28 +362,29 @@ export const WhoFilter = ({ value, onChange, options = ['semua', 'p1', 'p2', 'be
 
 export const FormActions = ({ onCancel, onDelete, submitLabel = 'Simpan', summary }) => (
   // -bottom-6: modal punya padding bawah 24px; sticky dihitung dari tepi konten, jadi tanpa ini footer naik menutupi isi form
-  <div className="sticky -bottom-6 z-10 -mx-4 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-charcoal/[0.06] bg-white px-4 py-3 dark:border-white/10 dark:bg-[#141417] sm:col-span-full sm:-mx-6 sm:px-6 sm:py-4">
-    {onDelete ? <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="text-red-600 dark:text-red-300">Hapus</Button> : summary ? <div className="min-w-0">{summary}</div> : <span />}
-    <div className="flex shrink-0 gap-2">
-      <Button type="button" variant="ghost" onClick={onCancel}>Batal</Button>
-      <Button type="submit">{submitLabel}</Button>
-    </div>
+  <div className="sticky -bottom-6 z-10 -mx-4 -mb-6 mt-2 flex items-center gap-2 bg-[var(--sheet)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:col-span-full sm:-mx-6 sm:px-6 sm:pb-5">
+    {onDelete && <Button type="button" variant="ghost" icon={Trash2} onClick={onDelete} className="!h-[50px] text-blush-dark sm:!h-11">Hapus</Button>}
+    {summary && !onDelete && <div className="min-w-0 max-w-[55%] flex-1">{summary}</div>}
+    <Button type="button" variant="ghost" onClick={onCancel} className="ml-auto !h-11 max-sm:hidden">Batal</Button>
+    {/* ponsel: satu tombol lebar di bawah, batal lewat tombol tutup / tarik turun */}
+    <Button type="submit" className="!h-[50px] max-sm:flex-1 sm:!h-11">{submitLabel}</Button>
   </div>
 )
 
+/** Pemberitahuan singkat: kapsul hitam yang turun dari atas layar, seperti Dynamic Island */
 export const Toasts = () => {
   const { toasts } = useStore()
   const icons = { success: CheckCircle2, info: Info, delete: Trash2, warn: AlertTriangle }
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end md:px-6" aria-live="polite">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-[95] flex flex-col items-center gap-2 px-4" aria-live="polite">
       <AnimatePresence>
         {toasts.map((t) => {
           const I = icons[t.kind] ?? CheckCircle2
           return (
-            <motion.div key={t.id} layout initial={{ y: 16, opacity: 0, scale: 0.97 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0 }}
-              className="modal-glass pointer-events-auto flex items-center gap-3 px-4 py-3 shadow-xl">
-              <IconBadge icon={I} size={28} tone={t.kind === 'delete' ? 'pink' : t.kind === 'warn' ? 'butter' : 'mint'} />
-              <span className="text-sm">{t.message}</span>
+            <motion.div key={t.id} layout initial={{ y: -40, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.6 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+              className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-black py-3 pl-4 pr-5 text-white shadow-[0_12px_32px_-8px_rgba(0,0,0,.45)] dark:ring-1 dark:ring-white/15">
+              <I size={20} aria-hidden="true" className={cx('shrink-0', t.kind === 'warn' || t.kind === 'delete' ? 'text-[#FF7A80]' : 'text-[#62CFA3]')} />
+              <span className="text-[15px] leading-snug">{t.message}</span>
             </motion.div>
           )
         })}
@@ -384,7 +396,7 @@ export const Toasts = () => {
 /* Kelopak bunga & confetti jatuh */
 export const Confetti = () => {
   const { confetti } = useStore()
-  const colors = ['#FFAAA5', '#FFAAA5', '#FFAAA5', '#FFAAA5', '#FFAAA5', '#FFAAA5']
+  const colors = ['#00B548', '#FFC21A', '#8FE8AE', '#00883A']
   return (
     <AnimatePresence>
       {confetti > 0 && (
@@ -408,9 +420,9 @@ export const Confetti = () => {
   )
 }
 
-export const ProgressBar = ({ value, color = '#2FA37A', over }) => (
-  <div className="h-1.5 w-full overflow-hidden rounded-full bg-rose/12 dark:bg-white/10" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
-    <motion.div className="h-full rounded-full" style={{ background: over ? '#B0243F' : color }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, value)}%` }} transition={{ duration: 0.8 }} />
+export const ProgressBar = ({ value, color = 'var(--ac)', over }) => (
+  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--fill)]" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
+    <motion.div className="h-full rounded-full" style={{ background: over ? '#C9303E' : color }} initial={{ width: 0 }} animate={{ width: `${Math.min(100, value)}%` }} transition={{ duration: 0.8 }} />
   </div>
 )
 
@@ -418,7 +430,7 @@ export const Stars = ({ value, onChange, size = 16 }) => (
   <div className="flex gap-0.5" role={onChange ? 'radiogroup' : undefined} aria-label={`Rating ${value} dari 5`}>
     {[1, 2, 3, 4, 5].map((n) => (
       <button key={n} type="button" disabled={!onChange} onClick={() => onChange?.(n)} aria-label={`${n} bintang`}
-        className={cx('leading-none', onChange && 'cursor-pointer')} style={{ fontSize: size, color: n <= value ? '#FF8B94' : 'rgba(150,140,140,0.35)' }}>★</button>
+        className={cx('leading-none', onChange && 'cursor-pointer')} style={{ fontSize: size, color: n <= value ? 'var(--ac)' : 'rgba(150,140,140,0.35)' }}>★</button>
     ))}
   </div>
 )
@@ -431,9 +443,9 @@ export const ApprovalBadge = ({ item, onApprove }) => {
   const count = (ap.p1 ? 1 : 0) + (ap.p2 ? 1 : 0)
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Pill color={both ? '#3E9C78' : '#D95F6B'}>{both ? 'Disetujui berdua' : `Persetujuan ${count}/2`}</Pill>
+      <Pill color={both ? 'var(--ac)' : '#6B6B70'}>{both ? 'Disetujui berdua' : `Persetujuan ${count}/2`}</Pill>
       {onApprove && !ap[user] && (
-        <button onClick={onApprove} className="t-med inline-flex h-5 items-center rounded-full border border-rose/40 px-2 text-[11px] text-rose-dark transition hover:bg-rose hover:text-white cursor-pointer">Setujui</button>
+        <button onClick={onApprove} className="t-med inline-flex h-5 items-center rounded-full bg-[var(--solid)] px-2.5 text-[11px] text-white transition cursor-pointer">Setujui</button>
       )}
     </span>
   )
@@ -454,16 +466,16 @@ export function LangSwitch({ className, up }) {
   return (
     <div ref={ref} className={cx('relative shrink-0', className)}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label="Bahasa / Language" title="Bahasa / Language" aria-expanded={open} aria-haspopup="menu"
-        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition hover:bg-charcoal/5 dark:hover:bg-white/10">
+        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition hover:bg-[var(--fill)]">
         <Globe size={17} strokeWidth={1.7} aria-hidden="true" />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div role="menu" initial={{ opacity: 0, y: -4, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}
-            className={cx('absolute z-50 w-56 rounded-2xl border border-charcoal/[0.06] bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(60,30,40,0.35)] dark:border-white/10 dark:bg-[#141417]', up ? 'bottom-11 left-0' : 'right-0 top-11')}>
+            className={cx('absolute z-50 w-56 rounded-2xl bg-[var(--card)] p-1.5 shadow-[0_18px_48px_-12px_rgba(0,0,0,.35)]', up ? 'bottom-11 left-0' : 'right-0 top-11')}>
             {LANGS.map((l) => (
               <button key={l.id} type="button" role="menuitemradio" aria-checked={lang === l.id} onClick={() => { setLang(l.id); setOpen(false) }}
-                className={cx('flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition', lang === l.id ? 'bg-[#62BE9A]/12 text-[#3E9C78]' : 'hover:bg-charcoal/5 dark:hover:bg-white/10')}>
+                className={cx('flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm transition', lang === l.id ? 'bg-[var(--solid)]/12 text-rose-dark' : 'hover:bg-[var(--fill)]')}>
                 <span translate="no" className="t-bold w-6 text-[11px]">{l.label}</span>
                 <span translate="no" className="flex-1 whitespace-nowrap">{l.name}</span>
                 {lang === l.id && <CheckCircle2 size={15} aria-hidden="true" />}

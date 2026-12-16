@@ -7,9 +7,9 @@ export const APP_NAME = 'Family Hub'
 
 // Nama pasangan diisi saat pengisian data awal; objek ini diperbarui oleh store.
 export const USERS = {
-  p1: { id: 'p1', name: 'Kepala keluarga', short: 'Kepala keluarga', role: 'Kepala keluarga', color: '#C9505C', initial: '1' },
-  p2: { id: 'p2', name: 'Pasangan', short: 'Pasangan', role: 'Pasangan', color: '#E8707B', initial: '2' },
-  berdua: { id: 'berdua', name: 'Berdua', short: 'Berdua', role: 'Kalian berdua', color: '#FF8B94', initial: '♥' },
+  p1: { id: 'p1', name: 'Kepala keluarga', short: 'Kepala keluarga', role: 'Kepala keluarga', color: '#00883A', initial: '1' },
+  p2: { id: 'p2', name: 'Pasangan', short: 'Pasangan', role: 'Pasangan', color: '#0B5C33', initial: '2' },
+  berdua: { id: 'berdua', name: 'Berdua', short: 'Berdua', role: 'Kalian berdua', color: '#00883A', initial: '♥' },
 }
 export function applyNames(settings = {}, members = []) {
   const n1 = settings.name1?.trim() || 'Saya'
@@ -23,7 +23,7 @@ export function applyNames(settings = {}, members = []) {
   for (const k of Object.keys(USERS)) if (k.startsWith('m_')) delete USERS[k]
   for (const m of members) {
     const nm = m.name?.trim() || 'Anggota'
-    USERS[m.id] = { id: m.id, name: nm, short: nm.split(/\s+/)[0], initial: nm[0].toUpperCase(), role: m.role || 'Anak', color: '#FF8B94', photo: m.photo || '', modules: m.modules ?? [], member: true }
+    USERS[m.id] = { id: m.id, name: nm, short: nm.split(/\s+/)[0], initial: nm[0].toUpperCase(), role: m.role || 'Anak', color: '#A66A00', photo: m.photo || '', modules: m.modules ?? [], member: true }
   }
 }
 
@@ -38,15 +38,15 @@ export const PERIODS = [
 ]
 
 export const TASK_STATUS = [
-  { id: 'todo', label: 'Belum Mulai', color: '#CFA9B9' },
-  { id: 'doing', label: 'Proses', color: '#FFD3B6' },
-  { id: 'done', label: 'Selesai', color: '#FF8B94' },
+  { id: 'todo', label: 'Belum Mulai', color: '#8E8E93' },
+  { id: 'doing', label: 'Proses', color: '#FFC21A' },
+  { id: 'done', label: 'Selesai', color: 'var(--ac)' },
 ]
 
 export const PRIORITIES = {
-  tinggi: { label: 'Tinggi', color: '#D95F6B' },
-  sedang: { label: 'Sedang', color: '#FFAAA5' },
-  rendah: { label: 'Rendah', color: '#E8707B' },
+  tinggi: { label: 'Tinggi', color: '#C9303E' },
+  sedang: { label: 'Sedang', color: '#6B6B70' },
+  rendah: { label: 'Rendah', color: '#6B6B70' },
 }
 
 export const BUDGET_CATEGORIES = [
@@ -67,7 +67,7 @@ export const CATEGORY_TONE = Object.fromEntries(BUDGET_CATEGORIES.map((c, i) => 
 export const CATEGORY_ICON = Object.fromEntries(BUDGET_CATEGORIES.map((c) => [c.id, c.icon]))
 export const categoryName = (id) => BUDGET_CATEGORIES.find((c) => c.id === id)?.name ?? id
 
-export const CHART_COLORS = ['#FF8B94', '#A8E6CF', '#FFD3B6', '#FFAAA5', '#DCEDC1', '#E8707B', '#6CC4A1', '#F5B08A', '#9CC97A', '#C9505C']
+export const CHART_COLORS = ['#00883A', '#2BD46F', '#FFC21A', '#0B5C33', '#8FE8AE', '#00B548', '#FFE08A', '#177A52', '#8E9A93', '#C8D1CB']
 
 export const GUEST_CATEGORIES = ['Keluarga Pria', 'Keluarga Wanita', 'Teman', 'Rekan Kerja']
 export const RSVP = ['Hadir', 'Tidak', 'Belum']

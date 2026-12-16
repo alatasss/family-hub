@@ -173,9 +173,9 @@ export function MusicButton({ className }) {
     <>
       <button ref={btn} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
         aria-label={on ? `Playlist, sedang diputar: ${m.song.title}` : 'Playlist lagu'} title={on ? `${m.song.title} · ${m.song.artist}` : 'Playlist lagu'}
-        className={cx('relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-charcoal/5 dark:hover:bg-white/10', on ? 'text-[#3E9C78]' : 'opacity-70 hover:opacity-100', className)}>
+        className={cx('relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-[var(--fill)]', on ? 'text-rose-dark' : 'opacity-70 hover:opacity-100', className)}>
         {on ? <Music size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
-        {on && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#62BE9A]" aria-hidden="true" />}
+        {on && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--solid)]" aria-hidden="true" />}
       </button>
       {createPortal(
         <AnimatePresence>
@@ -183,11 +183,11 @@ export function MusicButton({ className }) {
             <motion.div ref={panel} role="dialog" aria-label="Playlist lagu" data-floating
               initial={{ opacity: 0, y: pos.top != null ? -6 : 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.15 }}
               style={{ position: 'fixed', width: W, ...pos }}
-              className="z-[90] overflow-hidden rounded-2xl border border-rose/12 bg-white text-left text-charcoal shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)] dark:border-white/10 dark:bg-[#141417] dark:text-white">
-              <div className="flex items-center gap-3 border-b border-charcoal/8 px-4 py-3 dark:border-white/10">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#62BE9A]/15 text-[#3E9C78]"><ListMusic size={18} aria-hidden="true" /></span>
+              className="z-[90] overflow-hidden rounded-[22px] bg-[var(--card)] text-left text-[var(--label)] shadow-[0_18px_48px_-12px_rgba(0,0,0,.4)]">
+              <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--solid)]/15 text-rose-dark"><ListMusic size={18} aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[11px] opacity-60">{on ? 'Sedang diputar' : 'Lagu terpilih'}</span>
+                  <span className="block text-[11px] opacity-65">{on ? 'Sedang diputar' : 'Lagu terpilih'}</span>
                   <span className="t-bold block truncate text-sm" translate="no">{m.song.title}</span>
                   <span className="block truncate text-xs opacity-65" translate="no">{m.song.artist}</span>
                 </span>
@@ -200,17 +200,17 @@ export function MusicButton({ className }) {
                 </button>
                 <button type="button" onClick={m.next} disabled={!m.ready} aria-label="Lagu berikutnya" className={ctl}><SkipForward size={17} fill="currentColor" aria-hidden="true" /></button>
               </div>
-              <ol aria-label="Daftar lagu" className="max-h-64 overflow-y-auto border-t border-charcoal/8 p-1.5 dark:border-white/10">
+              <ol aria-label="Daftar lagu" className="max-h-64 overflow-y-auto border-t border-[var(--line)] p-1.5">
                 {m.playlist.map((s, i) => {
                   const cur = i === m.track
                   return (
                     <li key={s.id}>
                       <button type="button" onClick={() => m.playTrack(i)} disabled={!m.ready} aria-current={cur ? 'true' : undefined}
-                        className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition disabled:cursor-wait', cur ? 'bg-rose/10' : 'hover:bg-charcoal/5 dark:hover:bg-white/5')}>
+                        className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left transition disabled:cursor-wait', cur ? 'bg-rose/10' : 'hover:bg-[var(--fill)]')}>
                         <span className={cx('w-4 shrink-0 text-center text-xs tabular-nums', cur ? 'text-rose' : 'opacity-50')}>{cur && on ? <Music size={13} className="mx-auto animate-pulse" aria-hidden="true" /> : i + 1}</span>
                         <span className="min-w-0 flex-1" translate="no">
                           <span className={cx('block truncate text-[13px]', cur ? 't-bold text-rose-dark' : 't-med')}>{s.title}</span>
-                          <span className="block truncate text-[11px] opacity-60">{s.artist}</span>
+                          <span className="block truncate text-[11px] opacity-65">{s.artist}</span>
                         </span>
                       </button>
                     </li>

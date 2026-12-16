@@ -36,7 +36,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export function reportHTML(report, { family = 'Keluarga', saved, names = {} } = {}) {
   const p = report.period
   const insight = (x) => `<li><span class="tag" style="background:${TONE[x.tone].color}">${TONE[x.tone].label}</span>${esc(x.text)}</li>`
-  const delta = (d) => (d ? ` <small style="color:${d.good ? '#3E9C78' : '#D2465A'}">${d.pct > 0 ? '▲' : '▼'} ${Math.round(Math.abs(d.pct) * 100)}%</small>` : '')
+  const delta = (d) => (d ? ` <small style="color:${d.good ? '#007F37' : '#C9303E'}">${d.pct > 0 ? '▲' : '▼'} ${Math.round(Math.abs(d.pct) * 100)}%</small>` : '')
   const sections = report.sections.map((s) => `
     <section>
       <h2>${esc(s.title)}</h2>
@@ -49,13 +49,13 @@ export function reportHTML(report, { family = 'Keluarga', saved, names = {} } = 
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(family)} · Laporan ${esc(KIND_LABEL[p.kind].toLowerCase())} ${esc(p.label)}</title>
 <style>
   body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#2B2233;max-width:860px;margin:32px auto;padding:0 24px}
-  h1{font-size:24px;margin:0} h2{font-size:17px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid #FF8B94} h3{font-size:13px;margin:14px 0 6px}
-  .sub{color:#7A6A74;margin:4px 0 20px} section{margin:22px 0;page-break-inside:avoid}
+  h1{font-size:24px;margin:0} h2{font-size:17px;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid #00883A} h3{font-size:13px;margin:14px 0 6px}
+  .sub{color:#6B6B70;margin:4px 0 20px} section{margin:22px 0;page-break-inside:avoid}
   .counts span{display:inline-block;margin-right:14px} ul{padding-left:0;list-style:none;margin:8px 0} li{margin:6px 0}
   .tag{display:inline-block;color:#fff;font-size:10px;font-weight:600;border-radius:99px;padding:1px 7px;margin-right:8px;vertical-align:1px}
-  table{border-collapse:collapse;width:100%} .m td{border:1px solid #EEE4E0;padding:8px 10px;vertical-align:top;width:25%}
-  .l{font-size:11px;color:#7A6A74} .v{font-weight:600;font-size:15px} .t th,.t td{border-bottom:1px solid #EEE4E0;padding:6px 8px;text-align:left;font-size:13px}
-  .muted{color:#9A8A94} .box{background:#FFF6EE;border-radius:10px;padding:12px 16px}
+  table{border-collapse:collapse;width:100%} .m td{border:1px solid #E5E5EA;padding:8px 10px;vertical-align:top;width:25%}
+  .l{font-size:11px;color:#6B6B70} .v{font-weight:600;font-size:15px} .t th,.t td{border-bottom:1px solid #E5E5EA;padding:6px 8px;text-align:left;font-size:13px}
+  .muted{color:#8E8E93} .box{background:#F2F2F7;border-radius:10px;padding:12px 16px}
   @media print{body{margin:0}}
 </style></head><body>
 <h1>${esc(family)} · Laporan ${esc(KIND_LABEL[p.kind].toLowerCase())}</h1>

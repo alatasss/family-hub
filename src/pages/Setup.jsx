@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
-import { stillOf } from '../lib/icons'
-import { IMG } from '../data/illus'
-import { STILL } from '../assets/icons/still'
-import { motion } from 'framer-motion'
+/* Lembar pengaturan yang dibuka dari tab Akun: profil, anggota, keluarga, aturan persetujuan, dan cadangan data.
+ * Juga berisi SendInvite (dipakai penyiapan) dan WeddingForm (dipakai modul Pra-nikah). */
+import { useRef, useState } from 'react'
 import {
-  Settings, Trash2, Copy, UserPlus, Users, Crown, HeartHandshake, Send, KeyRound, LogOut, Check, Clock, UserRound, Camera,
-  Mail, MessageCircle, MessageSquare, Share2, Link2, Download, Upload, Palette, Database, Sun, Moon, Globe, ShieldCheck, RefreshCw, UserMinus,
+  Trash2, Copy, UserPlus, Send, Check, Camera, Phone,
+  Mail, MessageCircle, MessageSquare, Share2, Link2, Download, Upload, RefreshCw, UserMinus, X, SlidersHorizontal,
 } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Button, ActIcon, Field, Glass, PageHeader, Avatar, Modal, FormActions, Pill, CardTitle, Toggle, Collapsible, MoneyInput } from '../components/ui'
+import { Button, Field, Avatar, Modal, FormActions, Pill, MoneyInput } from '../components/ui'
+import { Cell, Group, QuickActions, Switch } from '../components/ios'
 import { approvalCfg, REVIEW_COLS, colInfo } from '../lib/approval'
 import { APP_NAME, USERS } from '../data/constants'
 import { MODULES } from '../data/modules'
+import { IMG } from '../data/illus'
 import { cx } from '../lib/utils'
-import { LANGS, useLang } from '../lib/i18n'
 
-const roleOf = (who) => (who === 'p1' ? 'Kepala keluarga' : who === 'p2' ? 'Pasangan' : USERS[who]?.role || 'Anggota')
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
 /* ── Utilitas ─────────────────────────────────────────────────── */
@@ -43,7 +41,7 @@ const inviteText = ({ name, code, expires_at: expires, partner }, family) =>
   + `Kode hanya bisa dipakai sekali${expires ? ` dan berlaku sampai ${fmtDate(expires)}` : ''}.`
 
 /* ── Kirim undangan: WhatsApp, Email, SMS, Telegram, salin, bagikan ─ */
-function SendInvite({ invite, family, compact }) {
+export function SendInvite({ invite, family }) {
   const { toast } = useStore()
   const { code, email, phone } = invite
   const text = inviteText(invite, family)
@@ -51,52 +49,50 @@ function SendInvite({ invite, family, compact }) {
   const copy = async (v, msg) => { try { await navigator.clipboard.writeText(v); toast(msg) } catch { toast('Salin manual: ' + v, 'info') } }
   const share = async () => { try { await navigator.share({ title: subject, text }) } catch { /* dibatalkan */ } }
   const ch = [
-    { id: 'wa', label: 'WhatsApp', icon: MessageCircle, href: `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`, cls: 'bg-[#25D366] text-white' },
-    { id: 'mail', label: 'Email', icon: Mail, href: `mailto:${email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`, cls: 'bg-[#FF8B94] text-white' },
-    { id: 'sms', label: 'SMS', icon: MessageSquare, href: `sms:${phone || ''}?&body=${encodeURIComponent(text)}`, cls: 'bg-[#F2A774] text-white' },
-    { id: 'tg', label: 'Telegram', icon: Send, href: `https://t.me/share/url?url=${encodeURIComponent(inviteLink(code))}&text=${encodeURIComponent(text)}`, cls: 'bg-[#2AABEE] text-white' },
+    { id: 'wa', label: 'WhatsApp', icon: MessageCircle, href: `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`, main: true },
+    { id: 'mail', label: 'Email', icon: Mail, href: `mailto:${email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` },
+    { id: 'sms', label: 'SMS', icon: MessageSquare, href: `sms:${phone || ''}?&body=${encodeURIComponent(text)}` },
+    { id: 'tg', label: 'Telegram', icon: Send, href: `https://t.me/share/url?url=${encodeURIComponent(inviteLink(code))}&text=${encodeURIComponent(text)}` },
   ]
+  const small = 't-med flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--fill)] px-3 text-[15px] text-rose-dark transition active:scale-95'
   return (
-    <div className={cx(compact ? 'mt-3' : '')}>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => copy(code, 'Kode undangan disalin')} title="Salin kode"
-          className="t-bold flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-rose/50 bg-white px-3 text-sm tracking-[0.2em] text-rose-dark dark:bg-white/5"><span translate="no">{code}</span><Copy size={14} /></button>
-        <button type="button" onClick={() => copy(inviteLink(code), 'Tautan undangan disalin')} className="t-med inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-charcoal/10 bg-white px-3 text-xs hover:border-[#62BE9A]/60 dark:border-white/10 dark:bg-white/5"><Link2 size={14} /> Salin tautan</button>
-        {typeof navigator !== 'undefined' && navigator.share && <button type="button" onClick={share} className="t-med inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-charcoal/10 bg-white px-3 text-xs hover:border-[#62BE9A]/60 dark:border-white/10 dark:bg-white/5"><Share2 size={14} /> Bagikan</button>}
-      </div>
-      <div className="mt-2 grid grid-cols-4 gap-2">
+    <div className="grid gap-2">
+      <button type="button" onClick={() => copy(code, 'Kode undangan disalin')} title="Salin kode" className="flex h-[60px] w-full cursor-pointer items-center justify-between gap-3 rounded-[18px] bg-[var(--fill)] pl-5 pr-4 transition active:scale-[.98]">
+        <span translate="no" className="t-bold text-[22px] tabular-nums !tracking-[0.16em]">{code}</span><Copy size={19} className="text-rose-dark" aria-hidden="true" />
+      </button>
+      <div className="grid grid-cols-4 gap-2">
         {ch.map((c) => (
           <a key={c.id} href={c.href} target={c.id === 'mail' || c.id === 'sms' ? undefined : '_blank'} rel="noopener noreferrer"
-            className={cx('t-med flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs shadow-sm transition hover:brightness-105', c.cls)}>
-            <c.icon size={14} aria-hidden="true" /><span className="truncate">{c.label}</span>
+            className={cx('flex min-w-0 flex-col items-center gap-1 rounded-[18px] px-1 py-3 text-[13px] transition active:scale-95', c.main ? 'bg-[var(--solid)] text-white' : 'bg-[var(--fill)] text-rose-dark')}>
+            <c.icon size={22} strokeWidth={1.9} aria-hidden="true" /><span className="max-w-full truncate">{c.label}</span>
           </a>
         ))}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => copy(inviteLink(code), 'Tautan undangan disalin')} className={small}><Link2 size={17} aria-hidden="true" />Salin tautan</button>
+        {typeof navigator !== 'undefined' && navigator.share && <button type="button" onClick={share} className={small}><Share2 size={17} aria-hidden="true" />Bagikan</button>}
       </div>
     </div>
   )
 }
 
-/* ── Foto profil ──────────────────────────────────────────────── */
-function PhotoPicker({ who, value, onChange }) {
+/** Gambar yang disentuh untuk diganti, di tengah lembar (foto profil & logo keluarga) */
+function PicturePicker({ value, onChange, size = 256, square, empty, labels }) {
   const { toast } = useStore()
   const ref = useRef(null)
   const pick = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
     if (!f.type.startsWith('image/')) return toast('Pilih file gambar', 'warn')
-    try { onChange(await shrink(f)) } catch { toast('Gambar tidak bisa dibaca', 'warn') }
+    try { onChange(await shrink(f, size)) } catch { toast('Gambar tidak bisa dibaca', 'warn') }
   }
   return (
-    <div className="flex items-center gap-4">
-      <div className="relative">
-        {value ? <img src={value} alt="" className="h-20 w-20 rounded-full object-cover ring-4 ring-white dark:ring-white/10" /> : <Avatar who={who} size={80} />}
-        <button type="button" onClick={() => ref.current?.click()} aria-label="Ganti foto" className="absolute -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#62BE9A] text-white shadow ring-2 ring-white dark:ring-[#141417]"><Camera size={15} /></button>
-      </div>
-      <div className="min-w-0 text-xs">
-        <button type="button" onClick={() => ref.current?.click()} className="t-med cursor-pointer text-sm text-[#3E9C78] hover:underline">{value ? 'Ganti foto' : 'Unggah foto'}</button>
-        {value && <button type="button" onClick={() => onChange('')} className="ml-3 cursor-pointer text-rose-dark hover:underline">Hapus</button>}
-        <p className="mt-0.5 opacity-60">JPG atau PNG, dipotong persegi otomatis.</p>
-      </div>
+    <div className="flex flex-col items-center gap-1">
+      <button type="button" onClick={() => ref.current?.click()} aria-label={value ? labels[0] : labels[1]} className="relative cursor-pointer transition active:scale-95">
+        {value ? <img src={value} alt="" className={cx('h-24 w-24 object-cover', square ? 'rounded-[24px]' : 'rounded-full')} /> : empty}
+        <span className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--solid)] text-white ring-[3px] ring-[var(--sheet)]"><Camera size={17} aria-hidden="true" /></span>
+      </button>
+      {value && <button type="button" onClick={() => onChange('')} className="h-9 cursor-pointer px-3 text-[15px] text-blush-dark">Hapus</button>}
       <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
     </div>
   )
@@ -114,7 +110,7 @@ const PROFILE_TABS = [
 ]
 const ALL_KEYS = PROFILE_TABS.flatMap((t) => t.keys)
 
-function MyProfile() {
+function ProfileForm({ onDone }) {
   const { data, toast, session, user, roster, saveMyProfile } = useStore()
   const s = data.settings
   const member = data.members.find((m) => m.id === user)
@@ -138,99 +134,66 @@ function MyProfile() {
     e.preventDefault()
     if (!f.full_name.trim()) { setTab('id'); return toast('Isi nama lengkap', 'warn') }
     setBusy(true)
-    try { await saveMyProfile(f); toast('Profil disimpan') } catch (er) { toast(er.message, 'warn') } finally { setBusy(false) }
+    try { await saveMyProfile(f); toast('Profil disimpan'); onDone() } catch (er) { toast(er.message, 'warn') } finally { setBusy(false) }
   }
   const inp = (k, props = {}) => <input className="input" value={f[k]} onChange={set(k)} {...props} />
   const sel = (k, opts, labels = {}) => <select className="input" value={f[k]} onChange={set(k)}>{opts.map((o) => <option key={o} value={o}>{labels[o] ?? (o || 'Pilih')}</option>)}</select>
   return (
-    <Collapsible id="set-profile" icon={UserRound} title="Profil saya" right={<span className="t-med text-xs text-[#3E9C78]">{pct}% lengkap</span>}>
-      <form onSubmit={submit} className="grid gap-4">
-        <PhotoPicker who={user} value={f.avatar} onChange={set('avatar')} />
-        <div className="h-1.5 overflow-hidden rounded-full bg-[#62BE9A]/12" aria-hidden="true"><div className="h-full rounded-full bg-[#62BE9A] transition-all" style={{ width: `${pct}%` }} /></div>
-        <div className="grid grid-cols-4 gap-1 rounded-xl border border-charcoal/10 bg-white p-1 dark:border-white/10 dark:bg-white/5" role="tablist">
-          {PROFILE_TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className={cx('t-med h-8 cursor-pointer truncate rounded-lg px-1 text-xs transition', tab === t.id ? 'bg-[#62BE9A] text-white' : 'opacity-65 hover:opacity-100')}>{t.label}</button>
-          ))}
-        </div>
-        {tab === 'id' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nama lengkap" req>{inp('full_name', { autoComplete: 'name' })}</Field>
-            <Field label="Nama panggilan">{inp('nickname', { placeholder: 'Mis. Ali' })}</Field>
-            <Field label="Peran"><input className="input opacity-70" value={roleOf(user)} disabled /></Field>
-            <Field label="Email"><input className="input opacity-70" value={session?.email ?? ''} disabled /></Field>
-            <Field label="Jenis kelamin">{sel('gender', ['', 'L', 'P'], { L: 'Laki-laki', P: 'Perempuan' })}</Field>
-            <Field label="Pendidikan terakhir">{sel('education', EDU)}</Field>
-            <Field label="Tempat lahir">{inp('birth_place', { placeholder: 'Mis. Bandung' })}</Field>
-            <Field label="Tanggal lahir">{inp('birth_date', { type: 'date' })}</Field>
-            <Field label="Pekerjaan">{inp('occupation', { placeholder: 'Mis. Guru' })}</Field>
-            <Field label="Instansi / perusahaan">{inp('company')}</Field>
-            <Field label="Tentang aku" className="sm:col-span-2"><textarea className="input min-h-20" maxLength={200} placeholder="Satu-dua kalimat tentang dirimu" value={f.bio} onChange={set('bio')} /></Field>
-          </div>
-        )}
-        {tab === 'contact' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="WhatsApp">{inp('phone', { type: 'tel', inputMode: 'tel', placeholder: '08…' })}</Field>
-            <Field label="Nomor lain">{inp('phone_alt', { type: 'tel', inputMode: 'tel', placeholder: 'Opsional' })}</Field>
-            <Field label="Instagram">{inp('instagram', { placeholder: '@nama' })}</Field>
-            <Field label="Kota">{inp('city', { placeholder: 'Mis. Bandung' })}</Field>
-            <Field label="Alamat" className="sm:col-span-2"><textarea className="input min-h-16" placeholder="Jalan, kota, kode pos" value={f.address} onChange={set('address')} /></Field>
-          </div>
-        )}
-        {tab === 'health' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Golongan darah">{sel('blood_type', ['', 'A', 'B', 'AB', 'O'])}</Field>
-            <Field label="Rhesus">{sel('rhesus', ['', '+', '-'], { '+': 'Positif (+)', '-': 'Negatif (−)' })}</Field>
-            <Field label="Alergi" className="sm:col-span-2">{inp('allergies', { placeholder: 'Mis. udang, debu, penisilin' })}</Field>
-            <Field label="Catatan medis" className="sm:col-span-2"><textarea className="input min-h-16" placeholder="Penyakit bawaan, obat rutin…" value={f.medical_notes} onChange={set('medical_notes')} /></Field>
-            <p className="t-med -mb-1 text-xs text-[#4F6159] sm:col-span-2 dark:text-white/70">Kontak darurat</p>
-            <Field label="Nama">{inp('emergency_name')}</Field>
-            <Field label="Hubungan">{inp('emergency_relation', { placeholder: 'Mis. Ibu' })}</Field>
-            <Field label="Nomor" className="sm:col-span-2">{inp('emergency_phone', { type: 'tel', inputMode: 'tel', placeholder: '08…' })}</Field>
-          </div>
-        )}
-        {tab === 'pref' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Hobi" className="sm:col-span-2">{inp('hobbies', { placeholder: 'Mis. membaca, bersepeda' })}</Field>
-            <Field label="Makanan favorit">{inp('favorite_food')}</Field>
-            <Field label="Bahasa cinta">{sel('love_language', LOVE)}</Field>
-            <Field label="Ukuran baju">{sel('clothing_size', SIZES)}</Field>
-            <Field label="Ukuran sepatu">{inp('shoe_size', { inputMode: 'numeric', placeholder: 'Mis. 42' })}</Field>
-          </div>
-        )}
-        <p className="flex gap-2 text-[11px] leading-relaxed opacity-60"><ShieldCheck size={14} className="mt-px shrink-0" /> Hanya anggota keluargamu yang bisa melihat profil ini.</p>
-        <div className="flex justify-end"><Button type="submit" icon={Check} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan profil'}</Button></div>
-      </form>
-    </Collapsible>
-  )
-}
-
-/* ── Lihat profil anggota lain (hanya baca) ─────────────────────── */
-function ProfileView({ who, row, email, onClose }) {
-  const items = [
-    ['Nama panggilan', row.nickname], ['Jenis kelamin', { L: 'Laki-laki', P: 'Perempuan' }[row.gender]],
-    ['Lahir', [row.birth_place, row.birth_date && fmtDate(row.birth_date)].filter(Boolean).join(', ')],
-    ['Pekerjaan', [row.occupation, row.company].filter(Boolean).join(' · ')], ['Pendidikan', row.education],
-    ['Email', email], ['WhatsApp', row.phone], ['Nomor lain', row.phone_alt], ['Instagram', row.instagram], ['Kota', row.city], ['Alamat', row.address],
-    ['Golongan darah', row.blood_type && `${row.blood_type}${row.rhesus || ''}`], ['Alergi', row.allergies], ['Catatan medis', row.medical_notes],
-    ['Kontak darurat', [row.emergency_name, row.emergency_relation && `(${row.emergency_relation})`, row.emergency_phone].filter(Boolean).join(' ')],
-    ['Hobi', row.hobbies], ['Makanan favorit', row.favorite_food], ['Bahasa cinta', row.love_language],
-    ['Ukuran baju / sepatu', [row.clothing_size, row.shoe_size].filter(Boolean).join(' / ')],
-  ].filter(([, v]) => v)
-  return (
-    <Modal open onClose={onClose} img={IMG.marriage} title={row.full_name || USERS[who]?.name} subtitle={roleOf(who)}>
-      <div className="flex items-start gap-4">
-        {row.avatar ? <img src={row.avatar} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover" /> : <Avatar who={who} size={64} />}
-        <p className="text-sm leading-relaxed opacity-80">{row.bio || 'Belum menulis tentang dirinya.'}</p>
+    <form onSubmit={submit} className="grid gap-4">
+      <PicturePicker value={f.avatar} onChange={set('avatar')} empty={<Avatar who={user} size={96} ring={false} />} labels={['Ganti foto', 'Unggah foto']} />
+      <div>
+        <p className="mb-1.5 flex justify-between px-1 text-[13px] text-[var(--label2)]"><span>Kelengkapan profil</span><span className="tabular-nums">{pct}%</span></p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--fill)]" aria-hidden="true"><div className="h-full rounded-full bg-[var(--solid)] transition-all" style={{ width: `${pct}%` }} /></div>
       </div>
-      <dl className="mt-4 grid gap-x-4 gap-y-2.5 sm:grid-cols-2">
-        {items.map(([k, v]) => (
-          <div key={k} className="min-w-0"><dt className="text-[11px] opacity-55">{k}</dt><dd translate="no" className="t-med break-words text-sm">{v}</dd></div>
-        ))}
-      </dl>
-      {!items.length && <p className="mt-4 text-sm opacity-60">Profil belum diisi.</p>}
-      <div className="mt-5 flex justify-end"><Button onClick={onClose}>Tutup</Button></div>
-    </Modal>
+      <div className="flex" role="tablist" aria-label="Bagian profil">
+        {PROFILE_TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="t-med h-9 min-w-0 flex-1 cursor-pointer truncate px-1 text-sm">{t.label}</button>)}
+      </div>
+      {tab === 'id' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nama lengkap" req>{inp('full_name', { autoComplete: 'name' })}</Field>
+          <Field label="Nama panggilan">{inp('nickname', { placeholder: 'Mis. Ali' })}</Field>
+          <Field label="Jenis kelamin">{sel('gender', ['', 'L', 'P'], { L: 'Laki-laki', P: 'Perempuan' })}</Field>
+          <Field label="Pendidikan terakhir">{sel('education', EDU)}</Field>
+          <Field label="Tempat lahir">{inp('birth_place', { placeholder: 'Mis. Bandung' })}</Field>
+          <Field label="Tanggal lahir">{inp('birth_date', { type: 'date' })}</Field>
+          <Field label="Pekerjaan">{inp('occupation', { placeholder: 'Mis. Guru' })}</Field>
+          <Field label="Instansi / perusahaan">{inp('company')}</Field>
+          <Field label="Tentang aku" className="sm:col-span-2"><textarea className="input min-h-20" maxLength={200} placeholder="Satu-dua kalimat tentang dirimu" value={f.bio} onChange={set('bio')} /></Field>
+        </div>
+      )}
+      {tab === 'contact' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="WhatsApp">{inp('phone', { type: 'tel', inputMode: 'tel', placeholder: '08…' })}</Field>
+          <Field label="Nomor lain">{inp('phone_alt', { type: 'tel', inputMode: 'tel', placeholder: 'Opsional' })}</Field>
+          <Field label="Instagram">{inp('instagram', { placeholder: '@nama' })}</Field>
+          <Field label="Kota">{inp('city', { placeholder: 'Mis. Bandung' })}</Field>
+          <Field label="Alamat" className="sm:col-span-2"><textarea className="input min-h-16" placeholder="Jalan, kota, kode pos" value={f.address} onChange={set('address')} /></Field>
+        </div>
+      )}
+      {tab === 'health' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Golongan darah">{sel('blood_type', ['', 'A', 'B', 'AB', 'O'])}</Field>
+          <Field label="Rhesus">{sel('rhesus', ['', '+', '-'], { '+': 'Positif (+)', '-': 'Negatif (−)' })}</Field>
+          <Field label="Alergi" className="sm:col-span-2">{inp('allergies', { placeholder: 'Mis. udang, debu, penisilin' })}</Field>
+          <Field label="Catatan medis" className="sm:col-span-2"><textarea className="input min-h-16" placeholder="Penyakit bawaan, obat rutin…" value={f.medical_notes} onChange={set('medical_notes')} /></Field>
+          <p className="t-bold -mb-1 mt-2 text-[17px] sm:col-span-2">Kontak darurat</p>
+          <Field label="Nama">{inp('emergency_name')}</Field>
+          <Field label="Hubungan">{inp('emergency_relation', { placeholder: 'Mis. Ibu' })}</Field>
+          <Field label="Nomor" className="sm:col-span-2">{inp('emergency_phone', { type: 'tel', inputMode: 'tel', placeholder: '08…' })}</Field>
+        </div>
+      )}
+      {tab === 'pref' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Hobi" className="sm:col-span-2">{inp('hobbies', { placeholder: 'Mis. membaca, bersepeda' })}</Field>
+          <Field label="Makanan favorit">{inp('favorite_food')}</Field>
+          <Field label="Bahasa cinta">{sel('love_language', LOVE)}</Field>
+          <Field label="Ukuran baju">{sel('clothing_size', SIZES)}</Field>
+          <Field label="Ukuran sepatu">{inp('shoe_size', { inputMode: 'numeric', placeholder: 'Mis. 42' })}</Field>
+        </div>
+      )}
+      <p className="px-1 text-center text-[13px] leading-snug text-[var(--label2)]">Hanya anggota keluargamu yang bisa melihat profil ini.</p>
+      <FormActions onCancel={onDone} submitLabel={busy ? 'Menyimpan…' : 'Simpan profil'} />
+    </form>
   )
 }
 
@@ -262,68 +225,65 @@ export function WeddingForm({ onDone }) {
 }
 
 /* ── Keluarga ─────────────────────────────────────────────────── */
-function FamilyCard() {
+function FamilyForm({ onDone }) {
   const { data, setPath, toast } = useStore()
   const s = data.settings
-  const ref = useRef(null)
-  const [f, setF] = useState({ name: s.familyName || '', address: s.address || '', motto: s.motto || '' })
+  const [f, setF] = useState({ name: s.familyName || '', address: s.address || '', motto: s.motto || '', logo: s.familyLogo || '' })
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const pick = async (e) => {
-    const file = e.target.files?.[0]; e.target.value = ''
-    if (!file?.type.startsWith('image/')) return
-    try { const url = await shrink(file, 160); setPath('settings', (st) => ({ ...st, familyLogo: url })); toast('Logo keluarga diperbarui') } catch { toast('Gambar tidak bisa dibaca', 'warn') }
+  const submit = (e) => {
+    e.preventDefault()
+    setPath('settings', (st) => ({ ...st, familyName: f.name.trim(), address: f.address.trim(), motto: f.motto.trim(), familyLogo: f.logo }))
+    toast('Data keluarga disimpan'); onDone()
   }
-  const submit = (e) => { e.preventDefault(); setPath('settings', (st) => ({ ...st, familyName: f.name.trim(), address: f.address.trim(), motto: f.motto.trim() })); toast('Data keluarga disimpan') }
   return (
-    <Collapsible id="set-family" img={IMG.home} title="Keluarga" phoneOpen={false}>
-      <form onSubmit={submit} className="grid gap-3">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => ref.current?.click()} className={cx('flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl', s.familyLogo ? '' : 'border-2 border-dashed border-rose/40 text-rose')}>
-            {s.familyLogo ? <img src={s.familyLogo} alt="" className="h-full w-full object-cover" /> : <Camera size={18} />}
-          </button>
-          <div className="text-xs">
-            <button type="button" onClick={() => ref.current?.click()} className="t-med cursor-pointer text-sm text-[#3E9C78] hover:underline">{s.familyLogo ? 'Ganti logo' : 'Unggah logo'}</button>
-            {s.familyLogo && <button type="button" onClick={() => setPath('settings', (st) => ({ ...st, familyLogo: '' }))} className="ml-3 cursor-pointer text-rose-dark hover:underline">Hapus</button>}
-            <p className="mt-0.5 opacity-60">Tampil di header Dashboard.</p>
-          </div>
-          <input ref={ref} type="file" accept="image/*" hidden onChange={pick} />
-        </div>
-        <Field label="Nama keluarga"><input className="input" placeholder={APP_NAME} value={f.name} onChange={set('name')} maxLength={40} /></Field>
-        <Field label="Alamat rumah"><textarea className="input min-h-16" placeholder="Jalan, kota, kode pos" value={f.address} onChange={set('address')} /></Field>
-        <Field label="Motto keluarga"><input className="input" placeholder="Mis. Sakinah, mawaddah, warahmah" value={f.motto} onChange={set('motto')} maxLength={80} /></Field>
-        <div className="flex justify-end"><Button type="submit" icon={Check}>Simpan</Button></div>
-      </form>
-    </Collapsible>
+    <form onSubmit={submit} className="grid gap-4">
+      <PicturePicker square size={160} value={f.logo} onChange={(logo) => setF({ ...f, logo })} labels={['Ganti logo', 'Unggah logo']}
+        empty={<span className="flex h-24 w-24 items-center justify-center rounded-[24px] bg-[var(--card)]"><img src={IMG.home} alt="" className="h-16 w-16" /></span>} />
+      <Field label="Nama keluarga"><input className="input" placeholder={APP_NAME} value={f.name} onChange={set('name')} maxLength={40} /></Field>
+      <Field label="Alamat rumah"><textarea className="input min-h-16" placeholder="Jalan, kota, kode pos" value={f.address} onChange={set('address')} /></Field>
+      <Field label="Motto keluarga"><input className="input" placeholder="Mis. Sakinah, mawaddah, warahmah" value={f.motto} onChange={set('motto')} maxLength={80} /></Field>
+      <FormActions onCancel={onDone} />
+    </form>
   )
 }
 
-/* ── Preferensi ───────────────────────────────────────────────── */
-function PrefsCard() {
-  const { theme, toggleTheme } = useStore()
-  const [lang, setLang] = useLang()
-  const Seg = ({ items, value, onPick }) => (
-    <div className="grid grid-cols-2 gap-1 rounded-xl border border-charcoal/10 bg-white p-1 dark:border-white/10 dark:bg-white/5">
-      {items.map((it) => (
-        <button key={it.id} type="button" onClick={() => onPick(it.id)} aria-pressed={value === it.id}
-          className={cx('t-med flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs transition', value === it.id ? 'bg-[#62BE9A] text-white' : 'opacity-65 hover:opacity-100')}>
-          {it.icon && <it.icon size={14} />}<span translate={it.raw ? 'no' : undefined}>{it.label}</span>
-        </button>
-      ))}
-    </div>
-  )
+/* ── Aturan persetujuan bersama ──────────────────────────────── */
+function ApprovalForm({ onDone }) {
+  const { data, setPath, toast } = useStore()
+  const cfg = approvalCfg(data.settings)
+  const [f, setF] = useState({ enabled: cfg.enabled, threshold: String(cfg.threshold || ''), cols: cfg.cols })
+  const toggle = (id) => setF({ ...f, cols: f.cols.includes(id) ? f.cols.filter((x) => x !== id) : [...f.cols, id] })
+  const submit = (e) => {
+    e.preventDefault()
+    setPath('settings', (st) => ({ ...st, approval: { enabled: f.enabled, threshold: Number(f.threshold) || 0, cols: f.cols } }), 'memperbarui aturan persetujuan')
+    toast('Aturan persetujuan disimpan'); onDone()
+  }
   return (
-    <Collapsible id="set-prefs" icon={Palette} title="Preferensi" phoneOpen={false}>
-      <div className="grid gap-3">
-        <Field label="Bahasa"><Seg items={LANGS.map((l) => ({ id: l.id, label: l.name, icon: Globe, raw: true }))} value={lang} onPick={setLang} /></Field>
-        <Field label="Tema"><Seg items={[{ id: 'light', label: 'Terang', icon: Sun }, { id: 'dark', label: 'Gelap', icon: Moon }]} value={theme} onPick={(t) => t !== theme && toggleTheme()} /></Field>
+    <form onSubmit={submit} className="grid gap-5">
+      <div>
+        <Group><Cell title="Wajib persetujuan" right={<Switch checked={f.enabled} onChange={(b) => setF({ ...f, enabled: b })} label="Wajib persetujuan" />} /></Group>
+        <p className="mt-2 px-4 text-[13px] leading-snug text-[var(--label2)]">Hal penting baru berlaku setelah disetujui pasangan. Pasangan bisa menyetujui, meminta revisi, atau menolak.</p>
       </div>
-    </Collapsible>
+      {f.enabled && <>
+        <Field label="Butuh persetujuan jika nominal ≥" hint="Kosongkan atau 0 untuk menonaktifkan batas nominal.">
+          <MoneyInput value={f.threshold} onChange={(d) => setF({ ...f, threshold: d })} />
+        </Field>
+        <div>
+          <p className="t-med mb-1.5 text-[13px] text-[var(--label2)]">{`Selalu butuh persetujuan · ${f.cols.length}`}</p>
+          <Group>{REVIEW_COLS.map((id) => {
+            const on = f.cols.includes(id)
+            return <Cell key={id} title={colInfo(id).title} onClick={() => toggle(id)} aria-pressed={on} chevron={false} right={<Check size={20} strokeWidth={2.6} aria-hidden="true" className={cx('text-rose-dark transition', !on && 'scale-50 opacity-0')} />} />
+          })}</Group>
+        </div>
+      </>}
+      <FormActions onCancel={onDone} />
+    </form>
   )
 }
 
-/* ── Data & keamanan ──────────────────────────────────────────── */
-function DataCard() {
-  const { data, reset, restore, toast, signOut, me } = useStore()
+/* ── Cadangan & data ──────────────────────────────────────────── */
+function DataPanel({ onDone }) {
+  const { data, reset, restore, toast } = useStore()
   const [confirm, setConfirm] = useState(false)
   const ref = useRef(null)
   const backup = () => {
@@ -335,191 +295,35 @@ function DataCard() {
   const load = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ''
     if (!f) return
-    try { restore(JSON.parse(await f.text())); toast('Data dipulihkan') } catch { toast('File cadangan tidak valid', 'warn') }
+    try { restore(JSON.parse(await f.text())); toast('Data dipulihkan'); onDone() } catch { toast('File cadangan tidak valid', 'warn') }
   }
   return (
-    <Collapsible id="set-data" icon={Database} title="Data & akun" phoneOpen={false}>
-      <div className="grid gap-2">
-        {!me?.member && (
-          <>
-            <button type="button" onClick={backup} className="glass-strong flex cursor-pointer items-center gap-3 p-3 text-left hover:border-[#62BE9A]/50">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><Download size={16} /></span>
-              <span className="min-w-0 flex-1"><span className="t-med block text-sm">Cadangkan data</span><span className="block truncate text-xs opacity-60">Unduh semua catatan (.json)</span></span>
-            </button>
-            <button type="button" onClick={() => ref.current?.click()} className="glass-strong flex cursor-pointer items-center gap-3 p-3 text-left hover:border-[#62BE9A]/50">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FFD3B6]/50 text-[#B5653A]"><Upload size={16} /></span>
-              <span className="min-w-0 flex-1"><span className="t-med block text-sm">Pulihkan data</span><span className="block truncate text-xs opacity-60">Dari file cadangan</span></span>
-            </button>
-            <input ref={ref} type="file" accept="application/json,.json" hidden onChange={load} />
-          </>
-        )}
-        <button type="button" onClick={signOut} className="glass-strong flex cursor-pointer items-center gap-3 p-3 text-left hover:border-rose/40">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-charcoal/5 dark:bg-white/10"><LogOut size={16} /></span>
-          <span className="min-w-0 flex-1"><span className="t-med block text-sm">Keluar</span><span className="block truncate text-xs opacity-60">Akhiri sesi di perangkat ini</span></span>
-        </button>
-        {!me?.member && (confirm ? (
-          <div className="rounded-xl bg-rose/8 p-3">
-            <p className="text-xs text-blush-dark">Semua catatan di semua modul akan dihapus permanen.</p>
-            <div className="mt-2 flex gap-2"><Button size="sm" icon={Trash2} onClick={() => { reset(); setConfirm(false) }}>Ya, hapus semuanya</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Batal</Button></div>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setConfirm(true)} className="flex cursor-pointer items-center gap-3 rounded-xl p-3 text-left text-blush-dark hover:bg-blush/8">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose/10"><Trash2 size={16} /></span>
-            <span className="min-w-0 flex-1"><span className="t-med block text-sm">Hapus semua data</span><span className="block truncate text-xs opacity-70">Tidak bisa dibatalkan</span></span>
-          </button>
-        ))}
-      </div>
-    </Collapsible>
-  )
-}
-
-/* ── Akun baru: buat keluarga (kepala keluarga) atau gabung dengan kode ── */
-const pendingCode = () => {
-  const q = new URLSearchParams(location.search).get('invite')
-  let p = null; try { p = sessionStorage.getItem('fh-invite') } catch { /* abaikan */ }
-  return (q || p || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
-}
-export function JoinFamily() {
-  const { session, signOut, joinByCode, createMyFamily, toast } = useStore()
-  const [code, setCode] = useState(pendingCode)
-  const [err, setErr] = useState('')
-  const [busy, setBusy] = useState('')
-  const auto = useRef(false)
-  const run = async (kind, fn) => { setErr(''); setBusy(kind); try { await fn() } catch (er) { setErr(er.message) } finally { setBusy('') } }
-  const doJoin = (c) => run('join', async () => {
-    const inv = await joinByCode(c)
-    toast(inv.profile === 'p2' ? 'Selamat bergabung sebagai pasangan' : 'Selamat bergabung')
-  })
-  // Datang dari tautan undangan: langsung gabung tanpa perlu klik
-  useEffect(() => {
-    if (auto.current || code.length !== 6) return
-    auto.current = true
-    doJoin(code)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const join = (e) => { e.preventDefault(); doJoin(code) }
-  return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-5 py-10">
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="t-bold text-[28px] leading-tight md:text-[32px]">Halo{session?.name ? `, ${session.name}` : ''} 👋</h1>
-        <p className="mt-1.5 text-sm opacity-70">Akun <span translate="no" className="t-med">{session?.email}</span> belum terhubung ke keluarga. Pilih salah satu:</p>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <div className="glass flex flex-col p-5">
-            <img src={IMG.home} alt="" className="h-14 w-14" />
-            <h2 className="t-bold mt-3 text-lg">Buat keluarga baru</h2>
-            <p className="mt-1 flex-1 text-sm opacity-70">Untuk kepala keluarga. Kamu menjadi pemilik, lalu mengundang pasangan dan anak.</p>
-            <Button className="mt-4" variant="ghost" icon={Crown} disabled={!!busy} onClick={() => run('create', async () => { await createMyFamily(); toast('Keluarga dibuat') })}>{busy === 'create' ? 'Membuat…' : 'Buat keluarga'}</Button>
-          </div>
-          <form onSubmit={join} className="glass flex flex-col p-5">
-            <img src={IMG.guests} alt="" className="h-14 w-14" />
-            <h2 className="t-bold mt-3 text-lg">Gabung dengan kode</h2>
-            <p className="mt-1 text-sm opacity-70">Untuk pasangan, anak, atau keluarga yang diundang.</p>
-            <input className="input t-bold mt-4 uppercase tracking-[0.3em]" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABC234" aria-label="Kode undangan" autoComplete="off" />
-            <Button type="submit" className="mt-3" icon={Send} disabled={code.length !== 6 || !!busy}>{busy === 'join' ? 'Menghubungkan…' : 'Gabung'}</Button>
-          </form>
+    <div className="grid gap-5 pb-2">
+      <Group>
+        <Cell icon={Download} title="Cadangkan data" sub="Unduh semua catatan (.json)" onClick={backup} chevron={false} />
+        <Cell icon={Upload} title="Pulihkan data" sub="Dari file cadangan" onClick={() => ref.current?.click()} chevron={false} />
+      </Group>
+      <input ref={ref} type="file" accept="application/json,.json" hidden onChange={load} />
+      {confirm ? (
+        <div className="rounded-[22px] bg-[var(--card)] p-4 text-center">
+          <p className="t-bold text-[17px]">Hapus semua data?</p>
+          <p className="mt-1 text-sm text-[var(--label2)]">Semua catatan di semua modul akan dihapus permanen.</p>
+          <div className="mt-4 grid gap-2"><Button variant="danger" className="!h-[50px]" onClick={() => { reset(); onDone() }}>Ya, hapus semuanya</Button><Button variant="ghost" className="!h-[50px]" onClick={() => setConfirm(false)}>Batal</Button></div>
         </div>
-        {err && <p role="alert" className="mt-4 rounded-xl bg-blush/10 px-3 py-2 text-sm text-blush-dark">{err}</p>}
-        <button onClick={signOut} className="mt-5 inline-flex cursor-pointer items-center gap-1.5 text-xs opacity-60 hover:opacity-100"><LogOut size={13} /> Keluar dan pakai akun lain</button>
-      </motion.div>
+      ) : <Group><Cell icon={Trash2} danger title="Hapus semua data" sub="Tidak bisa dibatalkan" onClick={() => setConfirm(true)} /></Group>}
     </div>
-  )
-}
-
-/* ── Aturan persetujuan bersama ──────────────────────────────── */
-function ApprovalCard() {
-  const { data, setPath, toast, user } = useStore()
-  const cfg = approvalCfg(data.settings)
-  const [f, setF] = useState({ enabled: cfg.enabled, threshold: String(cfg.threshold || ''), cols: cfg.cols })
-  const options = REVIEW_COLS.map((c) => ({ id: c, label: colInfo(c).title }))
-  const toggle = (id) => setF({ ...f, cols: f.cols.includes(id) ? f.cols.filter((x) => x !== id) : [...f.cols, id] })
-  const submit = (e) => {
-    e.preventDefault()
-    setPath('settings', (st) => ({ ...st, approval: { enabled: f.enabled, threshold: Number(f.threshold) || 0, cols: f.cols } }), 'memperbarui aturan persetujuan')
-    toast('Aturan persetujuan disimpan')
-  }
-  return (
-    <Collapsible id="set-approval" icon={ShieldCheck} title="Aturan persetujuan" phoneOpen={false}>
-      <form onSubmit={submit} className="grid gap-3">
-        <p className="text-xs leading-relaxed opacity-70">Hal penting baru berlaku setelah disetujui pasangan. Pasangan bisa menyetujui, meminta revisi, atau menolak; pengaju bisa mengedit atau membatalkan. Semua aktivitas lain tetap tercatat di Kabar.</p>
-        <Toggle checked={f.enabled} onChange={(b) => setF({ ...f, enabled: b })} label="Wajib persetujuan" on="Persetujuan aktif" off="Persetujuan nonaktif" />
-        {f.enabled && <>
-          <Field label="Butuh persetujuan jika nominal ≥" hint="Kosongkan atau 0 untuk menonaktifkan batas nominal.">
-            <MoneyInput value={f.threshold} onChange={(d) => setF({ ...f, threshold: d })} />
-          </Field>
-          <Field label={`Selalu butuh persetujuan · ${f.cols.length}`}>
-            <div className="flex flex-wrap gap-1.5">
-              {options.map((o) => {
-                const on = f.cols.includes(o.id)
-                return <button key={o.id} type="button" aria-pressed={on} onClick={() => toggle(o.id)}
-                  className={cx('t-med inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-xs transition', on ? 'border-[#62BE9A] bg-[#62BE9A]/12 text-[#287A5A]' : 'border-charcoal/10 opacity-70 hover:opacity-100 dark:border-white/15')}>
-                  {on && <Check size={12} />}{o.label}</button>
-              })}
-            </div>
-          </Field>
-        </>}
-        {user !== 'p1' && user !== 'p2' ? null : <div className="flex justify-end"><Button type="submit" icon={Check}>Simpan</Button></div>}
-      </form>
-    </Collapsible>
-  )
-}
-
-/* ── Halaman Profil ───────────────────────────────────────────── */
-export default function SettingsPage() {
-  const { session, me } = useStore()
-  const parent = !me?.member
-  return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.pengaturan} icon={Settings} title="Profil" subtitle={`Masuk sebagai ${session?.email}`} />
-      {parent && <Workflow />}
-      <div className="fit-fill grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="fit-scroll flex flex-col gap-4 pr-1">
-          <MyProfile />
-        </div>
-        <div className="fit-scroll flex flex-col gap-4 pr-1">
-          {parent && <FamilyCard />}
-          {parent && <ApprovalCard />}
-          <PrefsCard />
-          <DataCard />
-        </div>
-        <div className="fit-scroll pr-1 md:col-span-2 xl:col-span-1"><Members /></div>
-      </div>
-    </div>
-  )
-}
-
-/** Alur singkat: buat keluarga → lengkapi profil → undang pasangan → undang anak */
-function Workflow() {
-  const { data, roster, session } = useStore()
-  const joined = (p) => roster.members.some((m) => m.profile === p)
-  const invited = (p) => roster.invites.some((i) => i.profile === p)
-  const mine = roster.profiles?.[session.uid]
-  const steps = [
-    { label: 'Keluarga dibuat', done: true },
-    { label: 'Lengkapi profil', done: !!mine?.full_name && !!mine?.phone },
-    { label: joined('p2') ? 'Pasangan bergabung' : invited('p2') ? 'Menunggu pasangan' : 'Undang pasangan', done: joined('p2') },
-    { label: 'Undang anak / keluarga', done: data.members.length > 0 },
-  ]
-  return (
-    <ol className="grid shrink-0 grid-cols-2 gap-2 md:grid-cols-4" aria-label="Langkah menyiapkan keluarga">
-      {steps.map((st, i) => (
-        <li key={i} className={cx('flex min-w-0 items-center gap-2 rounded-2xl px-3 py-2.5 text-xs', st.done ? 'bg-[#62BE9A]/12 text-[#3E9C78]' : 'glass-strong')}>
-          <span className={cx('t-bold flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px]', st.done ? 'bg-[#62BE9A] text-white' : 'bg-rose/12 text-rose-dark')}>{st.done ? <Check size={12} strokeWidth={3} /> : i + 1}</span>
-          <span className="t-med truncate">{st.label}</span>
-        </li>
-      ))}
-    </ol>
   )
 }
 
 /* ── Anggota: kepala keluarga, pasangan, anak & keluarga ──────────
    Status diambil dari Supabase: family_members (sudah bergabung) dan family_invites (menunggu). */
-function Members() {
+const NEW_MEMBER = { name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' }
+function MembersPanel() {
   const { data, toast, user, roster, invitePartner, inviteMember, reinvite, cancelInvite, removeFamilyMember, setPath } = useStore()
   const [edit, setEdit] = useState(null)
   const [invP, setInvP] = useState(false)
   const [sendTo, setSendTo] = useState(null)
   const [view, setView] = useState(null)
-  const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState('')
   const parent = user === 'p1' || user === 'p2'
   const family = data.settings.familyName?.trim() || APP_NAME
@@ -536,86 +340,98 @@ function Members() {
     const inv = await inviteMember({ name: m.name, role: m.role, modules: m.modules, email: m.inviteEmail, phone: m.invitePhone })
     toast('Undangan dibuat'); setEdit(null); open(null, inv)
   })
-  const remove = (who) => act('rm-' + who, async () => {
+  const remove = (who) => act('rm', async () => {
+    const was = joinedOf(who)
     await removeFamilyMember(who)
-    toast(joinedOf(who) ? 'Anggota dikeluarkan' : 'Anggota dihapus', 'delete'); setConfirm(null); setEdit(null)
+    toast(was ? 'Anggota dikeluarkan' : 'Anggota dihapus', 'delete'); setView(null)
   })
-
-  const Status = ({ who }) => {
-    const j = joinedOf(who)
-    const inv = inviteOf(who)
-    if (j) return <Pill color="#3E9C78"><Check size={11} /> Bergabung</Pill>
-    if (inv) return <Pill color="#D95F6B"><Clock size={11} /> Menunggu</Pill>
-    return parent ? <Pill color="#5F7268">Belum diundang</Pill> : null
-  }
-  const Actions = ({ who }) => {
-    if (!parent || who === 'p1' || who === user) return null
-    const j = joinedOf(who)
-    const inv = inviteOf(who)
-    const partnerByP2 = who === 'p2' && user !== 'p1'
-    if (partnerByP2) return null
-    if (confirm === who) return (
-      <div className="mt-2 rounded-xl bg-rose/8 p-2.5 text-[11px]">
-        <p className="text-blush-dark">{j ? 'Akses akun ini ke keluarga akan dicabut.' : 'Anggota dan undangannya akan dihapus.'}</p>
-        <div className="mt-2 flex gap-2"><Button size="sm" icon={UserMinus} disabled={!!busy} onClick={() => remove(who)}>{j ? 'Ya, keluarkan' : 'Ya, hapus'}</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Batal</Button></div>
-      </div>
-    )
-    const link = 't-med inline-flex cursor-pointer items-center gap-1 hover:underline disabled:opacity-50'
-    return (
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
-        {inv && <span className="opacity-60">Kode <b translate="no" className="tracking-widest">{inv.code}</b> · s.d. {fmtDate(inv.expires_at)}</span>}
-        {inv && <button type="button" onClick={() => open(who, inv)} className={cx(link, 'text-[#3E9C78]')}><Send size={12} /> Kirim</button>}
-        {!j && (who !== 'p2' || inv) && <button type="button" disabled={!!busy} onClick={() => act('re-' + who, async () => { const n = await reinvite(who); toast('Kode baru dibuat'); open(who, n) })} className={cx(link, 'text-[#3E9C78]')}><RefreshCw size={12} /> {inv ? 'Kode baru' : 'Undang lagi'}</button>}
-        {inv && <button type="button" disabled={!!busy} onClick={() => act('cx-' + who, async () => { await cancelInvite(who); toast('Undangan dibatalkan', 'info') })} className={cx(link, 'text-rose-dark')}>Batalkan</button>}
-        {(j || who.startsWith('m_')) && <button type="button" onClick={() => setConfirm(who)} className={cx(link, 'text-blush-dark')}><UserMinus size={12} /> {j ? 'Keluarkan' : 'Hapus'}</button>}
-      </div>
-    )
-  }
-  const Row = ({ who, name, sub, badge, onEdit }) => {
-    const j = joinedOf(who)
-    const row = j ? roster.profiles?.[j.user_id] : null
-    return (
-      <li className="glass-strong p-3">
-        <div className="flex items-center gap-3">
-          <button type="button" disabled={!j} onClick={() => setView({ who, row: row ?? {}, email: j?.email })} title={j ? 'Lihat profil' : undefined} className="shrink-0 cursor-pointer disabled:cursor-default">
-            {row?.avatar ? <img src={row.avatar} alt="" className="h-9 w-9 rounded-full object-cover" /> : <Avatar who={who} size={36} />}
-          </button>
-          <button type="button" disabled={!onEdit} onClick={onEdit} className="min-w-0 flex-1 cursor-pointer text-left disabled:cursor-default">
-            <p translate="no" className="t-med truncate text-sm">{row?.full_name || name} {who === user && <span className="opacity-50">(kamu)</span>}</p>
-            <p className="truncate text-xs opacity-65">{j?.email || sub}</p>
-          </button>
-          {badge ?? <Status who={who} />}
-        </div>
-        <Actions who={who} />
-      </li>
-    )
-  }
-  const pj = joinedOf('p2')
-  const pinv = inviteOf('p2')
+  const people = [
+    { who: 'p1', name: USERS.p1.name, sub: 'Kepala keluarga' },
+    { who: 'p2', name: data.settings.name2 || 'Pasangan', sub: 'Pasangan' },
+    ...data.members.map((m) => ({ who: m.id, name: m.name, sub: `${m.role} · ${m.modules.length} modul`, member: m })),
+  ].map((p) => { const joined = joinedOf(p.who); const row = joined ? roster.profiles?.[joined.user_id] : null; return { ...p, joined, invite: inviteOf(p.who), row, name: row?.full_name || p.name } })
+  const shown = people.find((p) => p.who === view)
+  const state = (p) => (p.who === 'p1' || p.joined ? null : p.invite ? <Pill>Menunggu</Pill> : parent ? <span className="t-med text-[15px] text-rose-dark">Undang</span> : null)
+  // pasangan belum diundang: langsung ke formulir undangannya
+  const tap = (p) => (p.who === 'p2' && !p.joined && !p.invite ? user === 'p1' && setInvP(true) : setView(p.who))
 
   return (
-    <Collapsible id="set-members" icon={Users} title="Anggota keluarga" phoneOpen={false} right={parent && <ActIcon icon={UserPlus} primary label="Undang anggota" onClick={() => setEdit({ name: '', role: 'Anak', modules: ['kids', 'operations', 'faith', 'games', 'diary'], inviteEmail: '', invitePhone: '' })} />} className="p-4 md:p-5">
-      <ul className="space-y-2">
-        <Row who="p1" name={USERS.p1.name} sub="Kepala keluarga" badge={<Pill color="#D95F6B"><Crown size={11} /> Kepala keluarga</Pill>} />
-        <Row who="p2" name={data.settings.name2 || 'Pasangan'} sub={pinv ? pinv.email || pinv.phone || 'Pasangan' : 'Pasangan · akses penuh'}
-          badge={!pj && !pinv && user === 'p1' ? <Button size="sm" icon={HeartHandshake} onClick={() => setInvP(true)}>Undang</Button> : undefined} />
-        {data.members.map((m) => (
-          <Row key={m.id} who={m.id} name={m.name} sub={`${m.role} · ${m.modules.length} modul`} onEdit={parent ? () => setEdit(m) : undefined} />
+    <div className="grid gap-4 pb-2">
+      <Group>
+        {people.map((p) => (
+          <Cell key={p.who} title={<><span translate="no">{p.name}</span>{p.who === user && <span className="text-[var(--label2)]"> (kamu)</span>}</>} sub={p.sub} onClick={() => tap(p)} right={state(p)}
+            lead={p.row?.avatar ? <img src={p.row.avatar} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <Avatar who={p.who} size={44} ring={false} />} />
         ))}
-      </ul>
-      <p className="mt-3 flex gap-2 text-[11px] leading-relaxed opacity-60"><ShieldCheck size={14} className="mt-px shrink-0" /> Kode undangan dibuat server, hanya bisa dipakai sekali, dan berlaku 14 hari. Pasangan mendapat akses penuh; anggota lain hanya modul yang dipilih.</p>
+      </Group>
+      {parent && <Button icon={UserPlus} className="!h-[50px] w-full" onClick={() => setEdit(NEW_MEMBER)}>Undang anggota</Button>}
+      <p className="px-4 text-center text-[13px] leading-snug text-[var(--label2)]">Pasangan mendapat akses penuh; anggota lain hanya modul yang dipilih. Kode undangan sekali pakai dan berlaku 14 hari.</p>
+
+      <Modal open={!!shown} onClose={() => setView(null)} title="Anggota">
+        {shown && <MemberDetail p={shown} me={user} parent={parent} busy={!!busy} onEdit={() => setEdit(shown.member)} onRemove={() => remove(shown.who)} onSend={() => open(shown.who, shown.invite)}
+          onRenew={() => act('re', async () => { const n = await reinvite(shown.who); toast('Kode baru dibuat'); open(shown.who, n) })}
+          onCancel={() => act('cx', async () => { await cancelInvite(shown.who); toast('Undangan dibatalkan', 'info'); if (shown.who === 'p2') setView(null) })} />}
+      </Modal>
       {invP && <PartnerInvite busy={busy === 'partner'} onClose={() => setInvP(false)} onSubmit={(f) => act('partner', async () => { const inv = await invitePartner(f); toast('Undangan dibuat'); setInvP(false); open('p2', inv) })} />}
-      {edit && <MemberForm initial={edit} busy={busy === 'member'} onSave={saveMember} onDelete={edit.id ? () => { setEdit(null); setConfirm(edit.id) } : null} onClose={() => setEdit(null)} />}
-      {view && <ProfileView {...view} onClose={() => setView(null)} />}
-      {sendTo && (
-        <Modal img={IMG.guests} open onClose={() => setSendTo(null)} title={sendTo.partner ? 'Kirim undangan ke pasangan' : 'Kirim undangan'} subtitle={`${sendTo.name ? `${sendTo.name} · ` : ''}kode ${sendTo.code}`}>
-          <div className="rounded-xl border border-charcoal/[0.06] bg-[#FBF8F6] p-3 text-xs leading-relaxed whitespace-pre-line dark:border-white/10 dark:bg-white/5">{inviteText(sendTo, family)}</div>
-          <p className="t-med mb-2 mt-4 text-xs text-[#4F6159] dark:text-white/70">Kirim lewat</p>
+      {edit && <MemberForm initial={edit} busy={busy === 'member'} onSave={saveMember} onClose={() => setEdit(null)} />}
+      <Modal open={!!sendTo} onClose={() => setSendTo(null)} title={sendTo?.partner ? 'Kirim undangan ke pasangan' : 'Kirim undangan'}>
+        {sendTo && <>
+          <p className="mb-3 whitespace-pre-line rounded-[20px] bg-[var(--card)] p-4 text-[15px] leading-relaxed">{inviteText(sendTo, family)}</p>
           <SendInvite invite={sendTo} family={family} />
-          <div className="mt-5 flex justify-end"><Button onClick={() => setSendTo(null)}>Selesai</Button></div>
-        </Modal>
-      )}
-    </Collapsible>
+          <Button className="mt-4 !h-[50px] w-full" onClick={() => setSendTo(null)}>Selesai</Button>
+        </>}
+      </Modal>
+    </div>
+  )
+}
+
+/** Kartu satu anggota: kontak cepat, undangan, isi profil, dan hak akses */
+function MemberDetail({ p, me, parent, busy, onEdit, onRemove, onSend, onRenew, onCancel }) {
+  const [confirm, setConfirm] = useState(false)
+  const row = p.row ?? {}
+  const email = p.joined?.email
+  // pasangan hanya bisa diatur oleh kepala keluarga
+  const manage = parent && p.who !== 'p1' && p.who !== me && (p.who !== 'p2' || me === 'p1')
+  const items = [
+    ['Nama panggilan', row.nickname], ['Jenis kelamin', { L: 'Laki-laki', P: 'Perempuan' }[row.gender]],
+    ['Lahir', [row.birth_place, row.birth_date && fmtDate(row.birth_date)].filter(Boolean).join(', ')],
+    ['Pekerjaan', [row.occupation, row.company].filter(Boolean).join(' · ')], ['Pendidikan', row.education],
+    ['Email', email], ['WhatsApp', row.phone], ['Nomor lain', row.phone_alt], ['Instagram', row.instagram], ['Kota', row.city], ['Alamat', row.address],
+    ['Golongan darah', row.blood_type && `${row.blood_type}${row.rhesus || ''}`], ['Alergi', row.allergies], ['Catatan medis', row.medical_notes],
+    ['Kontak darurat', [row.emergency_name, row.emergency_relation && `(${row.emergency_relation})`, row.emergency_phone].filter(Boolean).join(' ')],
+    ['Hobi', row.hobbies], ['Makanan favorit', row.favorite_food], ['Bahasa cinta', row.love_language],
+    ['Ukuran baju / sepatu', [row.clothing_size, row.shoe_size].filter(Boolean).join(' / ')],
+  ].filter(([, v]) => v)
+  return (
+    <div className="grid gap-5 pb-2">
+      <div className="flex flex-col items-center text-center">
+        {row.avatar ? <img src={row.avatar} alt="" className="h-24 w-24 rounded-full object-cover" /> : <Avatar who={p.who} size={96} ring={false} />}
+        <p translate="no" className="t-bold mt-3 text-[26px] leading-tight">{p.name}</p>
+        <p className="text-[15px] text-[var(--label2)]">{p.joined || p.who === 'p1' ? p.sub : p.invite ? 'Undangan menunggu dibuka' : 'Belum bergabung'}</p>
+        {row.bio && <p translate="no" className="mt-2 max-w-sm text-[15px] leading-snug">{row.bio}</p>}
+      </div>
+      {p.who !== me && (row.phone || email) && <QuickActions items={[
+        row.phone && { icon: MessageCircle, label: 'WhatsApp', href: `https://wa.me/${waNumber(row.phone)}` },
+        row.phone && { icon: Phone, label: 'Telepon', href: `tel:${row.phone}` },
+        email && { icon: Mail, label: 'Email', href: `mailto:${email}` },
+      ]} />}
+      {manage && !p.joined && <Group>
+        {p.invite && <Cell title="Kode undangan" sub={`Berlaku sampai ${fmtDate(p.invite.expires_at)}`} value={<span translate="no" className="t-med tracking-widest text-[var(--label)]">{p.invite.code}</span>} />}
+        {p.invite && <Cell icon={Send} title="Kirim undangan" onClick={onSend} />}
+        <Cell icon={RefreshCw} title={p.invite ? 'Buat kode baru' : 'Undang lagi'} onClick={busy ? undefined : onRenew} chevron={false} />
+        {p.invite && <Cell icon={X} danger title="Batalkan undangan" onClick={busy ? undefined : onCancel} />}
+      </Group>}
+      {items.length > 0 && <dl className="ios-group">{items.map(([k, v]) => <div key={k} className="swipe-row pl-4"><div className="row-body py-2.5 pr-4"><dt className="text-[13px] text-[var(--label2)]">{k}</dt><dd translate="no" className="break-words text-base">{v}</dd></div></div>)}</dl>}
+      {p.joined && !items.length && <p className="text-center text-sm text-[var(--label2)]">Profil belum diisi.</p>}
+      {manage && (p.member || p.joined) && (confirm ? (
+        <div className="rounded-[22px] bg-[var(--card)] p-4 text-center">
+          <p className="text-[15px]">{p.joined ? 'Akses akun ini ke keluarga akan dicabut.' : 'Anggota dan undangannya akan dihapus.'}</p>
+          <div className="mt-4 grid gap-2"><Button variant="danger" className="!h-[50px]" disabled={busy} onClick={onRemove}>{p.joined ? 'Ya, keluarkan' : 'Ya, hapus'}</Button><Button variant="ghost" className="!h-[50px]" onClick={() => setConfirm(false)}>Batal</Button></div>
+        </div>
+      ) : <Group>
+        {p.member && <Cell icon={SlidersHorizontal} title="Ubah data & akses" onClick={onEdit} />}
+        <Cell icon={UserMinus} danger title={p.joined ? 'Keluarkan dari keluarga' : 'Hapus anggota'} onClick={() => setConfirm(true)} />
+      </Group>)}
+    </div>
   )
 }
 
@@ -630,44 +446,43 @@ function PartnerInvite({ onClose, onSubmit, busy }) {
     onSubmit({ name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim() })
   }
   return (
-    <Modal img={IMG.marriage} open onClose={onClose} title="Undang pasangan" subtitle="Akses penuh ke semua modul">
+    <Modal open onClose={onClose} title="Undang pasangan">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Nama pasangan" req className="sm:col-span-2"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <Field label="Email"><input type="email" className="input" placeholder="nama@email.com" value={f.email} onChange={set('email')} /></Field>
         <Field label="WhatsApp"><input type="tel" inputMode="tel" className="input" placeholder="08…" value={f.phone} onChange={set('phone')} /></Field>
-        <p className="text-xs opacity-65 sm:col-span-2">Setelah kode dibuat, kirim lewat WhatsApp, Email, SMS, atau Telegram.</p>
+        <p className="px-1 text-[13px] text-[var(--label2)] sm:col-span-2">Setelah kode dibuat, kirim lewat WhatsApp, Email, SMS, atau Telegram.</p>
         <FormActions onCancel={onClose} submitLabel={busy ? 'Membuat…' : 'Buat & kirim'} />
       </form>
     </Modal>
   )
 }
 
-function MemberForm({ initial, onSave, onDelete, onClose, busy }) {
+function MemberForm({ initial, onSave, onClose, busy }) {
   const [f, setF] = useState({ inviteEmail: '', invitePhone: '', ...initial })
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const toggle = (id) => setF({ ...f, modules: f.modules.includes(id) ? f.modules.filter((x) => x !== id) : [...f.modules, id] })
   return (
-    <Modal img={IMG.kids} open onClose={onClose} title={initial.id ? 'Ubah anggota' : 'Undang anggota'} subtitle="Akses hanya ke modul yang dipilih">
+    <Modal open onClose={onClose} title={initial.id ? 'Ubah anggota' : 'Undang anggota'}>
       <form onSubmit={(e) => { e.preventDefault(); if (f.name.trim()) onSave(f) }} className="grid gap-3 sm:grid-cols-2">
-        <Field label="Nama" req><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Peran"><select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['Anak', 'Orang tua', 'Mertua', 'Saudara', 'Asisten rumah tangga', 'Lainnya'].map((r) => <option key={r}>{r}</option>)}</select></Field>
-        <Field label="Email"><input type="email" className="input" placeholder="nama@email.com" value={f.inviteEmail} onChange={(e) => setF({ ...f, inviteEmail: e.target.value })} /></Field>
-        <Field label="WhatsApp"><input type="tel" inputMode="tel" className="input" placeholder="08…" value={f.invitePhone} onChange={(e) => setF({ ...f, invitePhone: e.target.value })} /></Field>
-        <Field label={`Modul yang boleh dibuka · ${f.modules.length}`} className="sm:col-span-2">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {MODULES.map((m) => {
-              const on = f.modules.includes(m.id)
-              return (
-                <button type="button" key={m.id} onClick={() => toggle(m.id)} aria-pressed={on}
-                  className={cx('flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-2.5 text-left text-sm transition', on ? 'border-[#62BE9A]/60 bg-[#62BE9A]/10' : 'border-charcoal/10 bg-white hover:border-charcoal/20 dark:border-white/10 dark:bg-white/5')}>
-                  <img src={stillOf(m.icon)} alt="" className="h-6 w-6 shrink-0" /><span className="min-w-0 flex-1 truncate">{m.short ?? m.name}</span>
-                  {on && <Check size={14} className="shrink-0 text-[#3E9C78]" />}
-                </button>
-              )
-            })}
-          </div>
-        </Field>
-        <FormActions onCancel={onClose} onDelete={onDelete} submitLabel={busy ? 'Menyimpan…' : initial.id ? 'Simpan' : 'Buat & kirim'} />
+        <Field label="Nama" req><input className="input" value={f.name} onChange={set('name')} /></Field>
+        <Field label="Peran"><select className="input" value={f.role} onChange={set('role')}>{['Anak', 'Orang tua', 'Mertua', 'Saudara', 'Asisten rumah tangga', 'Lainnya'].map((r) => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="Email"><input type="email" className="input" placeholder="nama@email.com" value={f.inviteEmail} onChange={set('inviteEmail')} /></Field>
+        <Field label="WhatsApp"><input type="tel" inputMode="tel" className="input" placeholder="08…" value={f.invitePhone} onChange={set('invitePhone')} /></Field>
+        <div className="sm:col-span-2">
+          <p className="t-med mb-1.5 text-[13px] text-[var(--label2)]">{`Modul yang boleh dibuka · ${f.modules.length}`}</p>
+          <Group>{MODULES.map((m) => (
+            <Cell key={m.id} img={m.icon} title={m.name} right={<Switch checked={f.modules.includes(m.id)} onChange={() => toggle(m.id)} label={m.name} />} />
+          ))}</Group>
+        </div>
+        <FormActions onCancel={onClose} submitLabel={busy ? 'Menyimpan…' : initial.id ? 'Simpan' : 'Buat & kirim'} />
       </form>
     </Modal>
   )
+}
+
+/* ── Semua lembar, dibuka dari tab Akun ──────────────────────── */
+const SHEETS = { profile: ['Profil saya', ProfileForm], members: ['Anggota keluarga', MembersPanel], family: ['Keluarga', FamilyForm], approval: ['Aturan persetujuan', ApprovalForm], data: ['Cadangan & data', DataPanel] }
+export function AccountSheets({ sheet, onClose }) {
+  return Object.entries(SHEETS).map(([id, [title, Body]]) => <Modal key={id} open={sheet === id} onClose={onClose} title={title}><Body onDone={onClose} /></Modal>)
 }

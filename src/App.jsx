@@ -1,14 +1,20 @@
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { startTranslator, useLang } from './lib/i18n'
 import { useStore } from './store/store'
-import { Background, Layout, ProfileShell } from './components/Layout'
+import { Shell } from './components/Layout'
 import { Confetti, Toasts } from './components/ui'
 import SearchModal from './components/SearchModal'
-import { Splash, AuthPage, NewPassword } from './pages/Welcome'
+import { AuthPage, Letter, NewPassword, Notice } from './pages/Welcome'
 import { takeAuthUrlError } from './store/auth'
 import { ReviewCenter } from './components/Review'
-import SettingsPage, { JoinFamily } from './pages/Setup'
+import { Intro, JoinChat, SetupChat, inSetup } from './pages/Onboarding'
+import { Splash } from './components/Story'
+import { AnimatePresence } from 'framer-motion'
+import { useBack } from './lib/back'
+import { setBarColor, usePwa } from './lib/pwa'
+import { prefs } from './store/adapter'
 import World from './pages/World'
+import { AccountPage, AgendaPage, ModulesPage } from './pages/Tabs'
 import ModuleHome from './pages/ModuleHome'
 import CollectionPage from './pages/Collection'
 import WalletsPage from './pages/Wallets'
@@ -33,17 +39,27 @@ import { checkReminders } from './lib/notify'
 const PREMARITAL = { home: HomePage, lamaran: Lamaran, checklist: Checklist, budget: Budget, guests: Guests, vendors: Vendors, calendar: CalendarPage, rundown: Rundown, moodboard: Moodboard, seserahan: Seserahan, notes: Notes }
 
 export default function App() {
-  const { data, user, me, session, configured, family, syncError, recovery, retryFamily, signOut, setPath } = useStore()
-  const [view, setView] = useState('world') // 'world' atau id modul
+  const { data, user, me, session, configured, family, syncError, recovery, retryFamily, signOut, setPath, theme } = useStore()
+  const [view, setView] = useState('world') // tab ('world' | 'modules' | 'agenda' | 'account'), 'reports', atau id modul
+  const [tab, setTab] = useState('world') // tab asal: tujuan saat kembali dari modul
   const [page, setPage] = useState('home')
   // Error dari tautan email / Google (mis. tautan kedaluwarsa) langsung ditampilkan di halaman Masuk
   const [urlError] = useState(() => (configured ? takeAuthUrlError() : ''))
-  const [entry, setEntry] = useState(() => (urlError ? 'login' : new URLSearchParams(location.search).get('invite') ? 'signup' : null))
+  const [entry, setEntry] = useState(() => (!urlError && new URLSearchParams(location.search).get('invite') ? 'signup' : 'login'))
+  // Perkenalan: sekali per perangkat, tidak untuk tautan undangan / tautan email
+  const [intro, setIntro] = useState(() => !urlError && entry === 'login' && !prefs.get('intro', false))
+  const [seen, setSeen] = useState(false) // baru saja melihat perkenalan: tombol kembali di halaman masuk membukanya lagi
+  const [replay, setReplay] = useState(false)
+  const [letter, setLetter] = useState(false)
+  const [, setSetupEnd] = useState(0)
+  const endIntro = (to) => { prefs.set('intro', true); setIntro(false); setSeen(true); setEntry(to) }
+  useEffect(() => { if (session) { prefs.set('intro', true); setIntro(false) } }, [session])
+  const { update, online } = usePwa()
   const [search, setSearch] = useState(false)
   const [lang] = useLang()
   useEffect(() => { startTranslator() }, [])
 
-  useEffect(() => { if (session === null) { setEntry((e) => e && 'login'); setView('world'); setPage('home') } }, [session])
+  useEffect(() => { if (session === null) { setView('world'); setTab('world'); setPage('home') } else if (session) setEntry('login') }, [session]) // setelah keluar: langsung ke halaman masuk
   useEffect(() => {
     const h = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && session && user) { e.preventDefault(); setSearch(true) } }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
@@ -55,9 +71,11 @@ export default function App() {
     if (!moduleId || !allowed(moduleId)) return
     setAutoNew(opts?.new ? opts.tab || true : false); setView(moduleId); setPage(p); window.scrollTo({ top: 0 })
   }
-  const toWorld = () => { setAutoNew(false); setView('world'); setPage('home'); window.scrollTo({ top: 0 }) }
+  const toTab = (id) => { setAutoNew(false); setTab(id); setView(id); setPage('home'); window.scrollTo({ top: 0 }) }
+  const toWorld = () => toTab('world')
+  const toRoot = () => toTab(tab)
   const [reportInit, setReportInit] = useState(null)
-  const openReports = (init = {}) => { setAutoNew(false); setReportInit(init); setView('reports'); setPage('home'); window.scrollTo({ top: 0 }) }
+  const openReports = (init) => { setAutoNew(false); setReportInit(init ?? {}); setView('reports'); setPage('home'); window.scrollTo({ top: 0 }) }
 
   // Laporan otomatis: saat minggu/bulan/tahun berakhir, buat laporannya sekali (oleh kepala keluarga / pasangan)
   const autoDone = useRef(false)
@@ -82,55 +100,77 @@ export default function App() {
     return () => clearInterval(t)
   }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const openSettings = () => { setAutoNew(false); setView('settings'); setPage('home'); window.scrollTo({ top: 0 }) }
+  // tombol kembali di ponsel: halaman → ringkasan modul → Beranda (bukan keluar dari aplikasi)
+  const isTab = view === tab
+  useBack(!session && !intro && seen, () => setIntro(true))
+  useBack(!!session && tab !== 'world', toWorld)
+  useBack(!!session && !isTab, toRoot)
+  const toModule = () => { setAutoNew(false); setPage('home'); window.scrollTo({ top: 0 }) }
+  useBack(!!session && !isTab && page !== 'home', toModule)
+  useBack(replay, () => setReplay(false))
+  useBack(letter, () => setLetter(false))
 
-  let content
-  const loading = <div className="flex min-h-screen items-center justify-center opacity-70">Memuat…</div>
-  if (!configured) content = (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-3 px-6">
-      <p className="t-bold text-2xl">Supabase belum terhubung</p>
-      <p className="text-sm leading-relaxed opacity-75">Isi <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (atau <code>VITE_SUPABASE_ANON_KEY</code>) di file <code>.env.local</code>, lalu jalankan ulang aplikasi.</p>
-    </div>
+  // layar pembuka: tampil sebentar tiap aplikasi dibuka (lebih singkat untuk yang sudah masuk), atau selama data dimuat
+  const loading = configured && (session === undefined || !!(session && !recovery && family !== 'error' && family !== null && (!data || !user)))
+  const [greeted, setGreeted] = useState(false)
+  const member = !!session
+  useEffect(() => { const t = setTimeout(() => setGreeted(true), member ? 1700 : 2700); return () => clearTimeout(t) }, [member])
+  const splash = loading || !greeted
+
+  // warna bilah status mengikuti layar: putih saat perkenalan & masuk, abu-abu di dalam aplikasi
+  const inApp = !!(session && !recovery && data && user && !inSetup(session.uid) && !replay && !letter)
+  useEffect(() => { if (!splash) setBarColor(theme === 'dark', inApp) }, [theme, inApp, splash])
+
+  let content = null
+  if (splash) content = null
+  else if (!configured) content = (
+    <Notice scene="lock" title="Supabase belum terhubung">Isi <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (atau <code>VITE_SUPABASE_ANON_KEY</code>) di file <code>.env.local</code>, lalu jalankan ulang aplikasi.</Notice>
   )
-  else if (session === undefined) content = loading
-  else if (!session) content = entry ? <AuthPage key={entry} initialMode={entry} initialError={urlError} onBack={() => setEntry(null)} /> : <Splash onStart={() => setEntry('signup')} onLogin={() => setEntry('login')} />
+  else if (!session && intro) content = <Intro onDone={endIntro} />
+  else if (!session) content = <AuthPage key={entry} initialMode={entry} initialError={urlError} />
   else if (recovery) content = <NewPassword />
   else if (family === 'error') content = (
-    <div className="mx-auto flex min-h-screen max-w-sm flex-col items-center justify-center gap-4 px-6 text-center">
-      <p className="t-bold text-xl">Data keluarga belum bisa dimuat</p>
-      <p className="text-sm opacity-70">Periksa koneksi internet, lalu coba lagi.</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={retryFamily} className="t-med h-11 cursor-pointer rounded-xl bg-[#62BE9A] px-5 text-sm text-white hover:brightness-105">Coba lagi</button>
-        <button type="button" onClick={signOut} className="t-med h-11 cursor-pointer rounded-xl px-5 text-sm ring-1 ring-black/10 hover:bg-black/5">Keluar</button>
-      </div>
-    </div>
+    <Notice scene="offline" title="Data keluarga belum bisa dimuat" actions={[['Coba lagi', retryFamily], ['Keluar', signOut]]}>Periksa koneksi internet, lalu coba lagi.</Notice>
   )
-  else if (family === null) content = <JoinFamily />
-  else if (!data || !user) content = loading
-  else if (view === 'reports') content = <ProfileShell onWorld={toWorld} title="Laporan"><ReportsPage key={JSON.stringify(reportInit)} initial={reportInit} /></ProfileShell>
-  else if (view === 'settings') content = <ProfileShell onWorld={toWorld} title="Pengaturan"><SettingsPage /></ProfileShell>
-  else if (view === 'world' || !allowed(view)) content = <World onEnter={enter} onSearch={() => setSearch(true)} onSettings={openSettings} onReports={openReports} />
+  else if (family === null) content = <JoinChat />
+  else if (inSetup(session.uid)) content = <SetupChat onDone={(m, p) => { setSetupEnd((n) => n + 1); if (m) enter(m, p); else toWorld() }} />
+  else if (replay) content = <Intro replay name={me?.short} onDone={() => setReplay(false)} />
+  else if (letter) content = <Letter onClose={() => setLetter(false)} />
   else {
+    const at = isTab || view === 'reports' || allowed(view) ? view : 'world'
+    const open = (p) => { setAutoNew(false); setPage(p); window.scrollTo({ top: 0 }) }
     let Page
-    if (view === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P key={`${page}-${autoNew}`} setPage={(p) => { setAutoNew(false); setPage(p) }} autoNew={autoNew} onEnter={enter} onSettings={openSettings} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
-    else if (page === 'word_catch' && view === 'games') Page = <Suspense fallback={<p className="py-10 text-center text-sm opacity-60">Memuat…</p>}><WordCatch /></Suspense>
-    else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={view} setPage={setPage} onReports={(kind) => openReports({ kind, module: view })} />
-    else if (page === 'fin_wallets') Page = <WalletsPage setPage={(p) => { setAutoNew(false); setPage(p) }} />
+    if (at === 'world') Page = <World onEnter={enter} onTab={toTab} onSearch={() => setSearch(true)} />
+    else if (at === 'modules') Page = <ModulesPage onEnter={enter} onSearch={() => setSearch(true)} />
+    else if (at === 'agenda') Page = <AgendaPage onEnter={enter} />
+    else if (at === 'account') Page = <AccountPage onReports={openReports} onReplay={() => setReplay(true)} onLetter={() => setLetter(true)} />
+    else if (at === 'reports') Page = <ReportsPage key={JSON.stringify(reportInit)} initial={reportInit} />
+    else if (at === 'premarital') { const P = PREMARITAL[page] ?? HomePage; Page = <P key={`${page}-${autoNew}`} setPage={open} autoNew={autoNew} onEnter={enter} onReports={(kind) => openReports({ kind, module: 'premarital' })} /> }
+    else if (page === 'word_catch' && at === 'games') Page = <Suspense fallback={<p className="py-10 text-center text-sm opacity-65">Memuat…</p>}><WordCatch /></Suspense>
+    else if (page === 'home' || !COLLECTIONS[page]) Page = <ModuleHome moduleId={at} setPage={open} onReports={(kind) => openReports({ kind, module: at })} />
+    else if (page === 'fin_wallets') Page = <WalletsPage key={String(autoNew)} setPage={open} autoNew={autoNew} />
     else Page = <CollectionPage key={page} col={page} autoNew={autoNew} />
-    content = <Layout module={view} page={page} setPage={(p) => { setAutoNew(false); setPage(p) }} onWorld={toWorld} onSearch={() => setSearch(true)} onSettings={openSettings}>{Page}</Layout>
+    content = (
+      <Shell view={at} page={page} tab={tab} onTab={toTab} onEnter={enter} onReports={openReports} onSearch={() => setSearch(true)} setPage={open}>{Page}</Shell>
+    )
   }
 
   return (
     <>
-      <Background />
       <Toasts />
-      {syncError && <div role="alert" className="fixed left-1/2 top-3 z-[100] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-2xl border border-red-300 bg-white px-4 py-3 text-sm text-red-800 shadow-lg dark:border-red-400/30 dark:bg-[#141417] dark:text-red-200">
+      {!online && <p role="status" className="t-med fixed inset-x-0 top-0 z-[100] bg-black px-4 pb-2 pt-[calc(env(safe-area-inset-top)+.5rem)] text-center text-xs text-white">Tidak ada internet. Tunggu tersambung lagi sebelum mencatat.</p>}
+      {update && <div role="status" className="modal-glass fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-[90] mx-auto flex max-w-sm items-center gap-3 p-2 pl-4 text-sm md:bottom-6">
+        <span className="min-w-0 flex-1">Versi baru sudah siap.</span>
+        <button type="button" onClick={() => location.reload()} className="t-med h-10 shrink-0 cursor-pointer rounded-full bg-[var(--solid)] px-4 text-white">Muat ulang</button>
+      </div>}
+      {online && syncError && <div role="alert" className="fixed left-1/2 top-3 z-[100] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-[20px] bg-[var(--card)] px-4 py-3 text-sm text-blush-dark shadow-[0_12px_32px_-8px_rgba(0,0,0,.3)]">
         Sinkronisasi Supabase gagal: {syncError}
       </div>}
       <Confetti />
       <Fragment key={lang}>{content}</Fragment>
+      <AnimatePresence>{splash && <Splash key="splash" />}</AnimatePresence>
       <SearchModal open={search} onClose={() => setSearch(false)} onGo={(m, p) => enter(m, p)} />
-      {session && data && user && <ReviewCenter key={`review-${lang}`} onGo={(m, p) => (p === 'reports' ? openReports() : m ? enter(m, p) : toWorld())} />}
+      {!splash && session && data && user && !inSetup(session.uid) && !replay && <ReviewCenter key={`review-${lang}`} onGo={(m, p) => (p === 'reports' ? openReports() : m ? enter(m, p) : toWorld())} />}
     </>
   )
 }

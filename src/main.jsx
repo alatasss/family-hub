@@ -6,8 +6,10 @@ import { StoreProvider } from './store/store.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { MusicProvider } from './lib/music.jsx'
 import { purgeFirebase } from './lib/purgeFirebase.js'
+import { registerApp } from './lib/pwa.js'
 
 purgeFirebase()
+registerApp()
 
 // iPhone/iPad memperbesar layar saat isian bertulisan < 16px difokus. maximum-scale=1 mencegahnya;
 // di iOS pinch-zoom tetap bisa, jadi hanya dipasang di iOS (Android tidak auto-zoom dan tetap bebas di-zoom)

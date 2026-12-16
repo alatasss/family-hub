@@ -125,7 +125,7 @@ export function StoreProvider({ children }) {
     })
     try { sessionStorage.removeItem('fh-invite') } catch { /* abaikan */ }
     const url = new URL(window.location.href)
-    if (url.searchParams.has('invite')) { url.searchParams.delete('invite'); window.history.replaceState(null, '', url.toString()) }
+    if (url.searchParams.has('invite')) { url.searchParams.delete('invite'); window.history.replaceState(window.history.state, '', url.toString()) }
     return inv
   }
 
@@ -178,7 +178,6 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#09090B' : '#B76E79')
     prefs.set('theme', theme)
   }, [theme])
 

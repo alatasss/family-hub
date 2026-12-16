@@ -2,7 +2,7 @@
 
 Dari pra-nikah sampai keluarga dengan anak. Dasar putih, aksen pink pastel, mode gelap hitam pekat, ikon ilustrasi SVG di `src/assets/icons`.
 
-Alur: halaman pembuka → masuk / daftar → isi data keluarga → **Beranda** (planet berputar, satu pulau per modul) → modul.
+Alur: perkenalan → masuk / daftar → penyiapan keluarga → **Beranda** (planet berputar, satu pulau per modul) → modul.
 
 ## Modul
 Pra-nikah · Keuangan · Goals · Operasional · Anak · Brankas · Pernikahan · Kesehatan · Rumah · Ibadah · Silsilah · Liburan · Games · Konflik · Diary.
@@ -14,6 +14,23 @@ Pencarian global (Ctrl/Cmd + K), pengingat 7/30 hari (jatuh tempo, ulang tahun, 
 
 - **Dompet & kantong** (Keuangan): saldo per dompet, pindah dana, bagi pemasukan sesuai jatah, batas saldo minimum (`src/lib/finance.js`).
 - **Ulasan & laporan**: setiap ringkasan modul punya ulasan (mis. "jauh dari target"); laporan mingguan/bulanan/tahunan dibuat otomatis saat periode berakhir atau disimpan manual, bisa ditinjau berdua, diberi catatan, dan diunduh sebagai HTML, PDF (cetak), atau CSV (`src/lib/insights.js`, `src/lib/reports.js`).
+
+## Aplikasi ponsel (PWA)
+Web ini bisa dipasang ke layar utama ponsel dan terbuka tanpa bilah browser. Perlu HTTPS (atau `localhost`) dan hasil `npm run build`; di `npm run dev` penyimpanan offline sengaja dimatikan.
+
+- **Pasang**: Android/Chrome lewat tombol *Pasang aplikasi* di penyiapan atau Pengaturan → Preferensi; iPhone lewat Bagikan → *Tambah ke Layar Utama*.
+- **Offline**: aplikasi tetap terbuka, tetapi data keluarga hanya dimuat saat ada internet. Data Supabase tidak pernah disimpan oleh service worker (`public/sw.js`).
+- **Notifikasi** hanya muncul selama aplikasi terbuka; belum ada push dari server.
+- Tag PWA di `<head>`, layar pembuka, dan daftar berkas service worker disisipkan saat build oleh `vite.config.js`. Nama, warna, dan ikon ada di `public/manifest.webmanifest` dan `public/icons/`.
+- **Tombol kembali** ponsel menutup jendela / halaman teratas lewat `useBack` (`src/lib/back.js`).
+
+## Onboarding
+Percakapan di `src/pages/Onboarding.jsx`, ilustrasi dan layar pembukanya di `src/components/Story.jsx`; ikon aplikasi dibuat oleh `scripts/icons.mjs`.
+1. **Perkenalan (5 slide)**, sekali per perangkat: salam & nama → tahap keluarga → semangat sesuai tahap → disetujui berdua → mulai. Bisa diputar ulang dari Pengaturan → Preferensi.
+2. **Buat keluarga / gabung dengan kode**. Tautan undangan langsung tersambung.
+3. **Penyiapan**, hanya untuk akun yang baru bergabung: nama keluarga, tiga modul utama (tampil paling depan di Beranda), tanggal akad, undangan pasangan, notifikasi, pasang aplikasi. Semua jawaban tersimpan sebagai data sungguhan.
+
+Teksnya ada di `INTRO` dan `SAY`; terjemahan Inggris di bagian *Onboarding* pada `src/lib/i18n.js`.
 
 ## Menjalankan
 ```bash
@@ -43,7 +60,8 @@ Autentikasi, keluarga, undangan, sinkronisasi realtime, dan lampiran menggunakan
 
 ## Struktur
 - `src/pages/Welcome.jsx`: halaman pembuka dan halaman masuk/daftar
-- `src/pages/Setup.jsx`: isi data pasangan, pilih profil, dan halaman Pengaturan
+- `src/pages/Onboarding.jsx`: perkenalan, buat / gabung keluarga, dan penyiapan
+- `src/pages/Setup.jsx`: halaman Pengaturan (profil, keluarga, anggota, preferensi)
 - `src/pages/`: Beranda (World), ringkasan modul, koleksi generik (`Collection.jsx`), Dompet, Laporan, dan halaman Pra-nikah (Checklist, Anggaran, Tamu, Vendor, Kalender, Moodboard, Seserahan, Catatan)
 - `src/components/`: komponen kaca (Glass, Modal, Toast, Confetti, dll.) dan layout
 

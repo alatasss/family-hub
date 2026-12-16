@@ -1,12 +1,12 @@
 /* Game "Tangkap Kata": kata bahasa Inggris jatuh dari atas, tangkap yang sesuai petunjuk dengan keranjang.
  * Kontrol: klik/ketuk kata (atau jalurnya), geser jari, ← → / A D, angka 1–5, ↓ / Spasi untuk menjatuhkan cepat. */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Volume2, VolumeX, Play, Pause, Heart, RotateCcw, Flag, Ear, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Volume2, VolumeX, Play, Pause, Heart, Flag, Ear, Sparkles, Check } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Collapsible, IconButton } from '../components/ui'
+import { Glass, PageHeader, Button, Avatar, IconButton, Modal } from '../components/ui'
+import { Section, Group, Cell, Chips, Switch } from '../components/ios'
 import { WORD_CATS, catById, allWords } from '../data/words'
 import { USERS } from '../data/constants'
-import { COL_IMG } from '../data/illus'
 import { cx } from '../lib/utils'
 
 const ALL = allWords()
@@ -88,39 +88,35 @@ function makeWave(ch, lanes, recent) {
 
 const Speak = ({ text, label = 'Dengarkan', className, rate }) => synth ? (
   <button type="button" onClick={(e) => { e.stopPropagation(); say(text, rate) }} aria-label={`${label}: ${text}`} title={label}
-    className={cx('inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-rose-dark transition hover:bg-rose/10 active:scale-95', className)}>
-    <Volume2 size={15} aria-hidden="true" />
+    className={cx('inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-rose-dark transition active:scale-95', className)}>
+    <Volume2 size={19} aria-hidden="true" />
   </button>
 ) : null
 
-/** Kartu kata untuk belajar: gambar, kata Inggris + suara, arti, contoh kalimat */
-function WordCard({ w, note }) {
+/** Baris kata untuk belajar: gambar, kata Inggris + suara, arti, contoh kalimat */
+function WordCard({ w }) {
   return (
-    <li className="glass-strong flex gap-3 p-2.5" translate="no">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-charcoal/[0.04] text-2xl dark:bg-white/5" aria-hidden="true">{w.pic}</span>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1"><span className="t-bold truncate text-sm" lang="en">{w.en}</span><Speak text={w.en} /><span className="ml-auto shrink-0 text-[11px] opacity-60">{note}</span></p>
-        <p className="truncate text-xs opacity-70">{w.id}</p>
-        <p className="mt-1 flex items-start gap-1 text-[11px] leading-snug opacity-75"><span lang="en" className="min-w-0 flex-1 italic">{w.ex}</span><Speak text={w.ex} label="Dengarkan kalimat" rate={0.8} className="!h-6 !w-6 -mt-0.5" /></p>
+    <li className="swipe-row flex gap-3 pl-4" translate="no">
+      <span className="flex h-[60px] shrink-0 items-center text-[30px]" aria-hidden="true">{w.pic}</span>
+      <div className="row-body flex min-w-0 flex-1 items-start gap-2 py-2.5 pr-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-base"><span className="t-med" lang="en">{w.en}</span> <span className="text-[var(--label2)]">{w.id}</span></p>
+          <p lang="en" className="text-sm leading-snug text-[var(--label2)]">{w.ex}</p>
+        </div>
+        <Speak text={w.en} />
       </div>
     </li>
   )
 }
+const WordList = ({ title, words }) => words.length > 0 && <Section title={title}><ul className="ios-group">{words.map((w) => <WordCard key={keyOf(w)} w={w} />)}</ul></Section>
 
 function Dictionary() {
   const [cat, setCat] = useState(WORD_CATS[0].id)
   const c = catById(cat)
   return (
     <>
-      <div className="no-scrollbar -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1">
-        {WORD_CATS.map((x) => (
-          <button key={x.id} type="button" onClick={() => setCat(x.id)} aria-pressed={cat === x.id}
-            className={cx('t-med flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs transition', cat === x.id ? 'bg-rose text-white' : 'bg-charcoal/5 hover:bg-charcoal/10 dark:bg-white/8')}>
-            <span aria-hidden="true">{x.pic}</span>{x.short ?? x.name}
-          </button>
-        ))}
-      </div>
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{c.words.map((w) => <WordCard key={w.en} w={{ ...w, cat }} />)}</ul>
+      <Chips className="mb-3" label="Kategori kata" value={cat} onChange={setCat} options={WORD_CATS.map((x) => ({ id: x.id, label: `${x.pic} ${x.short ?? x.name}` }))} />
+      <ul className="ios-group">{c.words.map((w) => <WordCard key={w.en} w={{ ...w, cat }} />)}</ul>
     </>
   )
 }
@@ -129,17 +125,17 @@ function Scores({ data }) {
   const rows = Object.entries(data.word_game ?? {}).filter(([id]) => USERS[id])
     .map(([id, r]) => ({ id, best: Object.fromEntries(LEVELS.map((l) => [l.id, r?.[l.id]?.best ?? 0])), learned: Object.keys(r?.learned ?? {}).length }))
     .sort((a, b) => b.best.hard - a.best.hard || b.best.medium - a.best.medium || b.best.easy - a.best.easy)
-  if (!rows.length) return <p className="text-sm opacity-60">Belum ada skor. Jadilah yang pertama bermain!</p>
+  if (!rows.length) return <p className="rounded-[22px] bg-[var(--card)] p-4 text-center text-[15px] text-[var(--label2)]">Belum ada skor. Jadilah yang pertama bermain!</p>
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-[22px] bg-[var(--card)] p-4">
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-[11px] opacity-60"><th className="pb-2 font-normal">Pemain</th>{LEVELS.map((l) => <th key={l.id} className="pb-2 text-right font-normal">{l.name}</th>)}<th className="pb-2 text-right font-normal">Kata</th></tr></thead>
+        <thead><tr className="text-left text-[13px] text-[var(--label2)]"><th className="pb-2 font-normal">Pemain</th>{LEVELS.map((l) => <th key={l.id} className="pb-2 text-right font-normal">{l.name}</th>)}<th className="pb-2 text-right font-normal">Kata</th></tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className="border-t border-charcoal/8 dark:border-white/8">
+            <tr key={r.id} className="border-t-[.5px] border-[var(--line)]">
               <td className="py-2"><span className="flex min-w-0 items-center gap-2"><Avatar who={r.id} size={24} ring={false} /><span translate="no" className="truncate">{USERS[r.id].short}</span></span></td>
               {LEVELS.map((l) => <td key={l.id} className="t-med py-2 text-right tabular-nums">{r.best[l.id] || '–'}</td>)}
-              <td className="py-2 text-right tabular-nums opacity-70">{r.learned}</td>
+              <td className="py-2 text-right tabular-nums text-[var(--label2)]">{r.learned}</td>
             </tr>
           ))}
         </tbody>
@@ -159,6 +155,7 @@ export default function WordCatch() {
   const [, setFrame] = useState(0)
   const [live, setLive] = useState('')
   const [result, setResult] = useState(null)
+  const [sheet, setSheet] = useState(null) // 'dict' | 'how'
   const g = useRef(null)
   const field = useRef(null)
   const drag = useRef(false)
@@ -308,11 +305,11 @@ export default function WordCatch() {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-2.5 sm:gap-3">
         <Glass className="flex items-center gap-2 px-3 py-2">
           <span className="flex items-center gap-0.5" aria-label={`${s.hearts} nyawa`}>
-            {Array.from({ length: s.lv.hearts }, (_, i) => <Heart key={i} size={16} aria-hidden="true" className={i < s.hearts ? 'fill-rose text-rose' : 'text-charcoal/20 dark:text-white/20'} />)}
+            {Array.from({ length: s.lv.hearts }, (_, i) => <Heart key={i} size={16} aria-hidden="true" className={i < s.hearts ? 'fill-rose text-rose' : 'text-[var(--label2)] opacity-35'} />)}
           </span>
           <span className="t-bold ml-2 text-base tabular-nums" aria-label={`Skor ${s.score}`}>{s.score}</span>
-          {s.combo > 1 && <span className="t-med rounded-full bg-[#F2C14E]/25 px-2 py-0.5 text-[11px] text-[#9A6B00] dark:text-[#F2C14E]">combo ×{s.combo}</span>}
-          <span className="ml-auto text-[11px] opacity-60">{s.lv.name}</span>
+          {s.combo > 1 && <span className="t-med rounded-full bg-[var(--solid)]/12 px-2 py-0.5 text-[11px] text-rose-dark">combo ×{s.combo}</span>}
+          <span className="ml-auto text-[11px] opacity-65">{s.lv.name}</span>
           <IconButton icon={sound ? Volume2 : VolumeX} label={sound ? 'Matikan suara' : 'Nyalakan suara'} onClick={toggleSound} />
           <IconButton icon={s.paused ? Play : Pause} label={s.paused ? 'Lanjut (P)' : 'Jeda (P)'} onClick={togglePause} />
           <IconButton icon={Flag} label="Selesai" onClick={finish} />
@@ -322,7 +319,7 @@ export default function WordCatch() {
           {P.pic && <span className="text-3xl" aria-hidden="true">{P.pic}</span>}
           {P.listen && (
             <button type="button" onClick={() => say(s.wave.correct.en)} aria-label="Dengar lagi (R)"
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-rose text-white shadow-[0_10px_22px_-12px_rgba(242,107,120,0.95)] active:scale-95"><Ear size={20} aria-hidden="true" /></button>
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-rose text-white active:scale-95"><Ear size={20} aria-hidden="true" /></button>
           )}
           <div className="min-w-0">
             <p className="t-bold text-[15px] leading-snug sm:text-lg">{P.text}</p>
@@ -342,10 +339,10 @@ export default function WordCatch() {
             return (
               <div key={it.lane} className="absolute px-1" style={{ left: `${it.lane * W}%`, width: `${W}%`, top: `calc((100% - ${s.lv.pics ? 8.5 : 7.25}rem) * ${s.wave.p} + 0.5rem)` }}>
                 <button type="button" data-word tabIndex={-1} aria-label={`Tangkap ${it.w.en}`} lang="en"
-                  className={cx('flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl bg-white px-1 text-center shadow-[0_8px_20px_-12px_rgba(0,0,0,0.45)] ring-1 ring-charcoal/8 transition-[opacity,transform] duration-300 dark:bg-[#1c1c21] dark:ring-white/10',
+                  className={cx('flex w-full cursor-pointer flex-col items-center justify-center rounded-2xl bg-[var(--inner)] px-1 text-center transition-[opacity,transform] duration-300',
                     s.lv.pics ? 'min-h-[4.25rem] py-1.5' : 'min-h-11 py-2',
-                    done && it.ok && '!bg-[#62BE9A] text-white ring-0',
-                    done && it.caught && !it.ok && '!bg-rose text-white ring-0',
+                    done && it.ok && '!bg-[var(--solid)] text-white ring-0',
+                    done && it.caught && !it.ok && '!bg-blush text-white ring-0',
                     done && !it.ok && !it.caught && 'opacity-30',
                     done && it.caught && it.ok && 'translate-y-4 scale-90')}>
                   {s.lv.pics && <span className="text-[26px] leading-none" aria-hidden="true">{it.w.pic}</span>}
@@ -356,27 +353,27 @@ export default function WordCatch() {
           })}
           {/* keranjang */}
           <div aria-hidden="true" className="absolute bottom-2 flex justify-center px-2 transition-[left] duration-150 ease-out" style={{ left: `${s.basket * W}%`, width: `${W}%` }}>
-            <div className={cx('relative flex h-14 w-full max-w-[7.5rem] items-end justify-center rounded-b-[1.6rem] rounded-t-md border-x-4 border-b-4 border-[#F2A774] bg-[#FFD3B6]/80 pb-1 text-2xl dark:bg-[#F2A774]/25',
-              s.flash && (s.flash.ok ? 'ring-4 ring-[#62BE9A]/50' : 'ring-4 ring-rose/50'))}>
-              <span className="absolute -top-2 left-1/2 h-2 w-[calc(100%+8px)] -translate-x-1/2 rounded-full bg-[#F2A774]" />
+            <div className={cx('relative flex h-14 w-full max-w-[7.5rem] items-end justify-center rounded-b-[1.6rem] rounded-t-md border-x-4 border-b-4 border-[var(--ac-c)] bg-[var(--soft)]/60 pb-1 text-2xl dark:bg-[var(--ac-c)]/25',
+              s.flash && (s.flash.ok ? 'ring-4 ring-[var(--solid)]/50' : 'ring-4 ring-blush/50'))}>
+              <span className="absolute -top-2 left-1/2 h-2 w-[calc(100%+8px)] -translate-x-1/2 rounded-full bg-[var(--ac-c)]" />
               🧺
-              {s.flash && <span className={cx('t-bold absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-xs text-white', s.flash.ok ? 'bg-[#62BE9A]' : 'bg-rose')}>{s.flash.text}</span>}
+              {s.flash && <span className={cx('t-bold absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-xs text-white', s.flash.ok ? 'bg-[var(--solid)]' : 'bg-blush')}>{s.flash.text}</span>}
             </div>
           </div>
           {s.flash?.faster && <p className="t-bold absolute inset-x-0 top-1/3 text-center text-lg text-rose-dark"><Sparkles size={18} className="mr-1 inline" aria-hidden="true" />Lebih cepat!</p>}
           {s.stage === 'result' && !s.flash?.ok && (
-            <p className="t-med absolute inset-x-3 top-3 rounded-xl bg-white/95 px-3 py-2 text-center text-sm shadow dark:bg-[#1c1c21]/95">
-              Jawabannya <span lang="en" className="t-bold text-[#3E9C78]">{s.wave.correct.pic} {s.wave.correct.en}</span> = {s.wave.correct.id}
+            <p className="t-med absolute inset-x-3 top-3 rounded-[16px] bg-[var(--inner)] px-3 py-2.5 text-center text-sm">
+              Jawabannya <span lang="en" className="t-bold text-rose-dark">{s.wave.correct.pic} {s.wave.correct.en}</span> = {s.wave.correct.id}
             </p>
           )}
           {s.paused && (
-            <div data-ctl className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 backdrop-blur-sm dark:bg-black/70">
+            <div data-ctl className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--card)]/90">
               <p className="t-bold text-lg">Dijeda</p>
               <div className="flex gap-2"><Button icon={Play} onClick={togglePause}>Lanjut</Button><Button variant="ghost" icon={Flag} onClick={finish}>Selesai</Button></div>
             </div>
           )}
         </div>
-        <p className="text-center text-[11px] opacity-60">
+        <p className="text-center text-[11px] opacity-65">
           <span className="md:hidden">Ketuk kata untuk menangkapnya, atau geser keranjang dengan jari.</span>
           <span className="max-md:hidden">Klik kata untuk menangkap · ← → atau A D geser keranjang · 1–{s.lanes} pilih jalur · ↓ / Spasi jatuhkan cepat · P jeda</span>
         </p>
@@ -385,74 +382,46 @@ export default function WordCatch() {
     )
   }
 
+  const cats = [{ id: 'mix', name: 'Campur semua', pic: '🎲' }, ...WORD_CATS, ...(weak.length >= 2 ? [{ id: 'weak', name: `Kata sulit (${weak.length})`, pic: '🔁' }] : [])]
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={COL_IMG.word_catch} title="Tangkap Kata" />
+    <div className="mx-auto grid max-w-2xl gap-6 pb-4">
+      <PageHeader title="Tangkap Kata" />
 
-      {phase === 'over' && result && (
-        <Glass className="p-4 md:p-5">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs opacity-65">{result.record ? 'Rekor baru!' : 'Permainan selesai'} · {result.lv.name}</p>
-              <p className="t-bold text-4xl tabular-nums text-rose-dark">{result.score}</p>
-              <p className="mt-1 text-xs opacity-70">
-                Benar {result.right} dari {result.total}{result.total ? ` (${Math.round((result.right / result.total) * 100)}%)` : ''} · combo terbaik ×{result.bestCombo}
-                {!result.record && result.prev > 0 && ` · rekor kamu ${result.prev}`}
-              </p>
-            </div>
-            <div className="flex w-full gap-2 sm:w-auto">
-              <Button icon={RotateCcw} onClick={start} className="flex-1 sm:flex-none">Main lagi</Button>
-              <Button variant="ghost" onClick={() => setPhase('menu')} className="flex-1 sm:flex-none">Ganti level</Button>
-            </div>
+      {phase === 'over' && result && <>
+        <div className="rounded-[26px] bg-[var(--solid)] px-5 pb-5 pt-6 text-center text-white">
+          <p className="text-[15px] text-white/75">{result.record ? 'Rekor baru!' : 'Permainan selesai'} · {result.lv.name}</p>
+          <p className="t-bold mt-1 text-[72px] leading-none tabular-nums">{result.score}</p>
+          <p className="mt-2 text-[15px] text-white/75">Benar {result.right} dari {result.total} · combo terbaik ×{result.bestCombo}{!result.record && result.prev > 0 && ` · rekor kamu ${result.prev}`}</p>
+          <div className="mt-5 grid gap-2">
+            <button type="button" onClick={start} className="t-med h-[50px] cursor-pointer rounded-full bg-white text-[17px] text-[var(--solid)] transition active:scale-[.98]">Main lagi</button>
+            <button type="button" onClick={() => setPhase('menu')} className="t-med h-[50px] cursor-pointer rounded-full bg-white/15 text-[17px] transition active:scale-[.98]">Ganti level</button>
           </div>
-          {result.missed.length > 0 && (<>
-            <p className="t-bold mb-2 mt-4 text-sm">Perlu diulang</p>
-            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{result.missed.map((w) => <WordCard key={keyOf(w)} w={w} />)}</ul>
-          </>)}
-          {result.caught.length > 0 && (<>
-            <p className="t-bold mb-2 mt-4 text-sm">Berhasil ditangkap</p>
-            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{result.caught.map((w) => <WordCard key={keyOf(w)} w={w} />)}</ul>
-          </>)}
-        </Glass>
-      )}
+        </div>
+        <WordList title="Perlu diulang" words={result.missed} />
+        <WordList title="Berhasil ditangkap" words={result.caught} />
+      </>}
 
-      {phase === 'menu' && (
-        <Glass className="p-4 md:p-5">
-          <p className="t-bold mb-2 text-sm">Level</p>
-          <div role="radiogroup" aria-label="Level" className="grid gap-2 sm:grid-cols-3">
-            {LEVELS.map((l) => (
-              <button key={l.id} type="button" role="radio" aria-checked={levelId === l.id} onClick={() => chooseLevel(l.id)}
-                className={cx('glass-strong flex cursor-pointer items-center gap-3 p-3 text-left transition', levelId === l.id ? '!border-rose ring-2 ring-rose/30' : 'hover:border-rose/40')}>
-                <span className="text-2xl" aria-hidden="true">{l.id === 'easy' ? '🐣' : l.id === 'medium' ? '🚲' : '🚀'}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline gap-2"><span className="t-bold text-sm">{l.name}</span><span className="text-[11px] opacity-60">{l.who}</span></span>
-                  <span className="block text-xs opacity-70">{l.desc}</span>
-                </span>
-                {mine[l.id]?.best > 0 && <span className="t-med shrink-0 text-[11px] text-rose-dark" title="Rekor kamu">🏆 {mine[l.id].best}</span>}
-              </button>
-            ))}
-          </div>
+      {phase === 'menu' && <>
+        <div role="radiogroup" aria-label="Level" className="ios-group">
+          {LEVELS.map((l) => (
+            <Cell key={l.id} role="radio" aria-checked={levelId === l.id} onClick={() => chooseLevel(l.id)} chevron={false} lead={<span className="text-[30px] leading-none" aria-hidden="true">{l.id === 'easy' ? '🐣' : l.id === 'medium' ? '🚲' : '🚀'}</span>}
+              title={<>{l.name} <span className="text-[var(--label2)]">{l.who}</span></>} sub={<span className="whitespace-normal">{l.desc}</span>} value={mine[l.id]?.best > 0 ? mine[l.id].best : undefined}
+              right={<Check size={20} strokeWidth={2.6} aria-hidden="true" className={cx('shrink-0 text-rose-dark', levelId !== l.id && 'opacity-0')} />} />
+          ))}
+        </div>
+        <Chips label="Kategori" value={catSel} onChange={setCatSel} options={cats.map((c) => ({ id: c.id, label: `${c.pic} ${c.short ?? c.name}` }))} />
+        <Button icon={Play} onClick={start} className="!h-[52px] w-full">Mulai main</Button>
+        <Group>
+          <Cell title="Suara" sub={synth ? undefined : 'Peramban ini belum mendukung suara pengucapan.'} right={<Switch checked={sound} onChange={toggleSound} label="Suara" />} />
+          <Cell title="Kamus kata" onClick={() => setSheet('dict')} />
+          <Cell title="Cara main" onClick={() => setSheet('how')} />
+        </Group>
+      </>}
+      <Section title="Skor keluarga"><Scores data={data} /></Section>
 
-          <p className="t-bold mb-2 mt-4 text-sm">Kategori</p>
-          <div className="flex flex-wrap gap-1.5">
-            {[{ id: 'mix', name: 'Campur semua', pic: '🎲' }, ...WORD_CATS, ...(weak.length >= 2 ? [{ id: 'weak', name: `Kata sulit (${weak.length})`, pic: '🔁' }] : [])].map((c) => (
-              <button key={c.id} type="button" onClick={() => setCatSel(c.id)} aria-pressed={catSel === c.id}
-                className={cx('t-med flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition', catSel === c.id ? 'bg-rose text-white' : 'bg-charcoal/5 hover:bg-charcoal/10 dark:bg-white/8 dark:hover:bg-white/12')}>
-                <span aria-hidden="true">{c.pic}</span>{c.short ?? c.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button icon={Play} onClick={start} className="max-sm:flex-1">Mulai main</Button>
-            <Button variant="ghost" icon={sound ? Volume2 : VolumeX} onClick={toggleSound} className="max-sm:flex-1">{sound ? 'Suara nyala' : 'Suara mati'}</Button>
-          </div>
-          {!synth && <p className="mt-2 text-[11px] opacity-60">Peramban ini belum mendukung suara pengucapan.</p>}
-        </Glass>
-      )}
-
-      <Collapsible id="word-howto" title="Cara main" img={COL_IMG.word_catch} phoneOpen={false} defaultOpen={false}>
-        <ul className="list-disc space-y-1 pl-5 text-sm opacity-85">
+      <Modal open={sheet === 'dict'} onClose={() => setSheet(null)} title="Kamus kata"><Dictionary /></Modal>
+      <Modal open={sheet === 'how'} onClose={() => setSheet(null)} title="Cara main">
+        <ul className="mb-2 grid list-disc gap-2 rounded-[22px] bg-[var(--card)] p-4 pl-9 text-[15px] leading-snug">
           <li>Baca petunjuk di atas arena, misalnya <b>Tangkap semua nama buah!</b> atau <b>Tangkap arti kata “kucing”!</b></li>
           <li>Kata bahasa Inggris jatuh di setiap jalur. Kata yang jatuh di jalur keranjang akan tertangkap.</li>
           <li><b>HP:</b> ketuk kata yang benar, atau geser keranjang dengan jari.</li>
@@ -461,15 +430,7 @@ export default function WordCatch() {
           <li>Salah tangkap mengurangi satu nyawa. Kata yang salah masuk ke kategori <b>Kata sulit</b> untuk diulang.</li>
           <li>Setiap kata diucapkan dalam aksen Amerika supaya pengucapannya ikut terlatih.</li>
         </ul>
-      </Collapsible>
-
-      <Collapsible id="word-scores" title="Skor keluarga" img={COL_IMG.game_nights} phoneOpen={false}>
-        <Scores data={data} />
-      </Collapsible>
-
-      <Collapsible id="word-dict" title="Kamus kata" img={COL_IMG.memorization} phoneOpen={false} defaultOpen={false}>
-        <Dictionary />
-      </Collapsible>
+      </Modal>
     </div>
   )
 }

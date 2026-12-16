@@ -63,10 +63,10 @@ export const isMine = (rv, user) => !!rv && rv.by === user && (OPEN.has(rv.statu
 
 export const ACTION_LABEL = { create: 'Menambah', update: 'Mengubah', delete: 'Menghapus' }
 export const STATUS = {
-  pending: { label: 'Menunggu persetujuan', color: '#C9773F' },
-  revision: { label: 'Perlu revisi', color: '#D95F6B' },
+  pending: { label: 'Menunggu persetujuan', color: '#6B6B70' },
+  revision: { label: 'Perlu revisi', color: '#C9303E' },
   rejected: { label: 'Ditolak', color: '#B23A48' },
-  approved: { label: 'Disetujui', color: '#3E9C78' },
+  approved: { label: 'Disetujui', color: 'var(--ac)' },
 }
 
 export function titleOf(col, item, data) {

@@ -5,8 +5,8 @@
 @keyframes draw{0%{stroke-dashoffset:var(--l)}30%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:var(--l)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .lid{animation:hop 1.6s ease-in-out infinite}@keyframes hop{0%,55%,100%{transform:translateY(0) rotate(0)}70%{transform:translateY(-8px) rotate(-6deg)}85%{transform:translateY(-2px) rotate(2deg)}}.sp{animation:tw 1.4s ease-in-out infinite}.sp2{animation-delay:.7s}</style>
-<rect x="18" y="44" width="60" height="42" rx="6" fill="#62BE9A"/><rect x="42" y="44" width="12" height="42" fill="#FF8B94"/>
-<g class="a lid"><rect x="12" y="32" width="72" height="16" rx="5" fill="#8ED1B5"/><rect x="42" y="32" width="12" height="16" fill="#F26B78"/>
-<path d="M48 32 c-6 -12 -20 -12 -18 -4 c1.5 5 12 4 18 4 z" fill="#FF8B94"/><path d="M48 32 c6 -12 20 -12 18 -4 c-1.5 5 -12 4 -18 4 z" fill="#FF8B94"/><circle cx="48" cy="31" r="4" fill="#F26B78"/></g>
-<g class="a sp"><path d="M14 18 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#F2C14E"/></g>
-<g class="a sp sp2"><path d="M80 14 l1.6 -4 l1.6 4 l4 1.6 l-4 1.6 l-1.6 4 l-1.6 -4 l-4 -1.6 z" fill="#F2C14E"/></g></svg>
+<rect x="18" y="44" width="60" height="42" rx="6" fill="#6CC4A0"/><rect x="42" y="44" width="12" height="42" fill="#22865F"/>
+<g class="a lid"><rect x="12" y="32" width="72" height="16" rx="5" fill="#9AD8BD"/><rect x="42" y="32" width="12" height="16" fill="#1A6B4B"/>
+<path d="M48 32 c-6 -12 -20 -12 -18 -4 c1.5 5 12 4 18 4 z" fill="#22865F"/><path d="M48 32 c6 -12 20 -12 18 -4 c-1.5 5 -12 4 -18 4 z" fill="#22865F"/><circle cx="48" cy="31" r="4" fill="#1A6B4B"/></g>
+<g class="a sp"><path d="M14 18 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#A6DDC4"/></g>
+<g class="a sp sp2"><path d="M80 14 l1.6 -4 l1.6 4 l4 1.6 l-4 1.6 l-1.6 4 l-1.6 -4 l-4 -1.6 z" fill="#A6DDC4"/></g></svg>

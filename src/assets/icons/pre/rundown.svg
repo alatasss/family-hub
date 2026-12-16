@@ -3,10 +3,10 @@
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 .h{animation:hand 6s linear infinite;transform-origin:68px 66px}.bo{animation:bob 1.2s ease-in-out infinite alternate}</style>
-<rect x="16" y="14" width="50" height="68" rx="8" fill="#FFD3B6"/><rect x="28" y="9" width="26" height="11" rx="4" fill="#F26B78"/>
-<g class="bo"><circle cx="27" cy="34" r="3" fill="#62BE9A"/><rect x="34" y="32" width="24" height="4" rx="2" fill="#B5653A" opacity=".55"/>
-<circle cx="27" cy="47" r="3" fill="#F26B78"/><rect x="34" y="45" width="20" height="4" rx="2" fill="#B5653A" opacity=".55"/>
-<circle cx="27" cy="60" r="3" fill="#F2C14E"/><rect x="34" y="58" width="14" height="4" rx="2" fill="#B5653A" opacity=".55"/></g>
-<circle cx="68" cy="66" r="17" fill="#FFFFFF" stroke="#62BE9A" stroke-width="5"/>
-<path d="M68 66 V56" stroke="#2B2233" stroke-width="3" stroke-linecap="round"/>
-<path class="h" d="M68 66 h8" stroke="#F26B78" stroke-width="3" stroke-linecap="round"/><circle cx="68" cy="66" r="2.5" fill="#2B2233"/></svg>
+<rect x="16" y="14" width="50" height="68" rx="8" fill="#CDEBDD"/><rect x="28" y="9" width="26" height="11" rx="4" fill="#1A6B4B"/>
+<g class="bo"><circle cx="27" cy="34" r="3" fill="#6CC4A0"/><rect x="34" y="32" width="24" height="4" rx="2" fill="#17573F" opacity=".55"/>
+<circle cx="27" cy="47" r="3" fill="#1A6B4B"/><rect x="34" y="45" width="20" height="4" rx="2" fill="#17573F" opacity=".55"/>
+<circle cx="27" cy="60" r="3" fill="#A6DDC4"/><rect x="34" y="58" width="14" height="4" rx="2" fill="#17573F" opacity=".55"/></g>
+<circle cx="68" cy="66" r="17" fill="#FFFFFF" stroke="#6CC4A0" stroke-width="5"/>
+<path d="M68 66 V56" stroke="#17573F" stroke-width="3" stroke-linecap="round"/>
+<path class="h" d="M68 66 h8" stroke="#1A6B4B" stroke-width="3" stroke-linecap="round"/><circle cx="68" cy="66" r="2.5" fill="#17573F"/></svg>

@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { IMG } from '../data/illus'
-import { STILL } from '../assets/icons/still'
 import { motion } from 'framer-motion'
-import { ListChecks, Plus, LayoutList, Columns3, Check, StickyNote, Pencil, ClipboardList, CircleDashed, Loader, AlertCircle } from 'lucide-react'
+import { Plus, LayoutList, Columns3, Pencil, ClipboardList, CircleDashed, Loader, AlertCircle } from 'lucide-react'
+import { IMG } from '../data/illus'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, WhoFilter, FormActions, Empty, ApprovalBadge, ProgressBar, Toggle } from '../components/ui'
-import { StatCard } from '../components/Dash'
-import { PERIODS, TASK_STATUS, PRIORITIES, BUDGET_CATEGORIES, CATEGORY_ICON, CATEGORY_TONE, categoryName, USERS } from '../data/constants'
+import { PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, WhoFilter, FormActions, Empty, ApprovalBadge, Toggle } from '../components/ui'
+import { Section, CheckDot, ItemRow } from '../components/ios'
+import { Stats } from '../components/Dash'
+import { PERIODS, TASK_STATUS, PRIORITIES, BUDGET_CATEGORIES, categoryName } from '../data/constants'
 import { fmtDate, addDays, cx } from '../lib/utils'
 import { useTaskActions } from '../lib/useTaskActions'
+import { usePhone } from '../lib/shell'
+import { whenLabel } from './World'
 
 const blank = () => ({ title: '', period: '6b', category: 'lain', assignee: 'berdua', due: addDays(7), priority: 'sedang', status: 'todo', notes: '', needsApproval: false })
 
@@ -24,7 +26,7 @@ export function TaskForm({ open, onClose, initial }) {
     onClose()
   }
   return (
-    <Modal img={IMG.checklist} open={open} onClose={onClose} title={initial?.id ? 'Ubah tugas' : 'Tambah tugas'}>
+    <Modal open={open} onClose={onClose} title={initial?.id ? 'Ubah tugas' : 'Tambah tugas'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Judul"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -45,34 +47,15 @@ export function TaskForm({ open, onClose, initial }) {
 
 function TaskRow({ t, onEdit }) {
   const { toggle, approve } = useTaskActions()
-  const Icon = CATEGORY_ICON[t.category]
+  const { remove, toast } = useStore()
   const done = t.status === 'done'
   const late = !done && !!t.due && t.due < addDays(0)
   return (
-    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-3 transition', done && 'opacity-70')}>
-      <button onClick={() => toggle(t)} aria-label={done ? `Batalkan selesai '${t.title}'` : `Tandai '${t.title}' selesai`}
-        className={cx('mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition cursor-pointer', done ? 'rose-grad border-transparent' : 'border-rose/60 hover:bg-rose/15')}>
-        {done && <Check size={12} strokeWidth={3} />}
-      </button>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <p className={cx('t-med min-w-0 text-sm', done && 'line-through')}>{t.title}</p>
-          <Pill color={PRIORITIES[t.priority].color}>{PRIORITIES[t.priority].label}</Pill>
-          {t.status === 'doing' && <Pill color="#FFAAA5">Proses</Pill>}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-          <span className={`tone-${CATEGORY_TONE[t.category]} tone-bg tone-fg t-med flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]`}>{Icon && <Icon size={11} />}{categoryName(t.category)}</span>
-          {t.period === 'lamaran' && <span className="t-med rounded-full bg-[#D99A1E]/15 px-2 py-0.5 text-[11px] text-[#9A6B00] dark:text-[#F2C14E]">Lamaran</span>}
-          <span className={late ? 't-med text-blush-dark' : 'opacity-65'}>{t.due ? `${late ? 'Terlambat · ' : 'Tenggat '}${fmtDate(t.due)}` : 'Tanpa tenggat'}</span>
-          {done && t.completedBy && <span className="opacity-65">Diselesaikan {USERS[t.completedBy]?.short}</span>}
-          <span className="opacity-65">Dibuat {USERS[t.createdBy]?.short}</span>
-        </div>
-        {t.notes && <p className="mt-1.5 flex gap-1.5 text-xs opacity-75"><StickyNote size={12} className="mt-0.5 shrink-0 text-rose" />{t.notes}</p>}
-        {t.needsApproval && <div className="mt-2"><ApprovalBadge item={t} onApprove={() => approve('tasks', t)} /></div>}
-      </div>
-      <Avatar who={t.assignee} size={26} />
-      <button onClick={() => onEdit(t)} aria-label={`Ubah '${t.title}'`} className="rounded-lg p-1 opacity-60 hover:opacity-100 cursor-pointer"><Pencil size={15} /></button>
-    </motion.li>
+    <ItemRow done={done} title={t.title} onOpen={() => onEdit(t)} onDelete={() => { remove('tasks', t.id, `menghapus tugas '${t.title}'`); toast('Tugas dihapus', 'delete') }}
+      lead={<CheckDot done={done} onClick={() => toggle(t)} label={done ? `Batalkan selesai '${t.title}'` : `Tandai '${t.title}' selesai`} />}
+      sub={<>{t.due && !done && <><span className={cx(late && 'text-blush-dark')}>{whenLabel(t.due)}</span> · </>}{!done && t.priority === 'tinggi' && <><span>Penting</span> · </>}<span>{categoryName(t.category)}</span>{t.status === 'doing' && <> · <span className="text-rose-dark">Proses</span></>}</>}
+      right={<Avatar who={t.assignee} size={26} ring={false} />}
+      footer={(t.notes || t.needsApproval) && <div className="mt-1 grid gap-1.5">{t.notes && <p translate="no" className="line-clamp-2 text-sm leading-snug text-[var(--label2)] md:text-[13px]">{t.notes}</p>}{t.needsApproval && <ApprovalBadge item={t} onApprove={() => approve('tasks', t)} />}</div>} />
   )
 }
 
@@ -80,22 +63,22 @@ function Kanban({ tasks, onEdit }) {
   const { setStatus } = useTaskActions()
   const [over, setOver] = useState(null)
   return (
-    <div className="fit-fill grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-3">
       {TASK_STATUS.map((col) => {
         const items = tasks.filter((t) => t.status === col.id)
         return (
           <div key={col.id}
             onDragOver={(e) => { e.preventDefault(); setOver(col.id) }} onDragLeave={() => setOver(null)}
             onDrop={(e) => { e.preventDefault(); setOver(null); const t = tasks.find((x) => x.id === e.dataTransfer.getData('text/plain')); if (t) setStatus(t, col.id) }}
-            className={cx('glass flex min-h-[300px] flex-col p-4 transition md:min-h-0', over === col.id && 'ring-2 ring-rose')}>
+            className={cx('flex min-h-[300px] flex-col rounded-[22px] bg-[var(--card)] p-4 transition', over === col.id && 'ring-2 ring-rose')}>
             <div className="mb-3 flex shrink-0 items-center justify-between">
               <h3 className="t-bold flex items-center gap-2 text-sm"><span className="h-2.5 w-2.5 rounded-full" style={{ background: col.color }} />{col.label}</h3>
-              <span className="t-med rounded-full bg-rose/10 px-2 py-0.5 text-[11px] text-rose-dark">{items.length}</span>
+              <span className="t-med text-sm text-[var(--label2)]">{items.length}</span>
             </div>
-            <div className="fit-scroll flex-1 space-y-2 pr-1">
+            <div className="flex-1 space-y-2">
               {items.map((t) => (
                 <motion.div layout key={t.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', t.id)}
-                  className="glass-strong glass-hover cursor-grab p-3 active:cursor-grabbing" tabIndex={0} aria-label={t.title}>
+                  className="cursor-grab rounded-[14px] bg-[var(--inner)] p-3 active:cursor-grabbing" tabIndex={0} aria-label={t.title}>
                   <div className="flex items-start justify-between gap-2">
                     <p className="t-med min-w-0 text-sm">{t.title}</p>
                     <Avatar who={t.assignee} size={22} />
@@ -110,11 +93,11 @@ function Kanban({ tasks, onEdit }) {
                     <select id={`st-${t.id}`} value={t.status} onChange={(e) => setStatus(t, e.target.value)} className="select">
                       {TASK_STATUS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </select>
-                    <button onClick={() => onEdit(t)} aria-label={`Ubah '${t.title}'`} className="opacity-60 hover:opacity-100 cursor-pointer"><Pencil size={13} /></button>
+                    <button onClick={() => onEdit(t)} aria-label={`Ubah '${t.title}'`} className="opacity-65 hover:opacity-100 cursor-pointer"><Pencil size={13} /></button>
                   </div>
                 </motion.div>
               ))}
-              {items.length === 0 && <p className="rounded-xl border-2 border-dashed border-rose/20 py-8 text-center text-xs opacity-60">Seret tugas ke sini</p>}
+              {items.length === 0 && <p className="rounded-[14px] border-2 border-dashed border-[var(--line)] py-8 text-center text-xs opacity-65">Seret tugas ke sini</p>}
             </div>
           </div>
         )
@@ -125,67 +108,49 @@ function Kanban({ tasks, onEdit }) {
 
 export default function Checklist() {
   const { data } = useStore()
+  const phone = usePhone()
   const [view, setView] = useState('list')
   const [who, setWho] = useState('semua')
   const [editing, setEditing] = useState(null)
   const tasks = data.tasks.filter((t) => who === 'semua' || t.assignee === who)
-  const doneCount = data.tasks.filter((t) => t.status === 'done').length
-  const doing = data.tasks.filter((t) => t.status === 'doing').length
-  const lateCount = data.tasks.filter((t) => t.status !== 'done' && t.due && t.due < addDays(0)).length
-  const pctDone = data.tasks.length ? Math.round((doneCount / data.tasks.length) * 100) : 0
+  const count = (st) => data.tasks.filter((t) => t.status === st).length
+  const done = count('done')
+  const late = data.tasks.filter((t) => t.status !== 'done' && t.due && t.due < addDays(0)).length
+  const pct = data.tasks.length ? Math.round((done / data.tasks.length) * 100) : 0
   const num = (n) => String(Math.round(n))
-  const stats = [
-    { img: STILL.goals, icon: ListChecks, label: 'Selesai', num: pctDone, fmt: (n) => `${Math.round(n)}%`, sub: `${doneCount} dari ${data.tasks.length} tugas`, pct: pctDone },
-    { img: STILL.checklist, icon: CircleDashed, label: 'Belum mulai', num: data.tasks.filter((t) => t.status === 'todo').length, fmt: num, sub: 'Menunggu dikerjakan' },
-    { img: STILL.operations, icon: Loader, label: 'Sedang proses', num: doing, fmt: num, sub: 'Dikerjakan sekarang' },
-    { img: STILL.calendar, icon: AlertCircle, label: 'Terlambat', num: lateCount, fmt: num, sub: lateCount ? 'Lewat tenggat' : 'Semua tepat waktu', alert: lateCount > 0 },
-  ]
-
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.checklist} icon={ListChecks} title="Checklist" subtitle={`${doneCount} dari ${data.tasks.length} selesai`}
-        actions={<Button icon={Plus} onClick={() => setEditing({})}>Tambah tugas</Button>} />
-
-      <section aria-label="Ringkasan checklist" className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} />)}
-      </section>
-
-      {/* satu baris: tampilan (ikon) · filter penanggung jawab (foto) */}
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <div className="glass-strong flex shrink-0 p-1" role="tablist" aria-label="Tampilan">
-          {[['list', 'List', LayoutList], ['kanban', 'Kanban', Columns3]].map(([id, label, I]) => (
-            <button key={id} role="tab" aria-selected={view === id} aria-label={label} title={label} onClick={() => setView(id)}
-              className={cx('flex h-8 w-9 cursor-pointer items-center justify-center rounded-[10px] transition', view === id ? 'rose-grad' : 'opacity-60 hover:opacity-100')}><I size={16} /></button>
-          ))}
+    <div className={cx('mx-auto grid gap-4 pb-4', view === 'kanban' ? 'max-w-6xl' : 'max-w-4xl')}>
+      <PageHeader title="Checklist" actions={<Button icon={Plus} onClick={() => setEditing({})}>Tambah tugas</Button>} />
+      <Stats label="Ringkasan checklist" items={[
+        { img: IMG.goals, label: 'Selesai', num: pct, fmt: (n) => `${Math.round(n)}%`, sub: `${done} dari ${data.tasks.length} tugas`, pct },
+        { icon: CircleDashed, label: 'Belum mulai', num: count('todo'), fmt: num, sub: 'Menunggu dikerjakan' },
+        { icon: Loader, label: 'Proses', num: count('doing'), fmt: num, sub: 'Dikerjakan sekarang' },
+        { icon: AlertCircle, label: 'Terlambat', num: late, fmt: num, sub: late ? 'Lewat tenggat' : 'Semua tepat waktu', alert: late > 0 },
+      ]} />
+      {data.tasks.length > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <WhoFilter value={who} onChange={setWho} />
+          {/* papan digeser dengan tetikus, jadi hanya di layar lebar */}
+          {!phone && <div role="tablist" aria-label="Tampilan" className="flex">
+            {[['list', 'Daftar', LayoutList], ['kanban', 'Papan', Columns3]].map(([id, label, I]) => <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className="t-med flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"><I size={15} aria-hidden="true" />{label}</button>)}
+          </div>}
         </div>
-        <WhoFilter value={who} onChange={setWho} />
-      </div>
-
+      )}
       {tasks.length === 0 ? (
-        <Glass className="fit-fill"><Empty icon={ClipboardList} title="Belum ada tugas" text="Mulai catat langkah persiapan kalian." action={<Button icon={Plus} onClick={() => setEditing({})}>Tambah tugas</Button>} /></Glass>
-      ) : view === 'kanban' ? (
-        <Kanban tasks={tasks} onEdit={setEditing} />
-      ) : (
-        <div className="fit-fill fit-scroll space-y-4 pr-1">
+        <div className="rounded-[26px] bg-[var(--card)]"><Empty icon={ClipboardList} title="Belum ada tugas" text="Mulai catat langkah persiapan kalian." action={<Button onClick={() => setEditing({})}>Tambah tugas</Button>} /></div>
+      ) : view === 'kanban' && !phone ? <Kanban tasks={tasks} onEdit={setEditing} /> : (
+        <div className="grid gap-6 pt-1">
           {PERIODS.map((p) => {
-            const items = tasks.filter((t) => t.period === p.id).sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))
+            const items = tasks.filter((t) => t.period === p.id).sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || String(a.due || '9').localeCompare(String(b.due || '9')))
             if (!items.length) return null
-            const pct = Math.round((items.filter((t) => t.status === 'done').length / items.length) * 100)
             return (
-              <Glass key={p.id} className="p-4 md:p-5">
-                <div className="mb-3 flex items-center gap-3">
-                  <h2 className="t-bold whitespace-nowrap text-sm">{p.label}</h2>
-                  <span className="t-med rounded-full bg-[#62BE9A]/12 px-2 py-0.5 text-[11px] text-[#3E9C78]">{items.length} tugas</span>
-                  <div className="flex-1"><ProgressBar value={pct} color="#FF8B94" /></div>
-                  <span className="t-bold text-xs text-rose-dark">{pct}%</span>
-                </div>
-                <ul className="space-y-2">{items.map((t) => <TaskRow key={t.id} t={t} onEdit={setEditing} />)}</ul>
-              </Glass>
+              <Section key={p.id} title={p.label} right={<span className="t-med text-sm tabular-nums text-[var(--label2)]">{items.filter((t) => t.status === 'done').length}/{items.length}</span>}>
+                <ul className="ios-group">{items.map((t) => <TaskRow key={t.id} t={t} onEdit={setEditing} />)}</ul>
+              </Section>
             )
           })}
         </div>
       )}
-
       {editing && <TaskForm open onClose={() => setEditing(null)} initial={editing.id ? editing : null} />}
     </div>
   )

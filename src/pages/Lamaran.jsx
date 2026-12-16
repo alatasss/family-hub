@@ -1,15 +1,17 @@
 /* Lamaran: detail acara, anggaran sendiri (terpisah dari anggaran pernikahan), biaya, hantaran, dan persiapan. */
 import { useState } from 'react'
-import { Plus, Pencil, Wallet, SlidersHorizontal, CalendarHeart, MapPin, Users, Mic, Shirt, Clock, Check, Trash2, Gift, ListChecks, Receipt, PiggyBank, Sparkles, StickyNote } from 'lucide-react'
+import { Plus, Receipt, Sparkles } from 'lucide-react'
 import { useStore } from '../store/store'
-import { STILL } from '../assets/icons/still'
 import { ReviewBadge } from '../components/Review'
-import { StatCard } from '../components/Dash'
-import { Button, ActIcon, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, PageHeader, Collapsible, Toggle, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
+import { DuetWidget } from '../components/Duet'
+import { Section, Group, Cell, CheckDot, ItemRow } from '../components/ios'
+import { Button, Avatar, Modal, Field, WhoSelect, FormActions, ProgressBar, PageHeader, Toggle, MoneyInput, TotalSummary, WalletSelect, defaultWallet } from '../components/ui'
 import { isOpen } from '../lib/approval'
 import { ENG_CATS, engagementStats, newTask, isPaid } from '../lib/premarital'
 import { useTaskActions } from '../lib/useTaskActions'
+import { usePhone } from '../lib/shell'
 import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
+import { whenLabel } from './World'
 
 const catName = (id) => ENG_CATS.find((c) => c.id === id)?.name ?? id
 const TASK_IDEAS = [
@@ -33,7 +35,7 @@ function EventForm({ onClose }) {
     toast('Detail lamaran disimpan'); onClose()
   }
   return (
-    <Modal img={STILL.lamaran} open onClose={onClose} title="Detail acara lamaran">
+    <Modal open onClose={onClose} title="Detail acara lamaran">
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label="Tanggal"><input type="date" className="input" value={f.date} onChange={set('date')} /></Field>
         <Field label="Jam"><input type="time" className="input" value={f.time} onChange={set('time')} /></Field>
@@ -69,9 +71,9 @@ function BudgetForm({ onClose }) {
     toast('Anggaran lamaran disimpan'); onClose()
   }
   return (
-    <Modal img={STILL.budget} open onClose={onClose} title="Anggaran lamaran" subtitle="Isi per kategori, totalnya dihitung otomatis. Terpisah dari anggaran pernikahan.">
+    <Modal open onClose={onClose} title="Anggaran lamaran" subtitle="Isi per kategori, totalnya dihitung otomatis. Terpisah dari anggaran pernikahan.">
       <form onSubmit={submit} className="grid gap-4">
-        {legacy.rest > 0 && <p className="rounded-xl bg-[#F2A774]/12 px-3 py-2 text-xs text-[#B5653A]">Total lama {rupiah(legacy.rest)} yang belum dibagi dimasukkan ke Lain-lain. Pindahkan ke kategori yang sesuai.</p>}
+        {legacy.rest > 0 && <p className="rounded-xl bg-[var(--fill)] px-3 py-2 text-xs">Total lama {rupiah(legacy.rest)} yang belum dibagi dimasukkan ke Lain-lain. Pindahkan ke kategori yang sesuai.</p>}
         <div className="grid grid-cols-2 gap-3">
           {ENG_CATS.map((c) => {
             const r = st.per[c.id]
@@ -101,7 +103,7 @@ function CostForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={STILL.budget} open onClose={onClose} title={initial?.id ? 'Ubah biaya lamaran' : 'Tambah biaya lamaran'}>
+    <Modal open onClose={onClose} title={initial?.id ? 'Ubah biaya lamaran' : 'Tambah biaya lamaran'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Keterangan"><input className="input" placeholder="Mis. kue untuk keluarga calon" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -131,7 +133,7 @@ function GiftForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={STILL.seserahan} open onClose={onClose} title={initial?.id ? 'Ubah hantaran' : 'Tambah hantaran'}>
+    <Modal open onClose={onClose} title={initial?.id ? 'Ubah hantaran' : 'Tambah hantaran'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama hantaran"><input className="input" placeholder="Mis. kue, buah, cincin" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -147,20 +149,12 @@ function GiftForm({ initial, onClose }) {
   )
 }
 
-const Check2 = ({ on, onClick, label }) => (
-  <button type="button" onClick={onClick} aria-label={label} aria-pressed={on}
-    className={cx('flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 transition', on ? 'rose-grad border-transparent' : 'border-rose/60 hover:bg-rose/15')}>
-    {on && <Check size={12} strokeWidth={3} />}
-  </button>
-)
-
 function Tasks({ onChecklist }) {
   const { data, add, remove, toast, user } = useStore()
   const { toggle } = useTaskActions()
   const [title, setTitle] = useState('')
   // satu daftar dengan Checklist: periode "Persiapan Lamaran"
-  const tasks = (data.tasks ?? []).filter((t) => t.period === 'lamaran')
-  const done = tasks.filter((t) => t.status === 'done').length
+  const tasks = (data.tasks ?? []).filter((t) => t.period === 'lamaran').sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
   const due = data.engagement?.date ?? ''
   const submit = (e) => {
     e.preventDefault()
@@ -170,173 +164,93 @@ function Tasks({ onChecklist }) {
   }
   const seed = () => { [...TASK_IDEAS].reverse().forEach((t) => add('tasks', newTask({ title: t, period: 'lamaran', due }))); toast('Daftar persiapan ditambahkan ke Checklist') }
   return (
-    <Collapsible id="lamaran-tasks" title={`Persiapan lamaran${tasks.length ? ` · ${done}/${tasks.length}` : ''}`} icon={ListChecks} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
-      right={<ActIcon icon={ListChecks} label="Buka di Checklist" onClick={onChecklist} />}>
-      {tasks.length > 0 && <div className="mb-3"><ProgressBar value={(done / tasks.length) * 100} color="#62BE9A" /></div>}
-      <form onSubmit={submit} className="mb-3 flex gap-2">
-        <input className="input" placeholder="Tambah persiapan…" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Persiapan baru" />
-        <Button type="submit" icon={Plus} aria-label="Tambah persiapan" className="!px-3"><span className="max-sm:sr-only">Tambah</span></Button>
-      </form>
-      {tasks.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-4 text-center">
-          <p className="text-sm opacity-65">Belum ada daftar persiapan.</p>
-          <Button variant="ghost" size="sm" icon={Sparkles} onClick={seed}>Pakai daftar saran ({TASK_IDEAS.length})</Button>
-        </div>
-      ) : (
-        <ul className="space-y-1.5">
+    <Section title="Persiapan" action="Checklist" onAction={onChecklist}>
+      <Group>
+        <form onSubmit={submit} className="flex items-center gap-3 pl-4">
+          <button type="submit" aria-label="Tambah persiapan" className="flex h-[28px] w-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--solid)] text-white active:scale-90"><Plus size={18} strokeWidth={2.6} aria-hidden="true" /></button>
+          <input className="h-[52px] min-w-0 flex-1 bg-transparent pr-4 text-base outline-none placeholder:text-[var(--label2)] md:text-sm" enterKeyHint="done" placeholder="Tambah persiapan…" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Persiapan baru" />
+        </form>
+        <ul className="border-t-[.5px] border-[var(--line)]">
           {tasks.map((t) => {
-            const isDone = t.status === 'done'
-            return (
-              <li key={t.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', isDone && 'opacity-70')}>
-                <Check2 on={isDone} onClick={() => toggle(t)} label={isDone ? `Buka lagi '${t.title}'` : `Selesaikan '${t.title}'`} />
-                <span className="min-w-0 flex-1">
-                  <span className={cx('block text-sm', isDone && 'line-through')}>{t.title}</span>
-                  {t.due && !isDone && <span className={cx('block text-[11px]', t.due < addDays(0) ? 't-med text-blush-dark' : 'opacity-55')}>{t.due < addDays(0) ? 'Terlambat · ' : 'Tenggat '}{fmtDate(t.due, { day: 'numeric', month: 'short' })}</span>}
-                </span>
-                <Avatar who={t.assignee} size={22} />
-                <button type="button" onClick={() => remove('tasks', t.id, `menghapus persiapan '${t.title}'`)} aria-label={`Hapus '${t.title}'`} className="cursor-pointer opacity-40 hover:opacity-100"><Trash2 size={14} /></button>
-              </li>
-            )
+            const done = t.status === 'done'
+            return <ItemRow key={t.id} title={t.title} done={done} lead={<CheckDot done={done} onClick={() => toggle(t)} label={done ? `Buka lagi '${t.title}'` : `Selesaikan '${t.title}'`} />} right={<Avatar who={t.assignee} size={26} ring={false} />}
+              sub={t.due && !done && <span className={cx(t.due < addDays(0) && 'text-blush-dark')}>{whenLabel(t.due)}</span>} onOpen={() => toggle(t)} onDelete={() => remove('tasks', t.id, `menghapus persiapan '${t.title}'`)} />
           })}
+          {!tasks.length && <li><Cell icon={Sparkles} title={`Pakai daftar saran (${TASK_IDEAS.length})`} onClick={seed} /></li>}
         </ul>
-      )}
-    </Collapsible>
+      </Group>
+    </Section>
   )
 }
 
-const Info = ({ icon: Icon, label, children }) => children ? (
-  <div className="flex items-start gap-2.5 text-sm">
-    <Icon size={16} className="mt-0.5 shrink-0 text-rose-dark" aria-hidden="true" />
-    <div className="min-w-0"><p className="text-[11px] opacity-60">{label}</p><p className="break-words">{children}</p></div>
-  </div>
-) : null
-
 export default function Lamaran({ setPage }) {
-  const { data, update, toast } = useStore()
+  const { data, update, remove, toast } = useStore()
+  const phone = usePhone()
   const st = engagementStats(data)
   const [form, setForm] = useState(null) // 'event' | 'budget' | {cost} | {gift}
   const e = st.e
-  const hasEvent = e.date || e.place
   const over = st.budget > 0 && st.spent > st.budget
-  const gifts = data.engagement_gifts ?? []
+  const gifts = [...(data.engagement_gifts ?? [])].sort((a, b) => Number(!!a.bought) - Number(!!b.bought))
   const costs = data.engagement_costs ?? []
-  const giftsReady = gifts.filter((g) => g.bought).length
+  const openEvent = () => setForm('event')
+  const when = st.days == null ? 'Kapan hari lamarannya?' : st.days < 0 ? 'Lamaran sudah berlangsung' : st.days === 0 ? 'Hari ini' : `${st.days} hari`
 
-  const stats = [
-    { img: STILL.budget, icon: Wallet, label: 'Anggaran lamaran', num: st.budget, fmt: rupiahShort, sub: st.budget ? `Terpakai ${rupiahShort(st.spent)}` : 'Belum diatur', go: 'budget' },
-    { img: STILL.seserahan, icon: Receipt, label: 'Sudah dibayar', num: st.spent, fmt: rupiahShort, sub: st.budget ? `${Math.round((st.spent / st.budget) * 100)}% anggaran` : `Rencana ${rupiahShort(st.planned)}`, pct: st.budget ? (st.spent / st.budget) * 100 : 0 },
-    { img: STILL.goals, icon: PiggyBank, label: over ? 'Lebih anggaran' : 'Sisa anggaran', num: Math.abs(st.left), fmt: rupiahShort, sub: st.planned ? `Masih direncanakan ${rupiahShort(st.planned)}` : 'Tidak ada rencana tertunda' },
-    { img: STILL.calendar, icon: CalendarHeart, label: 'Menuju lamaran', num: Math.max(0, st.days ?? 0), fmt: (n) => (st.days == null ? '–' : st.days < 0 ? 'Selesai' : st.days === 0 ? 'Hari ini' : `${Math.round(n)} hari`), sub: e.date ? fmtDate(e.date) : 'Atur tanggal', go: 'event' },
-  ]
-
+  const hero = <DuetWidget items={[{ id: 'lamaran', shape: 'hello', kicker: 'Menuju lamaran', title: when, sub: e.date ? <>{fmtDate(e.date, { weekday: 'long', day: 'numeric', month: 'long' })}{e.time ? ` · ${e.time}` : ''}{e.place && <span translate="no" className="block truncate">{e.place}</span>}</> : 'Catat tanggal, tempat, dan rombongan.', cta: e.date ? 'Ubah' : 'Atur acara', onClick: openEvent }]} />
+  const details = [['Tempat', [e.place, e.address].filter(Boolean).join(', ')], ['Rombongan', e.delegation ? `${e.delegation} orang` : ''], ['Juru bicara', e.spokesman], ['Dress code', e.dresscode], ['Catatan', e.notes]].filter(([, v]) => v)
+  const event = details.length > 0 && (
+    <Section title="Detail acara" action="Ubah" onAction={openEvent}>
+      <Group>{details.map(([l, v]) => <div key={l} className="cell"><span className="cell-body !items-baseline gap-4 text-base"><span className="shrink-0 text-[var(--label2)]">{l}</span><span translate="no" className="ml-auto min-w-0 break-words text-right">{v}</span></span></div>)}</Group>
+    </Section>
+  )
+  const used = ENG_CATS.map((c) => ({ ...c, ...st.per[c.id] })).filter((r) => r.alloc || r.spent + r.planned)
+  const budget = (
+    <Section title="Anggaran lamaran" action="Atur" onAction={() => setForm('budget')}>
+      <Group>
+        {st.budget > 0 || st.spent > 0 || st.planned > 0 ? (
+          <div className="p-4">
+            <div className="flex items-baseline justify-between gap-3"><p className={cx('t-bold text-[28px] leading-tight tabular-nums', over && 'text-blush-dark')}>{rupiahShort(st.spent)}</p>{st.budget > 0 && <p className="text-base text-[var(--label2)]">dari {rupiahShort(st.budget)}</p>}</div>
+            <div className="mt-3"><ProgressBar value={st.budget ? (st.spent / st.budget) * 100 : 0} over={over} /></div>
+            <p className="mt-2 text-sm text-[var(--label2)]">{st.budget > 0 && <span className={cx(over && 'text-blush-dark')}>{over ? 'Lebih' : 'Sisa'} {rupiahShort(Math.abs(st.left))}</span>}{st.budget > 0 && st.planned > 0 && ' · '}{st.planned > 0 && <span>Rencana {rupiahShort(st.planned)}</span>}</p>
+          </div>
+        ) : <Cell title="Belum ada anggaran" sub="Terpisah dari anggaran pernikahan" onClick={() => setForm('budget')} />}
+        {used.length > 0 && <ul className="border-t-[.5px] border-[var(--line)]">{used.map((r) => <ItemRow key={r.id} tx={false} title={r.name} sub={r.planned > 0 && <span>Rencana {rupiahShort(r.planned)}</span>} right={<span className={cx('shrink-0 text-[15px] tabular-nums md:text-[13px]', r.alloc > 0 && r.spent > r.alloc ? 'text-blush-dark' : 'text-[var(--label2)]')}>{rupiahShort(r.spent)}{r.alloc ? ` / ${rupiahShort(r.alloc).replace('Rp ', '')}` : ''}</span>} />)}</ul>}
+      </Group>
+    </Section>
+  )
+  const costList = (
+    <Section title="Biaya" action={costs.length ? 'Tambah' : undefined} onAction={() => setForm({ cost: {} })}>
+      <ul className="ios-group">
+        {costs.map((c) => (
+          <ItemRow key={c.id} title={c.title} value={rupiahShort(c.amount)} right={<Avatar who={c.payer} size={26} ring={false} />} onOpen={() => setForm({ cost: c })}
+            sub={<><span className={cx(c.status === 'Lunas' && 'text-rose-dark')}>{c.status}</span> · <span>{catName(c.category)}</span>{c.date ? ` · ${fmtDate(c.date, { day: 'numeric', month: 'short' })}` : ''}</>}
+            onDelete={() => { if (remove('engagement_costs', c.id, `menghapus biaya lamaran '${c.title}'`)) toast('Biaya dihapus', 'delete') }}
+            footer={<ReviewBadge col="engagement_costs" item={c} onEdit={() => setForm({ cost: c })} compact />} />
+        ))}
+        {!costs.length && <li><Cell icon={Receipt} title="Catat biaya pertama" sub="Rencana, DP, atau lunas" onClick={() => setForm({ cost: {} })} /></li>}
+      </ul>
+    </Section>
+  )
+  const giftList = (
+    <Section title="Hantaran" action={gifts.length ? 'Tambah' : undefined} onAction={() => setForm({ gift: {} })}>
+      <ul className="ios-group">
+        {gifts.map((g) => (
+          <ItemRow key={g.id} title={g.name} done={g.bought} sub={[g.qty, g.price ? rupiah(g.price) : ''].filter(Boolean).join(' · ') || 'Belum ada harga'} right={<Avatar who={g.buyer} size={26} ring={false} />} onOpen={() => setForm({ gift: g })}
+            onDelete={() => { if (remove('engagement_gifts', g.id, `menghapus hantaran '${g.name}'`)) toast('Hantaran dihapus', 'delete') }}
+            lead={<CheckDot done={g.bought} label={g.bought ? `Tandai '${g.name}' belum dibeli` : `Tandai '${g.name}' sudah dibeli`}
+              onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought, boughtAt: !g.bought ? addDays(0) : '' }, !g.bought ? `membeli hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum dibeli`); if (!g.bought) toast(`'${g.name}' sudah dibeli`) }} />}
+            footer={<ReviewBadge col="engagement_gifts" item={g} onEdit={() => setForm({ gift: g })} compact />} />
+        ))}
+        {!gifts.length && <li className="p-4"><p className="mb-3 text-sm text-[var(--label2)]">Belum ada hantaran. Contoh yang biasa dibawa:</p><div className="flex flex-wrap gap-2">{GIFT_IDEAS.map((n) => <button key={n} type="button" onClick={() => setForm({ gift: { name: n } })} className="t-med h-9 cursor-pointer rounded-full bg-[var(--fill)] px-3.5 text-sm text-rose-dark active:scale-95">{n}</button>)}</div></li>}
+      </ul>
+    </Section>
+  )
+  const tasks = <Tasks onChecklist={() => setPage?.('checklist')} />
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.lamaran} icon={Gift} title="Lamaran"
-        actions={<>
-          <Button variant="ghost" icon={Pencil} onClick={() => setForm('event')}>Detail acara</Button>
-          <Button icon={SlidersHorizontal} onClick={() => setForm('budget')}>Atur anggaran</Button>
-        </>} />
-
-      <section aria-label="Ringkasan lamaran" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} onOpen={s.go ? () => setForm(s.go) : undefined} />)}
-      </section>
-
-      {/* desktop: halaman tidak di-scroll, hanya isi tiap kolom */}
-      <div className="fit-fill grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div className="flex min-h-0 flex-col gap-3 sm:gap-4">
-        <Collapsible id="lamaran-event" title="Detail acara" icon={CalendarHeart} scroll className="md:max-h-[50%]"
-          right={<ActIcon icon={Pencil} label="Ubah detail acara" onClick={() => setForm('event')} />}>
-          {hasEvent ? (
-            <div className="space-y-3">
-              <Info icon={CalendarHeart} label="Waktu">{e.date ? `${fmtDate(e.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${e.time ? ` · ${e.time}` : ''}` : ''}</Info>
-              <Info icon={MapPin} label="Tempat">{[e.place, e.address].filter(Boolean).join(' · ')}</Info>
-              <Info icon={Users} label="Rombongan">{e.delegation ? `${e.delegation} orang` : ''}</Info>
-              <Info icon={Mic} label="Juru bicara">{e.spokesman}</Info>
-              <Info icon={Shirt} label="Dress code">{e.dresscode}</Info>
-              <Info icon={StickyNote} label="Catatan">{e.notes}</Info>
-            </div>
-          ) : <Empty img={STILL.lamaran} title="Belum ada detail acara" text="Catat tanggal, tempat, dan rombongan lamaran." action={<Button size="sm" icon={Clock} onClick={() => setForm('event')}>Atur acara</Button>} />}
-        </Collapsible>
-
-        <Collapsible id="lamaran-alloc" title="Anggaran per kategori" icon={Wallet} phoneOpen={false} scroll className="md:flex-1"
-          right={<ActIcon icon={SlidersHorizontal} label="Atur anggaran lamaran" onClick={() => setForm('budget')} />}>
-          <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {ENG_CATS.map((c) => {
-              const r = st.per[c.id]
-              const base = r.alloc || r.spent + r.planned
-              if (!base) return null
-              const o = r.alloc > 0 && r.spent > r.alloc
-              return (
-                <li key={c.id}>
-                  <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                    <span className="t-med truncate">{c.name}</span>
-                    <span className={cx('shrink-0 text-xs tabular-nums', o ? 'text-rose-dark' : 'opacity-70')}>{rupiahShort(r.spent)}{r.alloc ? ` / ${rupiahShort(r.alloc)}` : ''}</span>
-                  </div>
-                  <ProgressBar value={base ? (r.spent / base) * 100 : 0} over={o} />
-                  {r.planned > 0 && <p className="mt-0.5 text-[11px] opacity-55">+ rencana {rupiahShort(r.planned)}</p>}
-                </li>
-              )
-            })}
-          </ul>
-          {!st.allocSum && !st.spent && !st.planned && <p className="text-sm opacity-60">Belum ada anggaran. Isi alokasi per kategori lewat <b>Atur anggaran</b>, totalnya dihitung otomatis.</p>}
-        </Collapsible>
-        </div>
-
-        <Collapsible id="lamaran-costs" title={`Biaya lamaran${costs.length ? ` · ${costs.length}` : ''}`} icon={Receipt} scroll
-          right={<ActIcon icon={Plus} primary label="Tambah biaya lamaran" onClick={() => setForm({ cost: {} })} />}>
-          {costs.length === 0 ? <p className="py-3 text-center text-sm opacity-60">Belum ada biaya. Catat rencana maupun pembayaran (DP / lunas).</p> : (
-            <ul className="space-y-1.5">
-              {costs.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => setForm({ cost: c })} className="glass-strong flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left hover:border-rose/40">
-                    <span className="min-w-0 flex-1">
-                      <span translate="no" className="t-med block truncate text-sm">{c.title}</span>
-                      <span className="block truncate text-[11px] opacity-60">{catName(c.category)}{c.date ? ` · ${fmtDate(c.date, { day: 'numeric', month: 'short' })}` : ''}</span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <span className="t-bold whitespace-nowrap text-sm">{rupiahShort(c.amount)}</span>
-                      <Pill color={c.status === 'Lunas' ? '#3E9C78' : c.status === 'DP' ? '#D95F6B' : '#5F7268'}>{c.status}</Pill>
-                    </span>
-                    <Avatar who={c.payer} size={22} />
-                  </button>
-                  <div className="px-2"><ReviewBadge col="engagement_costs" item={c} onEdit={() => setForm({ cost: c })} compact /></div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Collapsible>
-
-        <div className="flex min-h-0 flex-col gap-3 sm:gap-4 md:col-span-2 md:flex-row xl:col-span-1 xl:flex-col">
-        <Collapsible id="lamaran-gifts" title={`Hantaran${gifts.length ? ` · ${giftsReady}/${gifts.length} dibeli` : ''}`} icon={Gift} phoneOpen={false} scroll className="md:min-w-0 md:flex-1"
-          right={<ActIcon icon={Plus} primary label="Tambah hantaran" onClick={() => setForm({ gift: {} })} />}>
-          {gifts.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-3 text-center">
-              <p className="text-sm opacity-60">Belum ada hantaran. Contoh yang biasa dibawa:</p>
-              <div className="flex flex-wrap justify-center gap-1.5">
-                {GIFT_IDEAS.map((n) => <button key={n} type="button" onClick={() => setForm({ gift: { name: n } })} className="t-med cursor-pointer rounded-full bg-rose/10 px-3 py-1 text-xs text-rose-dark hover:bg-rose/15">+ {n}</button>)}
-              </div>
-            </div>
-          ) : (
-            <ul className="space-y-1.5">
-              {gifts.map((g) => (
-                <li key={g.id} className={cx('glass-strong flex items-center gap-3 px-3 py-2', g.bought && 'opacity-75')}>
-                  <Check2 on={g.bought} label={g.bought ? `Tandai '${g.name}' belum dibeli` : `Tandai '${g.name}' sudah dibeli`}
-                    onClick={() => { update('engagement_gifts', g.id, { bought: !g.bought, boughtAt: !g.bought ? addDays(0) : '' }, !g.bought ? `membeli hantaran '${g.name}'` : `menandai hantaran '${g.name}' belum dibeli`); if (!g.bought) toast(`'${g.name}' sudah dibeli`) }} />
-                  <button type="button" onClick={() => setForm({ gift: g })} className="min-w-0 flex-1 cursor-pointer text-left">
-                    <span translate="no" className={cx('t-med block truncate text-sm', g.bought && 'line-through')}>{g.name}</span>
-                    <span className="block truncate text-[11px] opacity-60">{[g.qty, g.price ? rupiah(g.price) : ''].filter(Boolean).join(' · ') || 'Belum ada harga'}</span>
-                  </button>
-                  <Avatar who={g.buyer} size={22} />
-                  <ReviewBadge col="engagement_gifts" item={g} onEdit={() => setForm({ gift: g })} compact />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Collapsible>
-        <Tasks onChecklist={() => setPage?.('checklist')} />
-        </div>
-      </div>
-
+    <div className="mx-auto max-w-6xl pb-4">
+      <PageHeader title="Lamaran" actions={<Button icon={Plus} onClick={() => setForm({ cost: {} })}>Tambah biaya lamaran</Button>} />
+      {phone ? <div className="grid gap-7">{hero}{tasks}{giftList}{budget}{costList}{event}</div> : (
+        <div className="grid items-start gap-6 lg:grid-cols-2"><div className="grid gap-6">{hero}{event}{tasks}</div><div className="grid gap-6">{budget}{costList}{giftList}</div></div>
+      )}
       {form === 'event' && <EventForm onClose={() => setForm(null)} />}
       {form === 'budget' && <BudgetForm onClose={() => setForm(null)} />}
       {form?.cost && <CostForm initial={form.cost} onClose={() => setForm(null)} />}

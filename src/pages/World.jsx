@@ -1,548 +1,282 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { stillOf } from '../lib/icons'
-import { isLive, isIncome, isExpense, walletStats } from '../lib/finance'
-import { buildReport, periodOf } from '../lib/insights'
-import { unreviewed, reportName } from '../lib/reports'
-import { MusicButton } from '../lib/music'
-import { ReviewButton } from '../components/Review'
-import { STILL } from '../assets/icons/still'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { HeartHandshake, BellRing, BellOff, Landmark, Search, Bell, Settings, LogOut, Moon, Sun, Plus, ChevronDown, Check, X, Wallet, ArrowLeftRight, CalendarDays, ReceiptText, Target, AlertCircle, History, PiggyBank, Sparkles, Info, ImagePlus, Pencil, BarChart3 } from 'lucide-react'
+/* Beranda: pemandangan keluarga → tiga modul utama → modul lain → dompet → agenda dekat → suasana hati → target.
+ * Sedikit kata: angka menempel di gambarnya. */
+import { useState, useEffect, useRef } from 'react'
+import { AnimatePresence, motion, useReducedMotion, useInView } from 'framer-motion'
+import { ArrowLeftRight, ArrowRight, Eye, EyeOff, Plus, ReceiptText } from 'lucide-react'
 import { useStore } from '../store/store'
-import { APP_NAME } from '../data/constants'
-import { IconButton, ActIcon, Avatar, LangSwitch } from '../components/ui'
-import { StatCard, ActivityFeed, ActivityTicker, Panel, InfoPill, IconTile, PillRow, PILL, PILL_OK, PILL_ALERT, MoreTile, MOBILE_TILES } from '../components/Dash'
-import { MODULE_HUE } from '../lib/palette'
-import { QuickPrefs } from '../components/Layout'
-import { notifyState, enableNotify, disableNotify } from '../lib/notify'
-import { MODULES, moduleById } from '../data/modules'
-import { USERS } from '../data/constants'
-import { getReminders, getAgenda } from '../lib/collections'
-import { premaritalMoney, premaritalDues, PREMARITAL_LISTS } from '../lib/premarital'
-import { MiniMonth, KindDot, KindLegend, byDate, monthStart, monthEnd } from '../components/Agenda'
-import { fmtDate, timeAgo, cx, rupiahShort, isoDay } from '../lib/utils'
+import { PageHeader } from '../components/ui'
+import { Cell } from '../components/ios'
+import { HomeScene } from '../components/Scene'
+import { CountUp } from '../components/Dash'
+import { openReviewCenter, useInbox, useReviews } from '../components/Review'
+import { MODULES } from '../data/modules'
+import { ART, COL_IMG } from '../data/illus'
+import { isLive, isIncome, isExpense, walletStats } from '../lib/finance'
+import { getReminders } from '../lib/collections'
+import { glance, dayDiff, progressOf, short } from '../lib/glance'
+import { rupiahShort, isoDay, cx } from '../lib/utils'
+import { locale } from '../lib/i18n'
+import { prefs } from '../store/adapter'
 
-/** Menu melayang kecil: tutup saat klik di luar atau tekan Escape */
-function Popover({ open, onClose, children, className, label }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    // panel melayang di luar menu (mis. playlist lagu) dianggap bagian dari menu
-    const click = (e) => { if (ref.current && !ref.current.parentElement.contains(e.target) && !e.target.closest?.('[data-floating]')) onClose() }
-    const key = (e) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('mousedown', click); document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('mousedown', click); document.removeEventListener('keydown', key) }
-  }, [open, onClose])
+export const whenLabel = (d) => { const n = dayDiff(d); return n < -1 ? `Terlewat ${-n} hari` : n === -1 ? 'Terlewat kemarin' : n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi` }
+const artOf = (r) => COL_IMG[r.col] ?? ART[r.module]
+
+/** Baris agenda: tanggal di kiri, judul & waktunya di kanan */
+export function AgendaRow({ r, onOpen }) {
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div ref={ref} role="dialog" aria-label={label}
-          initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }}
-          className={cx('absolute right-0 max-sm:fixed max-sm:inset-x-3 max-sm:top-[62px] max-sm:!w-auto border border-rose/12 bg-white dark:border-white/10 dark:bg-[#141417] top-[calc(100%+10px)] z-50 overflow-hidden rounded-2xl shadow-[0_24px_60px_-20px_rgba(150,90,90,0.35)]', className)}>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Cell tx title={r.title} sub={<><span className={cx(r.overdue && 'text-sun-dark')}>{whenLabel(r.when)}</span>{r.time ? ` · ${r.time}` : ''}</>} onClick={onOpen}
+      right={<img src={artOf(r)} alt="" className="h-8 w-8 shrink-0" />} chevron={false}
+      lead={<span className={cx('flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[12px]', r.overdue ? 'bg-sun/20 text-sun-dark' : 'bg-[var(--wash)] text-rose-dark')}>
+        <span className="t-med text-[10px] uppercase leading-none">{new Date(`${r.when}T00:00`).toLocaleDateString(locale(), { month: 'short' })}</span>
+        <span className="t-bold mt-0.5 text-[18px] leading-none tabular-nums">{Number(r.when.slice(8))}</span>
+      </span>} />
   )
 }
 
-/** Aktifkan notifikasi di perangkat ini (pengingat tagihan, tenggat, acara) */
-function NotifyToggle() {
-  const [st, setSt] = useState(() => notifyState())
-  if (st === 'unsupported') return null
-  const on = st === 'on'
+/** Kartu modul utama, mendatar: gambar di kiri, nama + dua baris informasi di kanan. Lencana kuning hanya bila ada yang terlewat. */
+function BigTile({ m, g, i, reduce, onClick }) {
   return (
-    <div className="mx-3 mt-3 flex items-center gap-2.5 rounded-xl bg-[#62BE9A]/10 px-3 py-2">
-      {on ? <BellRing size={16} className="shrink-0 text-[#3E9C78]" aria-hidden="true" /> : <BellOff size={16} className="shrink-0 opacity-60" aria-hidden="true" />}
-      <p className="min-w-0 flex-1 text-[11px] leading-snug">{on ? 'Notifikasi perangkat aktif' : st === 'denied' ? 'Notifikasi diblokir browser. Izinkan lewat ikon gembok di bilah alamat.' : 'Dapatkan notifikasi tagihan, tenggat & acara di perangkat ini'}</p>
-      {st !== 'denied' && (
-        <button type="button" onClick={async () => setSt(on ? disableNotify() : await enableNotify())}
-          className={cx('t-med shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] transition', on ? 'ring-1 ring-charcoal/15 hover:bg-charcoal/5 dark:ring-white/20' : 'bg-[#62BE9A] text-white hover:brightness-105')}>
-          {on ? 'Matikan' : 'Aktifkan'}
+    <motion.button type="button" onClick={onClick} className="card square relative flex h-[82px] min-w-0 cursor-pointer items-center gap-2.5 px-3 text-left max-[350px]:gap-2 max-[350px]:px-2"
+      initial={reduce ? false : { y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut', delay: i * 0.04 }} whileTap={reduce ? undefined : { scale: 0.97 }}>
+      <img src={m.icon} alt="" draggable="false" style={{ animationDelay: `${i * 0.5}s` }} className="icon-hop h-[50px] w-[50px] shrink-0 drop-shadow-[0_4px_4px_rgba(24,18,48,.14)] max-[350px]:h-[42px] max-[350px]:w-[42px]" />
+      <span className="min-w-0 flex-1">
+        <span className="t-med block truncate text-[12px] leading-[1.3] text-[var(--label2)]">{m.short ?? m.name}</span>
+        <span className="t-bold block truncate text-[16px] leading-[1.25] tabular-nums max-[350px]:text-[14px]">{g.main}</span>
+        <span translate={g.tx ? 'no' : undefined} className="t-med block truncate text-[12px] leading-[1.3] text-rose-dark max-[350px]:text-[11px]">{g.sub}</span>
+      </span>
+      {g.late > 0 && <span className="t-bold absolute -right-[5px] -top-[8px] rounded-full bg-sun px-1.5 py-[3.5px] text-[10.5px] leading-none text-[#2A1E00] ring-2 ring-[var(--card)]">{g.late} telat</span>}
+    </motion.button>
+  )
+}
+
+/** Modul lain: gambar 3D + nama dalam satu kartu putih */
+function SmallTile({ art, label, alert, onClick, i, reduce }) {
+  return (
+    <motion.button type="button" initial={reduce ? false : { y: 16, scale: 0.6, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 340, damping: 17, delay: 0.12 + i * 0.05 }} onClick={onClick} aria-label={alert ? `${label}, ada yang terlewat` : label} className="flex min-w-0 cursor-pointer flex-col items-center gap-1 active:brightness-90">
+      <span className="relative flex h-8 w-8 items-center justify-center">
+        <img src={art} alt="" draggable="false" className="icon-hop h-full w-full" style={{ animationDelay: `${1.5 + i * 0.35}s` }} />
+        {alert && <i aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-sun ring-2 ring-[var(--card)]" />}
+      </span>
+      <span className="t-med w-full truncate text-center text-[12px] leading-[1.3] max-[350px]:text-[10.5px] max-[350px]:tracking-tight">{label}</span>
+    </motion.button>
+  )
+}
+
+/** Dompet: saldo (bisa disembunyikan) dan tiga hal yang paling sering dilakukan */
+function Purse({ total, income, expense, hide, onHide, onEnter, can, reduce }) {
+  const act = (I, label, onClick) => (
+    <button type="button" onClick={onClick} className="flex min-w-0 cursor-pointer flex-col items-center gap-1 transition active:scale-90">
+      <span className="flex h-8 w-8 items-center justify-center rounded-[11px] bg-[var(--solid)] text-white"><I size={19} strokeWidth={2.6} aria-hidden="true" /></span>
+      <span className="t-med w-full truncate text-center text-[12px] leading-[1.3] max-[350px]:text-[10.5px] max-[350px]:tracking-tight">{label}</span>
+    </button>
+  )
+  return (
+    <section aria-label="Dompet" className="card grid h-[82px] grid-cols-5 items-center px-1 max-[350px]:px-0" style={{ backgroundImage: 'radial-gradient(150px 90px at 0 0, var(--wash), transparent), radial-gradient(170px 100px at 100% 100%, var(--wash), transparent)' }}>
+      <div className={cx('min-w-0 pl-2', can('operations') ? 'col-span-2' : 'col-span-3')}>
+        <button type="button" onClick={onHide} aria-label={hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'} className="-my-2 flex cursor-pointer items-center gap-1.5 py-2 text-[var(--label2)]"><img src={ART.finance} alt="" className="h-[22px] w-[22px]" />{hide ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}</button>
+        <button type="button" onClick={() => onEnter('finance')} aria-label="Buka Keuangan" className="block w-full cursor-pointer text-left active:opacity-60">
+          <span className={cx('t-bold block truncate text-[18px] leading-tight tabular-nums', total < 0 && !hide && 'text-sun-dark')}>{hide ? 'Rp ••••' : <CountUp value={total} fmt={rupiahShort} reduce={reduce} />}</span>
+          <span className="t-med block truncate text-[12px] leading-tight tabular-nums text-[var(--label2)]">{hide ? '••••' : income || expense ? `+${short(income)}  −${short(expense)}` : 'Bulan ini'}</span>
         </button>
-      )}
-    </div>
-  )
-}
-
-const QUICK = [
-  { label: 'Transaksi', module: 'finance', col: 'fin_tx' },
-  { label: 'Tagihan', module: 'operations', col: 'bills' },
-  { label: 'Goal keluarga', module: 'goals', col: 'goals' },
-  { label: 'Acara keluarga', module: 'operations', col: 'family_events' },
-  { label: 'Dokumen', module: 'vault', col: 'documents' },
-  { label: 'Catatan kesehatan', module: 'health', col: 'health_records' },
-  // Pra-nikah: halaman khusus (bukan koleksi umum); tab = bagian halaman yang dibuka
-  { label: 'Biaya pra-nikah', module: 'premarital', col: 'budget' },
-  { label: 'Tamu undangan', module: 'premarital', col: 'guests' },
-  { label: 'Amplop & hadiah', module: 'premarital', col: 'guests', tab: 'amplop' },
-]
-
-const SEEN_KEY = 'aw-pref-notif-seen'
-
-/** Perkecil gambar jadi persegi 160px (data URL) supaya ringan disimpan */
-function shrinkImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = reject
-    reader.onload = () => {
-      const img = new Image()
-      img.onerror = reject
-      img.onload = () => {
-        const size = 160
-        const c = document.createElement('canvas'); c.width = size; c.height = size
-        const k = Math.max(size / img.width, size / img.height)
-        const w = img.width * k, h = img.height * k
-        c.getContext('2d').drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
-        resolve(c.toDataURL('image/png'))
-      }
-      img.src = reader.result
-    }
-    reader.readAsDataURL(file)
-  })
-}
-
-/** Logo keluarga: kosong secara bawaan, klik untuk unggah / ganti, x untuk hapus */
-function FamilyLogo({ editable }) {
-  const { data, setPath, toast } = useStore()
-  const input = useRef(null)
-  const logo = data.settings.familyLogo
-  const pick = async (e) => {
-    const f = e.target.files?.[0]; e.target.value = ''
-    if (!f) return
-    if (!f.type.startsWith('image/')) return toast('Pilih file gambar', 'warn')
-    try { const url = await shrinkImage(f); setPath('settings', (st) => ({ ...st, familyLogo: url })); toast('Logo keluarga diperbarui') }
-    catch { toast('Gambar tidak bisa dibaca', 'warn') }
-  }
-  return (
-    <div className="group relative shrink-0">
-      <button type="button" disabled={!editable} onClick={() => input.current?.click()}
-        aria-label={logo ? 'Ganti logo keluarga' : 'Unggah logo keluarga'} title={editable ? (logo ? 'Ganti logo' : 'Unggah logo') : undefined}
-        className={cx('flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl transition sm:h-10 sm:w-10', logo ? '' : 'border-2 border-dashed border-rose/40 text-rose hover:border-rose hover:bg-rose/8', editable && 'cursor-pointer')}>
-        {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : editable && <ImagePlus size={16} aria-hidden="true" />}
-      </button>
-      {logo && editable && (
-        <button type="button" onClick={() => setPath('settings', (st) => ({ ...st, familyLogo: '' }))} aria-label="Hapus logo"
-          className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 cursor-pointer items-center justify-center rounded-full bg-charcoal text-white group-hover:flex"><X size={10} /></button>
-      )}
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={pick} />
-    </div>
-  )
-}
-
-/** Nama keluarga yang bisa diganti langsung di judul */
-function FamilyName({ editable, compact }) {
-  const { data, setPath, toast } = useStore()
-  const name = data.settings.familyName?.trim() || APP_NAME
-  const [edit, setEdit] = useState(false)
-  const [v, setV] = useState(name)
-  const save = () => {
-    const n = v.trim()
-    setEdit(false)
-    if (!n || n === name) return setV(name)
-    setPath('settings', (st) => ({ ...st, familyName: n })); toast('Nama keluarga disimpan')
-  }
-  if (edit) return (
-    <form onSubmit={(e) => { e.preventDefault(); save() }} className="min-w-0">
-      <input autoFocus value={v} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === 'Escape') { setV(name); setEdit(false) } }}
-        maxLength={40} aria-label="Nama keluarga"
-        className={cx('t-bold w-full max-w-[520px] rounded-lg border border-rose/30 bg-white/70 px-2 leading-tight outline-none focus:border-rose dark:bg-white/5', compact ? 'text-lg' : 'text-[28px] md:text-[32px]')} />
-    </form>
-  )
-  return (
-    <h1 className="group flex min-w-0 items-center gap-1">
-      <span translate="no" className={cx('t-bold truncate leading-tight', compact ? 'text-base sm:text-lg' : 'text-[28px] md:text-[32px]')}>{name}</span>
-      {editable && (
-        <button type="button" onClick={() => { setV(name); setEdit(true) }} aria-label="Ganti nama keluarga" title="Ganti nama keluarga"
-          className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-rose opacity-0 transition hover:bg-rose/8 group-hover:opacity-70 focus:opacity-100"><Pencil size={14} /></button>
-      )}
-    </h1>
-  )
-}
-
-/** Agenda terdekat: kalender di kiri, penjelasan (keterangan warna + daftar agenda) di kanan; tanpa scroll */
-function AgendaPanel({ data, modules, upcoming, go, onMore }) {
-  const [month, setMonth] = useState(() => monthStart(new Date()))
-  const [day, setDay] = useState(null)
-  const [cap, setCap] = useState(5)
-  const box = useRef(null)
-  const items = useMemo(() => getAgenda(data, { from: isoDay(monthStart(month)), to: isoDay(monthEnd(month)), modules }), [data, month, modules])
-  const days = useMemo(() => byDate(items), [items])
-  const list = day ? (days[day] ?? []) : upcoming
-  // jumlah baris yang muat di kolom kanan (desktop); di ponsel tampil 5
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const fit = () => setCap(window.matchMedia('(min-width: 768px)').matches ? Math.max(1, Math.floor(el.clientHeight / 38)) : 5)
-    const ro = new ResizeObserver(fit); ro.observe(el); fit()
-    return () => ro.disconnect()
-  }, [])
-  const shown = list.length > cap ? list.slice(0, cap - 1) : list
-  const more = list.length - shown.length
-  const open = (r) => go(r.module, r.page ?? (r.col === 'tasks' ? 'checklist' : r.col))
-  return (
-    <Panel icon={CalendarDays} title="Agenda terdekat" className="max-h-none overflow-hidden"
-      right={day && <ActIcon icon={X} label="Tampilkan semua hari" onClick={() => setDay(null)} />}>
-      {/* ponsel: kalender 35% · daftar 65%; layar lebar: kalender sedikit lebih besar */}
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,35fr)_minmax(0,65fr)] gap-2.5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-3">
-        <MiniMonth month={month} days={days} selected={day} onSelect={(d) => setDay(day === d ? null : d)} onNav={(n) => { setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1)); setDay(null) }} size="sm" fill />
-        <div className="flex min-h-0 min-w-0 flex-col border-l border-charcoal/[0.07] pl-2.5 dark:border-white/10 md:pl-3">
-          <p className="t-med mb-1 shrink-0 truncate text-[10px] uppercase tracking-wide opacity-55">{day ? fmtDate(day, { weekday: 'short', day: 'numeric', month: 'short' }) : '30 hari ke depan'}</p>
-          <div ref={box} className="min-h-0 flex-1 overflow-hidden">
-            {list.length === 0 ? <p className="text-[11px] leading-snug opacity-65">{day ? 'Tidak ada agenda di tanggal ini.' : 'Belum ada agenda.'}</p> : (
-              <ul>
-                {shown.map((r) => (
-                  <li key={r.col + r.id + r.when}><button onClick={() => open(r)} className="flex h-[38px] w-full items-center gap-1.5 rounded-lg px-1 text-left cursor-pointer hover:bg-rose/8">
-                    <KindDot kind={r.kind} className="!h-2.5 !w-2.5" />
-                    <span className="min-w-0 flex-1">
-                      <span translate="no" className="block truncate text-[11px] leading-tight">{r.title}</span>
-                      <span className={cx('block truncate text-[10px] leading-tight', r.overdue ? 't-med text-blush-dark' : 'opacity-55')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}{r.time ? ` · ${r.time}` : ''}</span>
-                    </span>
-                  </button></li>
-                ))}
-                {more > 0 && <li><button type="button" onClick={onMore} className="t-med flex h-[38px] cursor-pointer items-center px-1 text-[11px] text-rose-dark hover:underline">+{more} lainnya</button></li>}
-              </ul>
-            )}
-          </div>
-          <KindLegend items={[...items, ...list]} className="mt-1 shrink-0 !gap-x-2 !text-[10px]" />
-        </div>
       </div>
-    </Panel>
+      {act(Plus, 'Catat', () => onEnter('finance', 'fin_tx', { new: true }))}
+      {act(ArrowLeftRight, 'Pindah', () => onEnter('finance', 'fin_wallets', { new: true, tab: 'move' }))}
+      {can('operations') && act(ReceiptText, 'Tagihan', () => onEnter('operations', 'bills'))}
+    </section>
   )
 }
 
+const Title = ({ children, art }) => <h2 className="spark t-bold text-[16px]"><span className="flex items-center gap-1.5">{art && <img src={art} alt="" className="h-5 w-5" />}{children}</span></h2>
 
-export default function World({ onEnter, onSearch, onSettings, onReports }) {
-  const { data, me, user, signOut, theme, toggleTheme } = useStore()
-  const reduce = useReducedMotion()
-  const [menu, setMenu] = useState(null) // 'notif' | 'add' | 'me'
-  const [allMods, setAllMods] = useState(false) // ponsel: grid 4×3, sisanya di balik "Lainnya"
-  const [tab, setTab] = useState('reminders')
-  const [seen, setSeen] = useState(() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) ?? [] } catch { return [] } })
-  const close = () => setMenu(null)
-  useEffect(() => { window.scrollTo({ top: 0 }) }, [])
-
-  const allowed = me?.member ? MODULES.filter((m) => me.modules.includes(m.id)) : MODULES
-  const allowedIds = allowed.map((m) => m.id)
-  const upcoming = getReminders(data, { days: 30, modules: allowedIds })
-  const week = upcoming.filter((r) => r.overdue || r.when <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10))
-  const unseen = week.filter((r) => !seen.includes(r.col + r.id + r.when)).length
-  const quick = QUICK.filter((q) => allowedIds.includes(q.module))
-
-  const openNotif = () => {
-    if (menu === 'notif') return close()
-    setMenu('notif')
-    const ids = [...new Set([...seen, ...week.map((r) => r.col + r.id + r.when)])].slice(-300)
-    setSeen(ids); localStorage.setItem(SEEN_KEY, JSON.stringify(ids))
-  }
-
-  const go = (id, page, opts) => { close(); onEnter(id, page, opts) }
-
-  // ── Angka ringkas untuk kartu atas ──
-  const month = isoDay(new Date()).slice(0, 7)
-  const tx = (data.fin_tx ?? []).filter((t) => (t.date ?? '').startsWith(month))
-  // pindah dana antar dompet bukan pemasukan/pengeluaran; usulan yang belum disetujui belum dihitung
-  const income = tx.filter((t) => isLive(t) && isIncome(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
-  const expense = tx.filter((t) => isLive(t) && isExpense(t)).reduce((n, t) => n + (Number(t.amount) || 0), 0)
-  const unpaid = (data.bills ?? []).filter((b) => !b.paid)
-  const billsTotal = unpaid.reduce((n, b) => n + (Number(b.amount) || 0), 0)
-  // tagihan Pra-nikah (rencana bayar, biaya lamaran, sisa vendor) ikut dihitung bersama tagihan rumah
-  const pre = allowedIds.includes('premarital') ? premaritalDues(data) : { items: [], total: 0 }
-  const unpaidCount = unpaid.length + pre.items.length
-  const unpaidTotal = billsTotal + pre.total
-  const lateBills = unpaid.some((b) => b.due && String(b.due).slice(0, 10) < isoDay(new Date())) || pre.items.some((x) => x.overdue)
-  const pm = allowedIds.includes('premarital') ? premaritalMoney(data) : null
-  const daysTo = (d) => { const x = String(d ?? '').slice(0, 10); return x ? Math.ceil((new Date(`${x}T00:00`) - new Date(`${isoDay(new Date())}T00:00`)) / 864e5) : null }
-  const toAkad = daysTo(data.settings?.weddingDate), toLamaran = daysTo(data.engagement?.date)
-  const goalList = (data.goals ?? []).filter((g) => Number(g.target) > 0)
-  const goalPct = goalList.length ? Math.round(goalList.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / goalList.length * 100) : 0
-  const overdue = week.filter((r) => r.overdue).length
-  const accounts = data.fin_accounts ?? []
-  const saved = accounts.reduce((n, a) => n + (Number(a.balance) || 0), 0)
-  // keuangan menyeluruh: saldo semua dompet, kekayaan bersih, cicilan
-  const num = (v) => Number(v) || 0
-  const wallets = data.fin_wallets ?? []
-  const walletTotal = walletStats(data).total
-  const assets = (data.fin_assets ?? []).filter(isLive).reduce((n, a) => n + num(a.value), 0)
-  const debts = (data.fin_debts ?? []).filter((d) => isLive(d) && num(d.remaining) > 0)
-  const debtLeft = debts.reduce((n, d) => n + num(d.remaining), 0)
-  const monthly = debts.reduce((n, d) => n + num(d.monthly), 0)
-  const nextDebt = debts.filter((d) => d.due).sort((a, b) => String(a.due).localeCompare(String(b.due)))[0]
-  const nextDebtDays = nextDebt ? Math.ceil((new Date(`${String(nextDebt.due).slice(0, 10)}T00:00`) - new Date(`${isoDay(new Date())}T00:00`)) / 864e5) : null
-  const netWorth = walletTotal + saved + assets - debtLeft
-  const worship = (data.worship_goals ?? []).filter((g) => Number(g.target) > 0)
-  const worshipPct = worship.length ? Math.round(worship.reduce((n, g) => n + Math.min(1, (Number(g.current) || 0) / Number(g.target)), 0) / worship.length * 100) : 0
-  const pctFmt = (n) => `${Math.round(n)}%`
-  const numFmt = (n) => String(Math.round(n))
-  const short = (n) => rupiahShort(n).replace('Rp ', '') // keterangan kartu: tanpa "Rp" supaya muat di 8 kolom
-  const stats = [
-    allowedIds.includes('finance') && { img: STILL.finance, icon: Wallet, hue: 'teal', label: 'Saldo dompet', num: walletTotal, fmt: rupiahShort, sub: wallets.length ? `${wallets.length} dompet` : 'Belum ada dompet', to: ['finance', 'fin_wallets'], alert: walletTotal < 0 },
-    allowedIds.includes('finance') && { img: STILL.budget, icon: ArrowLeftRight, hue: 'lime', label: 'Saldo bulan ini', num: income - expense, fmt: rupiahShort, sub: `+${short(income)} · −${short(expense)}`, to: ['finance', 'fin_tx'], alert: income - expense < 0 },
-    allowedIds.includes('finance') && { img: STILL.home, icon: PiggyBank, hue: 'violet', label: 'Kekayaan bersih', num: netWorth, fmt: rupiahShort, sub: `Aset ${short(saved + assets)}${debtLeft ? ` · utang ${short(debtLeft)}` : ''}`, to: ['finance', 'home'] },
-    allowedIds.includes('finance') && { img: STILL.vault, icon: ReceiptText, hue: 'cherry', label: 'Cicilan / bulan', num: monthly, fmt: rupiahShort, sub: !debts.length ? 'Tidak ada cicilan' : nextDebt ? `${nextDebt.name} ${nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari lagi`}` : `${debts.length} cicilan aktif`, to: ['finance', 'fin_debts'], alert: nextDebtDays != null && nextDebtDays <= 3 },
-    { img: STILL.calendar, icon: CalendarDays, hue: 'sky', label: 'Agenda 7 hari', num: week.length, fmt: numFmt, sub: overdue ? `${overdue} terlewat` : 'Semua sesuai jadwal', to: null, alert: overdue > 0 },
-    (allowedIds.includes('operations') || pre.items.length > 0) && { img: STILL.operations, icon: ReceiptText, hue: 'coral', label: 'Tagihan', num: unpaidCount, fmt: numFmt, sub: unpaidCount ? `Sisa ${rupiahShort(unpaidTotal)}${pre.total ? ` (pra-nikah ${short(pre.total)})` : ''}` : 'Semua lunas', to: unpaid.length || !pre.items.length ? ['operations', 'bills'] : ['premarital', 'budget'] },
-    allowedIds.includes('goals') && { img: STILL.goals, icon: Target, hue: 'amber', label: 'Progres target', num: goalPct, fmt: pctFmt, sub: goalList.length ? `${goalList.length} target keluarga` : 'Belum ada target', to: ['goals', 'goals'], pct: goalPct },
-    allowedIds.includes('faith') && { img: STILL.faith, icon: Sparkles, hue: 'emerald', label: 'Target ibadah', num: worshipPct, fmt: pctFmt, sub: worship.length ? `${worship.length} target ibadah` : 'Belum ada target', to: ['faith', 'worship_goals'], pct: worshipPct },
-  ].filter(Boolean)
-
-  // ── Info per modul ──
-  const modInfo = (m) => {
-    const count = (m.id === 'premarital' ? PREMARITAL_LISTS : m.cols ?? []).reduce((n, c) => n + (data[c]?.length ?? 0), 0)
-    const next = upcoming.find((r) => r.module === m.id)
-    return { count, next }
-  }
-
-  const monthReview = useMemo(() => buildReport(data, periodOf('month'), allowedIds), [data, allowedIds.join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const attention = monthReview.counts.alert + monthReview.counts.warn
-  const toRead = user === 'p1' || user === 'p2' ? unreviewed(data, user)[0] : null
-  const greeting = (() => { const hr = new Date().getHours(); return hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 18 ? 'Selamat sore' : 'Selamat malam' })()
-
+/** Kartu agenda: gambar, judul, lalu sisa harinya */
+function DueCard({ r, onClick }) {
   return (
-    <div className="min-h-screen md:flex md:h-screen md:flex-col md:overflow-hidden">
-      {/* ── Header ─────────────────────────────────────────── */}
-      <header className="relative z-40 max-md:app-bar max-md:sticky max-md:top-0">
-        <motion.div initial={reduce ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="flex h-14 w-full items-center gap-2 px-3 md:h-[72px] md:gap-4 md:border-b md:border-charcoal/[0.06] md:px-8 md:dark:border-white/10">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none md:basis-[280px] md:gap-3">
-            <FamilyLogo editable={!me?.member} />
-            <div className="min-w-0">
-              <FamilyName editable={!me?.member} compact />
-            </div>
-          </div>
+    <button type="button" onClick={onClick} className="card flex w-[172px] shrink-0 cursor-pointer snap-start flex-col p-3 text-left transition active:scale-[.97]" style={r.overdue ? { backgroundImage: 'linear-gradient(200deg, transparent 60%, rgba(255,194,26,.22))' } : undefined}>
+      <span className="flex items-center gap-2.5">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[var(--wash)]"><img src={artOf(r)} alt="" className="h-9 w-9" /></span>
+        <span translate="no" className="t-bold line-clamp-2 text-[14px] leading-tight">{r.title}</span>
+      </span>
+      <i className="dashes my-2.5 block w-full" />
+      <span className="flex items-center justify-between gap-2">
+        <span className={cx('t-med truncate text-[13px]', r.overdue ? 'text-sun-dark' : 'text-rose-dark')}>{whenLabel(r.when)}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fill)]"><ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" /></span>
+      </span>
+    </button>
+  )
+}
 
-          <button onClick={onSearch} className="glass-strong mx-auto hidden h-10 w-full max-w-md items-center gap-2.5 rounded-xl px-3.5 text-left text-sm cursor-pointer transition hover:border-rose/40 md:flex">
-            <Search size={16} className="shrink-0 opacity-50" aria-hidden="true" />
-            <span className="flex-1 truncate opacity-60">Cari di Family Hub</span>
-            <span className="t-med shrink-0 rounded-md border border-rose/15 bg-white px-1.5 py-0.5 text-[11px] text-[#566860] dark:bg-white/5 dark:text-white/60">Ctrl K</span>
-          </button>
+/* tiap wajah punya gerak sendiri: melompat, mengangguk, melirik, terkulai, menunduk */
+const MOODS = [
+  { label: 'Senang', art: 'senang', say: 'Asyik, tularkan!', idle: { y: [0, -9, 0, -4, 0], scaleY: [0.94, 1.05, 0.95, 1.02, 0.94] }, t: 1.5 },
+  { label: 'Bersyukur', art: 'bersyukur', say: 'Alhamdulillah', idle: { rotate: [-7, 7, -7], scale: [1, 1.05, 1] }, t: 2.6 },
+  { label: 'Biasa', art: 'biasa', say: 'Semangat, ya', idle: { x: [0, -4, -4, 4, 4, 0] }, t: 3.4 },
+  { label: 'Lelah', art: 'lelah', say: 'Istirahat, ya', idle: { rotate: [0, 12, 12, 0], y: [0, 3, 3, 0] }, t: 3.8 },
+  { label: 'Sedih', art: 'sedih', say: 'Peluk dulu', idle: { y: [0, 4, 2, 4, 0], rotate: [0, -5, -3, -5, 0] }, t: 3 },
+]
+const moodOf = (label) => MOODS.find((m) => m.label === label) ?? MOODS[4]
 
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0 md:gap-1.5 md:basis-[280px] md:justify-end">
-            <IconButton icon={Search} label="Cari (Ctrl+K)" onClick={onSearch} className="!h-10 !w-10 rounded-full md:!hidden" />
+/** Wajah yang bergerak; diam bila tidak terlihat atau pengguna memilih gerak minimal */
+const Face = ({ m, live, className }) => <motion.img src={ART[`mood-${m.art}`]} alt="" draggable="false" className={cx('origin-bottom', className)} animate={live ? m.idle : { x: 0, y: 0, rotate: 0, scale: 1, scaleY: 1 }} transition={live ? { duration: m.t, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }} />
 
-            {quick.length > 0 && (
-              <div className="relative hidden md:block">
-                <button onClick={() => setMenu(menu === 'add' ? null : 'add')} aria-expanded={menu === 'add'} aria-haspopup="true"
-                  className="rose-grad t-med inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm text-white cursor-pointer transition hover:brightness-105 sm:px-3.5">
-                  <Plus size={16} aria-hidden="true" /><span className="hidden sm:inline">Tambah</span><span className="sr-only sm:hidden">Tambah cepat</span>
-                </button>
-                <Popover open={menu === 'add'} onClose={close} label="Tambah cepat" className="w-60 p-1.5">
-                  <p className="t-med px-2.5 pb-1 pt-1.5 text-[11px] uppercase tracking-wide opacity-50">Tambah cepat</p>
-                  {quick.map((q) => {
-                    const m = moduleById(q.module)
-                    return (
-                      <button key={q.label} onClick={() => go(q.module, q.col, { new: true, tab: q.tab })} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8">
-                        <img src={stillOf(m.icon)} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
-                        <span className="min-w-0 flex-1"><span className="block truncate">{q.label}</span><span className="block truncate text-[11px] opacity-60">{m.name}</span></span>
-                      </button>
-                    )
-                  })}
-                </Popover>
-              </div>
-            )}
-
-            <span className="hidden md:contents">
-              <IconButton icon={BarChart3} label="Laporan & ulasan" onClick={() => onReports?.()} />
+/** Suasana hati: satu ketukan langsung tersimpan di Diary, lalu kartu menampilkan wajah hari ini dan 7 hari terakhir */
+function MoodCard({ reduce, onOpen }) {
+  const { data, user, add, celebrate } = useStore()
+  const box = useRef(null)
+  const seen = useInView(box, { amount: 0.3 })
+  const live = seen && !reduce
+  const [picked, setPicked] = useState(null) // sedang dirayakan, sebelum kartu berganti
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const mine = new Map((data.diary ?? []).filter((x) => x.mood && (x.who === user || x.createdBy === user)).map((x) => [String(x.date).slice(0, 10), x.mood]))
+  const today = isoDay(new Date())
+  const now = mine.get(today)
+  const pick = (label) => {
+    if (picked) return
+    setPicked(label); navigator.vibrate?.(8)
+    if (label === 'Senang' || label === 'Bersyukur') celebrate()
+    add('diary', { title: `Hari ${label.toLowerCase()}`, date: today, mood: label, who: user }, 'mencatat suasana hati')
+    timer.current = setTimeout(() => setPicked(null), reduce ? 300 : 1150)
+  }
+  const done = now && !picked
+  const m = moodOf(now)
+  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d })
+  return (
+    <motion.section ref={box} aria-label="Suasana hati" className="card overflow-hidden" initial={false} animate={{ height: done ? 82 : 122 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
+      <AnimatePresence mode="wait">
+        {done ? (
+          <motion.button key="done" type="button" onClick={onOpen} className="flex h-[80px] w-full cursor-pointer items-center gap-2.5 px-3 text-left active:opacity-70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.span className="block shrink-0" initial={reduce ? false : { scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 13 }}><Face m={m} live={live} className="h-[50px] w-[50px]" /></motion.span>
+            <span className="min-w-0 flex-1">
+              <span className="t-med block truncate text-[12px] leading-[1.3] text-[var(--label2)]">Hari ini</span>
+              <span className="t-bold block truncate text-[16px] leading-[1.25]">{now}</span>
+              <span className="t-med block truncate text-[12px] leading-[1.3] text-rose-dark">{m.say}</span>
             </span>
-
-            <ReviewButton className="max-md:!h-10 max-md:!w-10" />
-
-            <span className="hidden md:contents">
-              <MusicButton />
-              <LangSwitch />
+            <span className="flex shrink-0 gap-1" aria-label="7 hari terakhir" role="img">
+              {week.map((d, i) => { const w = mine.get(isoDay(d)); return (
+                <span key={i} className={cx('flex w-[18px] flex-col items-center gap-1', i < 2 && 'max-[350px]:hidden')} aria-hidden="true">
+                  <motion.span className="flex h-[18px] w-[18px] items-center justify-center" initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 16, delay: 0.12 + i * 0.05 }}>
+                    {w ? <img src={ART[`mood-${moodOf(w).art}`]} alt="" className="h-full w-full" /> : <i className="h-1 w-1 rounded-full bg-[var(--dot)]" />}
+                  </motion.span>
+                  <span className={cx('text-[10px] leading-none', i === 6 ? 't-bold text-rose-dark' : 't-med text-[var(--label2)]')}>{d.toLocaleDateString(locale(), { weekday: 'narrow' })}</span>
+                </span>
+              ) })}
             </span>
-
-            <div className="relative">
-              <button onClick={openNotif} aria-label={`Notifikasi${unseen ? `, ${unseen} baru` : ''}`} title="Notifikasi" aria-expanded={menu === 'notif'}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full cursor-pointer transition hover:bg-rose/8 md:h-9 md:w-9 md:rounded-xl">
-                <Bell size={17} strokeWidth={1.7} aria-hidden="true" />
-                {unseen > 0 && <span className="t-bold absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] leading-none text-white ring-2 ring-white dark:ring-[#131316]">{unseen > 9 ? '9+' : unseen}</span>}
-              </button>
-              <Popover open={menu === 'notif'} onClose={close} label="Notifikasi" className="w-[360px]">
-                <div className="flex items-center justify-between border-b border-rose/10 px-4 py-3">
-                  <p className="t-bold text-sm">Notifikasi</p>
-                  <button onClick={close} aria-label="Tutup" className="inline-flex h-7 w-7 items-center justify-center rounded-lg cursor-pointer hover:bg-rose/8"><X size={15} /></button>
-                </div>
-                {!me?.member && (
-                  <div className="flex gap-1 px-3 pt-3" role="tablist">
-                    {[['reminders', 'Pengingat'], ['activity', 'Aktivitas']].map(([k, l]) => (
-                      <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                        className={cx('t-med h-8 flex-1 rounded-lg text-xs cursor-pointer transition', tab === k ? 'bg-rose/12 text-rose' : 'opacity-60 hover:opacity-100')}>{l}</button>
-                    ))}
-                  </div>
-                )}
-                <NotifyToggle />
-                <div className="max-h-[360px] overflow-y-auto p-2">
-                  {tab === 'reminders' || me?.member ? (
-                    upcoming.length === 0 ? (
-                      <div className="px-4 py-8 text-center">
-                        <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-rose/10 text-rose"><Check size={20} /></span>
-                        <p className="t-med text-sm">Tidak ada notifikasi</p>
-                        
-                      </div>
-                    ) : upcoming.slice(0, 20).map((r) => {
-                      const m = moduleById(r.module)
-                      return (
-                        <button key={r.col + r.id} onClick={() => go(r.module, r.page ?? r.col)} className="flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left cursor-pointer hover:bg-rose/8">
-                          {m ? <img src={stillOf(m.icon)} alt="" className="mt-0.5 h-8 w-8 shrink-0 rounded-lg" /> : <span className="h-8 w-8 shrink-0" />}
-                          <span className="min-w-0 flex-1"><span className="block truncate text-sm">{r.title}</span><span className="block truncate text-[11px] opacity-60">{r.label}</span></span>
-                          <span className={cx('t-med mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px]', r.overdue ? 'bg-blush-dark text-white' : 'bg-rose/10 text-rose-dark')}>{r.overdue ? 'Terlewat' : fmtDate(r.when, { day: 'numeric', month: 'short' })}</span>
-                        </button>
-                      )
-                    })
-                  ) : (
-                    (data.activity ?? []).length === 0 ? <p className="px-4 py-8 text-center text-xs opacity-60">Belum ada aktivitas.</p>
-                      : data.activity.slice(0, 20).map((a) => (
-                        <div key={a.id} className="flex items-start gap-3 rounded-xl px-2.5 py-2.5">
-                          <Avatar who={a.user} size={28} />
-                          <span className="min-w-0 flex-1 text-sm"><span translate="no" className="t-med">{USERS[a.user]?.short ?? 'Seseorang'}</span> <span className="">{a.text}</span><span className="block text-[11px] opacity-55">{timeAgo(a.at)}</span></span>
-                        </div>
-                      ))
-                  )}
-                </div>
-              </Popover>
-            </div>
-
-            <span className="hidden md:contents">
-              <IconButton icon={theme === 'dark' ? Sun : Moon} label={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} onClick={toggleTheme} />
-            </span>
-
-            <div className="relative">
-              <button onClick={() => setMenu(menu === 'me' ? null : 'me')} aria-label="Menu akun" aria-expanded={menu === 'me'} className="ml-0.5 inline-flex items-center gap-1 rounded-full p-0.5 pr-1.5 cursor-pointer transition hover:bg-rose/8">
-                <Avatar who={user} size={32} />
-                <ChevronDown size={14} className="hidden opacity-50 md:block" aria-hidden="true" />
-              </button>
-              <Popover open={menu === 'me'} onClose={close} label="Menu akun" className="w-64 p-1.5">
-                <div className="flex items-center gap-3 px-2.5 py-2.5">
-                  <Avatar who={user} size={36} />
-                  <div className="min-w-0"><p translate="no" className="t-med truncate text-sm">{me?.name}</p><p className="truncate text-xs opacity-60">{me?.role}</p></div>
-                </div>
-                <div className="my-1 h-px bg-rose/10" />
-                <div className="px-1 pb-1.5 pt-0.5 md:hidden"><QuickPrefs /></div>
-                <button onClick={() => { close(); onReports?.() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8 md:hidden"><BarChart3 size={16} /> Laporan & ulasan</button>
-                {!me?.member && (
-                  <button onClick={() => { close(); onSettings() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8"><Settings size={16} /> Pengaturan & anggota</button>
-                )}
-                <button onClick={() => { close(); signOut() }} className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm cursor-pointer hover:bg-rose/8"><LogOut size={16} /> Keluar</button>
-              </Popover>
-            </div>
-          </div>
-        </motion.div>
-      </header>
-
-      <motion.main className="w-full px-4 pb-28 md:flex md:min-h-0 md:flex-1 md:flex-col md:px-8 md:pb-6"
-        initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-
-        {/* ── Sapaan ───────────────────────────────────── */}
-        <section className="pt-3 md:pt-4">
-          {/* badge ringkas, satu gaya: hijau biasa, merah muda bila perlu tindakan. Agenda kosong = tidak ada badge.
-              Ponsel: tampil bergiliran seperti notifikasi; layar lebar: berjajar. */}
-          {(() => {
-            const pills = [
-            week.length > 0 && (
-              <button key="agenda" type="button" onClick={openNotif} title={`${week.length} agenda 7 hari ke depan${overdue ? `, ${overdue} terlewat` : ''}`} className={cx(PILL, overdue ? PILL_ALERT : PILL_OK)}>
-                <CalendarDays size={14} className="shrink-0" aria-hidden="true" />
-                <span className="tabular-nums">{week.length}</span><span className="sr-only"> agenda 7 hari ke depan</span>
-                {overdue > 0 && <span className="tabular-nums">· {overdue} terlewat</span>}
-              </button>
-            ),
-
-
-            // info penting (bukan hitung mundur pernikahan): tagihan belum dibayar & cicilan yang segera jatuh tempo
-            unpaidCount > 0 && (
-              <button key="bills" type="button" onClick={() => (unpaid.length ? go('operations', 'bills') : go('premarital', 'budget'))}
-                title={`${unpaidCount} tagihan belum dibayar · ${rupiahShort(unpaidTotal)}`} className={cx(PILL, lateBills ? PILL_ALERT : PILL_OK)}>
-                <ReceiptText size={14} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{unpaidCount} tagihan · {rupiahShort(unpaidTotal)}</span>
-              </button>
-            ),
-            nextDebt && nextDebtDays != null && nextDebtDays <= 7 && (
-              <button key="debt" type="button" onClick={() => go('finance', 'fin_debts')} title={`Cicilan ${nextDebt.name}`} className={cx(PILL, nextDebtDays < 0 ? PILL_ALERT : PILL_OK)}>
-                <Landmark size={14} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{nextDebt.name} · {nextDebtDays < 0 ? 'terlewat' : nextDebtDays === 0 ? 'hari ini' : `${nextDebtDays} hari`}</span>
-              </button>
-            ),
-
-            <button key="report" type="button" onClick={() => onReports?.(toRead ? { kind: toRead.kind, start: toRead.start } : { kind: 'month' })}
-              title={toRead ? `${reportName(toRead)} siap ditinjau` : attention ? `Ulasan bulan ini: ${attention} hal perlu perhatian` : 'Ulasan bulan ini: semua baik'}
-              className={cx(PILL, toRead || monthReview.counts.alert ? PILL_ALERT : PILL_OK)}>
-              <BarChart3 size={14} className="shrink-0" aria-hidden="true" />
-              <span className="truncate">{toRead ? 'Laporan baru' : attention ? `${attention} perlu perhatian` : 'Ulasan baik'}</span>
-            </button>,
-
-            <p key="hello" className={cx(PILL, PILL_OK)} title={fmtDate(new Date().toISOString(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}>
-              {new Date().getHours() >= 18 || new Date().getHours() < 4 ? <Moon size={14} className="shrink-0" aria-hidden="true" /> : <Sun size={14} className="shrink-0" aria-hidden="true" />}
-              <span className="truncate">{greeting}, <span translate="no">{me?.short}</span></span>
-            </p>,
-            ].filter(Boolean)
-            return <PillRow items={pills} reduce={reduce} />
-          })()}
-        </section>
-
-        {/* ── Kartu ringkasan ──────────────────────────── */}
-        <section aria-label="Ringkasan" className={cx('mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3', stats.length > 7 ? 'sm:grid-cols-4 lg:grid-cols-8' : stats.length > 6 ? 'sm:grid-cols-4 lg:grid-cols-7' : 'sm:grid-cols-3 lg:grid-cols-6')}>
-          {stats.map((s, i) => <StatCard key={s.label} s={s} i={i} reduce={reduce} onOpen={s.to ? () => go(s.to[0], s.to[1]) : null} />)}
-        </section>
-
-        <div className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-6">
-          {/* ── Modul ─────────────────────────────────── */}
-          <section aria-label="Modul" className="md:min-h-0 lg:col-span-4">
-            {/* ponsel: 4 kolom × 2 baris, ubin terakhir "Lainnya" membuka sisanya; layar lebar: 5 × 3 semua tampil */}
-            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 sm:gap-3 md:h-full md:grid-rows-3">
-              {allowed.map((m, i) => {
-                const { count, next } = modInfo(m)
+          </motion.button>
+        ) : (
+          <motion.div key="ask" className="h-[120px] pt-3" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+            <p className="t-bold text-center text-[14px] leading-tight">{picked ? moodOf(picked).say : 'Gimana harimu?'}</p>
+            <div className="mt-2 grid grid-cols-5 px-1 max-[350px]:px-0">
+              {MOODS.map((x, i) => {
+                const on = picked === x.label
                 return (
-                  <IconTile key={m.id} hue={MODULE_HUE[m.id]} icon={m.icon} label={m.short ?? m.name} title={m.desc} i={i} reduce={reduce} onClick={() => go(m.id)}
-                    className={!allMods && allowed.length > MOBILE_TILES + 1 && i >= MOBILE_TILES ? 'max-sm:!hidden' : undefined}
-                    count={count}
-                    badges={next ? [{ text: next.overdue ? 'Terlewat' : fmtDate(next.when, { day: 'numeric', month: 'short' }), tone: next.overdue ? 'alert' : 'pink' }] : []} />
+                  <button key={x.label} type="button" onClick={() => pick(x.label)} aria-label={x.label} aria-pressed={on} className="relative flex min-w-0 cursor-pointer flex-col items-center gap-1 py-1 transition active:scale-90">
+                    {/* muncul satu per satu; yang dipilih membesar, sisanya mengecil */}
+                    <motion.span className="relative z-10 block" initial={reduce ? false : { scale: 0, y: 20 }} animate={!seen && !reduce ? { scale: 0, y: 20 } : { y: 0, scale: picked ? (on ? 1.28 : 0.7) : 1, opacity: picked && !on ? 0.3 : 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: picked ? 0 : i * 0.07 }}>
+                      <Face m={x} live={live && (!picked || on)} className="h-11 w-11" />
+                    </motion.span>
+                    <span className={cx('t-med w-full truncate text-center text-[12px] leading-[1.3] transition-opacity max-[350px]:text-[10.5px]', picked && 'opacity-0')}>{x.label}</span>
+                    {on && !reduce && Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return <motion.img key={k} src={ART[`mood-${x.art}`]} alt="" className="pointer-events-none absolute left-1/2 top-[18px] -ml-2 h-4 w-4" initial={{ x: 0, y: 0, scale: 0, opacity: 1 }} animate={{ x: Math.cos(a) * 58, y: Math.sin(a) * 46, scale: [0.6, 1.15, 0.5], opacity: [1, 1, 0], rotate: 160 }} transition={{ duration: 0.85, ease: 'easeOut' }} /> })}
+                  </button>
                 )
               })}
-              {allowed.length > MOBILE_TILES + 1 && <MoreTile open={allMods} hidden={allowed.length - MOBILE_TILES} onClick={() => setAllMods((v) => !v)} />}
             </div>
-          </section>
-
-          {/* ── Agenda + aktivitas ───────────────────── */}
-          <div className="grid content-start gap-3 md:min-h-0 md:grid-rows-[3fr_2fr] md:content-stretch lg:col-span-2">
-            <AgendaPanel data={data} modules={allowedIds} upcoming={upcoming} go={go} onMore={() => { setTab('reminders'); window.scrollTo({ top: 0, behavior: 'smooth' }); openNotif() }} />
-            <Panel icon={History} title="Aktivitas terbaru" tone="mint">
-              {/* layar lebar: daftar; ponsel: slider bergantian seperti notifikasi */}
-              <div className="hidden min-h-0 flex-1 flex-col md:flex"><ActivityFeed items={(data.activity ?? []).slice(0, 40)} reduce={reduce} onOpen={go} /></div>
-              <ActivityTicker className="md:hidden" items={data.activity ?? []} reduce={reduce} onOpen={go} />
-            </Panel>
-          </div>
-        </div>
-      </motion.main>
-
-      {/* Tombol tambah melayang (mobile) */}
-      {quick.length > 0 && (
-        <button type="button" onClick={() => setMenu('add-sheet')} aria-label="Tambah cepat"
-          className="rose-grad fixed bottom-5 right-5 z-40 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full text-white shadow-[0_12px_28px_-10px_rgba(242,107,120,0.9)] active:scale-95 md:hidden"
-          style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
-          <Plus size={26} aria-hidden="true" />
-        </button>
-      )}
-      <AnimatePresence>
-        {menu === 'add-sheet' && (
-          <motion.div className="fixed inset-0 z-50 md:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="absolute inset-0 bg-charcoal/30" onClick={close} />
-            <motion.div role="dialog" aria-label="Tambah cepat" className="modal-glass absolute inset-x-0 bottom-0 !rounded-b-none !rounded-t-3xl p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }}>
-              <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-charcoal/15 dark:bg-white/20" aria-hidden="true" />
-              <p className="t-bold px-2 pb-2 text-sm">Tambah cepat</p>
-              <div className="grid grid-cols-3 gap-2">
-                {quick.map((q) => {
-                  const m = moduleById(q.module)
-                  return (
-                    <button key={q.label} onClick={() => go(q.module, q.col, { new: true, tab: q.tab })} className="flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-3 text-center text-xs active:bg-rose/8">
-                      <img src={stillOf(m.icon)} alt="" className="h-9 w-9" />
-                      <span className="t-med w-full truncate">{q.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+    </motion.section>
+  )
+}
+
+/** Target: gambar, batang, persen */
+function TargetRow({ art, label, tx, pct, onClick, i }) {
+  return (
+    <button type="button" onClick={onClick} className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left active:opacity-60">
+      <img src={art} alt="" className="h-9 w-9 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2"><span translate={tx ? 'no' : undefined} className="t-med truncate text-[14px]">{label}</span><span className="t-bold text-[14px] tabular-nums">{pct}%</span></span>
+        <span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-[var(--fill)]"><motion.span className="block h-full rounded-full bg-[linear-gradient(90deg,var(--ac-c),var(--ac))]" initial={{ width: 0 }} whileInView={{ width: `${Math.max(pct, 2)}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.1 * i, ease: [0.22, 1, 0.36, 1] }} /></span>
+      </span>
+    </button>
+  )
+}
+
+export default function World({ onEnter, onTab, onSearch }) {
+  const { data, me, user } = useStore()
+  const reduce = useReducedMotion()
+  const { toReview } = useReviews()
+  const inbox = useInbox()
+
+  const [hide, setHide] = useState(() => prefs.get('hide-money', false))
+  // modul yang dipilih saat penyiapan tampil paling depan
+  const focus = data.settings?.focus?.[user] ?? []
+  const rank = (m) => { const i = focus.indexOf(m.id); return i < 0 ? focus.length : i }
+  const allowed = (me?.member ? MODULES.filter((m) => me.modules.includes(m.id)) : [...MODULES]).sort((a, b) => rank(a) - rank(b))
+  const ids = allowed.map((m) => m.id)
+  const can = (id) => ids.includes(id)
+  const upcoming = getReminders(data, { days: 30, modules: ids })
+  const today = isoDay(new Date())
+  const open = (r) => onEnter(r.module, r.page ?? r.col)
+  const num = (v) => Number(v) || 0
+
+  // uang bulan ini: pindah dana antar dompet dan usulan yang belum disetujui tidak dihitung
+  const tx = (data.fin_tx ?? []).filter((x) => (x.date ?? '').startsWith(today.slice(0, 7)) && isLive(x))
+  const income = tx.filter(isIncome).reduce((n, x) => n + num(x.amount), 0)
+  const expense = tx.filter(isExpense).reduce((n, x) => n + num(x.amount), 0)
+
+  // anak dari modul Anak, lalu anggota keluarga berperan Anak yang belum tercatat di sana
+  const year = new Date().getFullYear()
+  const born = data.children ?? []
+  const names = new Set(born.map((c) => (c.name ?? '').trim().split(/\s+/)[0].toLowerCase()))
+  const kids = [...born, ...(data.members ?? []).filter((m) => /anak/i.test(m.role ?? '') && !names.has((m.name ?? '').trim().split(/\s+/)[0].toLowerCase()))]
+    .map((c, i) => [c.gender === 'Laki-laki' ? 'boy' : c.gender === 'Perempuan' ? 'girl' : ['girl', 'boy'][i % 2], c.birth ? Math.min(1, Math.max(0.15, (year - Number(String(c.birth).slice(0, 4))) / 12)) : 0.5])
+  // taman: makin sering keluarga mencatat minggu ini, makin banyak bunganya
+  const weekAgo = new Date(Date.now() - 6048e5).toISOString()
+  const flowers = 2 + (data.activity ?? []).filter((a) => a.at > weekAgo).length
+
+  // ── target ──
+  const goals = can('goals') ? (data.goals ?? []).filter((g) => Number(g.target) > 0).slice(0, 3).map((g) => ({ art: ART.goals, label: g.title ?? g.name, tx: true, pct: Math.min(100, Math.round(num(g.current) / Number(g.target) * 100)), to: ['goals', 'goals'] })) : []
+  const tasks = can('premarital') ? data.tasks ?? [] : []
+  const worship = can('faith') ? progressOf(data.worship_goals) : null
+  const targets = [
+    tasks.length > 0 && { art: ART.premarital, label: 'Persiapan nikah', pct: Math.round(tasks.filter((x) => x.status === 'done').length / tasks.length * 100), to: ['premarital', 'checklist'] },
+    worship != null && { art: ART.faith, label: 'Ibadah', pct: worship, to: ['faith', 'worship_goals'] },
+    ...goals,
+  ].filter(Boolean)
+
+  const wedding = data.settings?.weddingDate ? dayDiff(data.settings.weddingDate) : 0
+  const partner = me?.member ? '' : data.settings?.[user === 'p2' ? 'name1' : 'name2']?.trim().split(/\s+/)[0]
+  const late = (id) => upcoming.some((r) => r.module === id && r.overdue)
+  const small = allowed.slice(2, allowed.length > 7 ? 6 : 7)
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="Beranda" />
+      <HomeScene name={me?.short} partner={partner} kind={me?.member ? 'anak' : wedding > 0 ? 'pra' : 'nikah'} days={wedding} kids={kids} flowers={flowers} inbox={inbox} couple={['p1', 'p2']} onSearch={onSearch} onInbox={() => openReviewCenter(toReview.length ? 'review' : 'news')} />
+      <div className="relative z-10 -mt-[74px] grid gap-3 md:mt-6">
+        <section aria-label="Modul" className="grid gap-3">
+          <div className={cx('grid gap-3', allowed.length > 1 && 'grid-cols-2')}>{allowed.slice(0, 2).map((m, i) => <BigTile key={m.id} m={m} g={glance(data, m, upcoming, { hide, income })} i={i} reduce={reduce} onClick={() => onEnter(m.id)} />)}</div>
+          {small.length > 0 && <div className="card grid h-[82px] grid-cols-5 items-center px-1 max-[350px]:px-0">
+            {small.map((m, i) => <SmallTile key={m.id} i={i} reduce={reduce} art={m.icon} label={m.short ?? m.name} alert={late(m.id)} onClick={() => onEnter(m.id)} />)}
+            {allowed.length > 7 && <SmallTile i={small.length} reduce={reduce} art={ART.more} label="Lainnya" onClick={() => onTab('modules')} />}
+          </div>}
+        </section>
+        {can('finance') && <Purse hide={hide} onHide={() => { prefs.set('hide-money', !hide); setHide(!hide) }} total={walletStats(data).total} income={income} expense={expense} onEnter={onEnter} can={can} reduce={reduce} />}
+        {can('diary') && <MoodCard reduce={reduce} onOpen={() => onEnter('diary')} />}
+        {upcoming.length > 0 && (
+          <section className="mt-2 grid gap-3" aria-label="Segera">
+            <Title art={ART.bell}>Segera</Title>
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-pl-4 gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+              {upcoming.slice(0, 6).map((r) => <DueCard key={r.col + r.id + r.when} r={r} onClick={() => open(r)} />)}
+            </div>
+          </section>
+        )}
+        {targets.length > 0 && (
+          <section className="zigzag -mx-4 mt-2 grid gap-3 px-4 pb-6 pt-8 md:mx-0 md:rounded-b-[24px]" aria-label="Target">
+            <Title art={ART.goals}>Target</Title>
+            <div className="card py-1.5">{targets.slice(0, 4).map((x, i) => <TargetRow key={i} {...x} i={i} onClick={() => onEnter(...x.to)} />)}</div>
+          </section>
+        )}
+      </div>
     </div>
   )
 }

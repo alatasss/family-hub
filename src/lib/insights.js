@@ -415,10 +415,10 @@ export const hasData = (data, p) =>
   || Object.keys(COLLECTIONS).some((c) => (data[c] ?? []).some((it) => createdIn(p, it)))
 
 export const TONE = {
-  alert: { label: 'Segera', color: '#D2465A' },
-  warn: { label: 'Perhatikan', color: '#D9822B' },
-  good: { label: 'Baik', color: '#3E9C78' },
-  info: { label: 'Catatan', color: '#6B7A99' },
+  alert: { label: 'Segera', color: '#C9303E' },
+  warn: { label: 'Perhatikan', color: '#6B6B70' },
+  good: { label: 'Baik', color: 'var(--ac)' },
+  info: { label: 'Catatan', color: '#6B6B70' },
 }
 
 export function fmtMetric(x) {

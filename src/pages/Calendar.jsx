@@ -1,14 +1,14 @@
-import { locale } from '../lib/i18n'
-import { IMG } from '../data/illus'
 import { useMemo, useState } from 'react'
-import { STILL } from '../assets/icons/still'
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, MapPin, Clock, CalendarCheck, CalendarClock, CalendarHeart } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, IconButton, Avatar, Modal, Field, WhoSelect, FormActions, CardTitle, Empty } from '../components/ui'
-import { StatCard } from '../components/Dash'
+import { PageHeader, Button, Avatar, Modal, Field, WhoSelect, FormActions } from '../components/ui'
+import { Section, Group, Cell, Switch } from '../components/ios'
 import { EVENT_TYPES } from '../data/constants'
 import { getAgenda } from '../lib/collections'
-import { MiniMonth, KindDot, KindLegend, byDate, kindColor, monthStart, monthEnd } from '../components/Agenda'
+import { MiniMonth, byDate, monthStart, monthEnd } from '../components/Agenda'
+import { AgendaRow } from './World'
+import { locale } from '../lib/i18n'
+import { usePhone } from '../lib/shell'
 import { isoDay, fmtDate, cx } from '../lib/utils'
 
 const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
@@ -25,7 +25,7 @@ function EventForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.calendar} open onClose={onClose} title={initial?.id ? 'Ubah jadwal' : 'Tambah jadwal'}>
+    <Modal open onClose={onClose} title={initial?.id ? 'Ubah jadwal' : 'Tambah jadwal'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Judul"><input className="input" value={f.title} onChange={set('title')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -43,148 +43,87 @@ function EventForm({ initial, onClose }) {
 
 const VIEW_KEY = 'fh-cal-view'
 
-export default function CalendarPage({ setPage }) {
+export default function CalendarPage({ setPage, autoNew }) {
   const { data, me } = useStore()
+  const phone = usePhone()
   const [cursor, setCursor] = useState(() => monthStart(new Date()))
   const [selected, setSelected] = useState(isoDay(new Date()))
-  const [edit, setEdit] = useState(null)
-  const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) || (window.innerWidth >= 1024 ? 'six' : 'month') } catch { return 'month' } })
-  const [scope, setScope] = useState('premarital') // 'premarital' | 'all'
+  const [edit, setEdit] = useState(autoNew ? { date: isoDay(new Date()) } : null)
+  const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) || 'month' } catch { return 'month' } })
+  const [family, setFamily] = useState(false) // ikut tampilkan agenda modul lain
   const chooseView = (v) => { setView(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* abaikan */ } }
 
   const span = view === 'six' ? 6 : 1
   const y = cursor.getFullYear(), m = cursor.getMonth()
   const months = Array.from({ length: span }, (_, i) => new Date(y, m + i, 1))
-  const modules = scope === 'all' ? (me?.member ? me.modules : undefined) : ['premarital']
+  const modules = family ? (me?.member ? me.modules : undefined) : ['premarital']
   const from = isoDay(cursor), to = isoDay(monthEnd(months[span - 1]))
   const today = isoDay(new Date())
-  const items = useMemo(() => getAgenda(data, { from, to, modules }), [data, from, to, scope]) // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => getAgenda(data, { from, to, modules }), [data, from, to, family]) // eslint-disable-line react-hooks/exhaustive-deps
   const days = useMemo(() => byDate(items), [items])
-  const ahead = useMemo(() => getAgenda(data, { from: today, to: isoDay(new Date(Date.now() + 366 * 864e5)), modules }), [data, today, scope]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ahead = useMemo(() => getAgenda(data, { from: today, to: isoDay(new Date(Date.now() + 366 * 864e5)), modules }), [data, today, family]) // eslint-disable-line react-hooks/exhaustive-deps
   const dayItems = days[selected] ?? (selected < from || selected > to ? getAgenda(data, { from: selected, to: selected, modules }) : [])
-  const next = ahead[0]
-  const week = ahead.filter((e) => e.when <= isoDay(new Date(Date.now() + 7 * 864e5))).length
   const title = span === 1 ? cursor.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
     : `${cursor.toLocaleDateString(locale(), { month: 'short', year: cursor.getFullYear() === months[5].getFullYear() ? undefined : 'numeric' })} – ${months[5].toLocaleDateString(locale(), { month: 'short', year: 'numeric' })}`
-  const num = (n) => String(Math.round(n))
   const openItem = (x) => { if (x.col === 'events') setEdit(data.events.find((e) => e.id === x.id)); else if (x.module === 'premarital') setPage?.(x.page) }
+  const go = (n) => setCursor(new Date(y, m + n * span, 1))
 
-  // tampilan 1 bulan (sel besar)
+  // layar lebar, 1 bulan: sel besar berisi judul agenda
   const offset = (new Date(y, m, 1).getDay() + 6) % 7
   const daysIn = new Date(y, m + 1, 0).getDate()
   const cells = Array.from({ length: Math.ceil((offset + daysIn) / 7) * 7 }, (_, i) => { const d = i - offset + 1; return d > 0 && d <= daysIn ? isoDay(new Date(y, m, d)) : null })
+  const nav = 'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-rose-dark hover:bg-[var(--fill)] active:bg-[var(--fill)]'
 
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.calendar} icon={CalendarDays} title="Kalender"
-        actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Tambah jadwal</Button>} />
-
-      <section aria-label="Ringkasan jadwal" className="grid shrink-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
-        {[
-          { img: STILL.calendar, icon: CalendarDays, label: 'Agenda ke depan', num: ahead.length, fmt: num, sub: '12 bulan ke depan' },
-          { img: STILL.diary, icon: CalendarCheck, label: span === 1 ? 'Bulan ini' : '6 bulan ini', num: items.length, fmt: num, sub: title },
-          { img: STILL.operations, icon: CalendarClock, label: '7 hari ke depan', num: week, fmt: num, sub: week ? 'Siapkan dari sekarang' : 'Minggu yang tenang' },
-          { img: STILL.marriage, icon: CalendarHeart, label: 'Berikutnya', num: next ? Math.max(0, Math.round((new Date(next.when) - new Date(today)) / 864e5)) : 0, fmt: (n) => (next ? (n ? `${Math.round(n)} hari` : 'Hari ini') : '-'), sub: next ? next.title : 'Belum ada jadwal' },
-        ].map((s, i) => <StatCard key={s.label} s={s} i={i} onOpen={i === 3 && next ? () => { setSelected(next.when); setCursor(monthStart(new Date(next.when))) } : undefined} />)}
-      </section>
-
-      <div className="fit-fill grid gap-3 sm:gap-4 md:grid-cols-3">
-        <Glass className="flex min-h-0 flex-col p-3.5 sm:p-4 md:col-span-2">
-          <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
-            <IconButton icon={ChevronLeft} label={span === 1 ? 'Bulan sebelumnya' : '6 bulan sebelumnya'} onClick={() => setCursor(new Date(y, m - span, 1))} />
-            <h2 className="t-bold min-w-0 flex-1 text-center text-base capitalize">{title}</h2>
-            <IconButton icon={ChevronRight} label={span === 1 ? 'Bulan berikutnya' : '6 bulan berikutnya'} onClick={() => setCursor(new Date(y, m + span, 1))} />
-            <div role="tablist" aria-label="Tampilan" className="flex w-full rounded-lg bg-charcoal/5 p-0.5 sm:order-first sm:w-auto dark:bg-white/8">
-              {[['month', '1 bulan'], ['six', '6 bulan']].map(([k, l]) => (
-                <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => chooseView(k)}
-                  className={cx('t-med flex-1 cursor-pointer rounded-md px-3 py-1 text-xs transition', view === k ? 'bg-white text-rose-dark shadow-sm dark:bg-white/15 dark:text-white' : 'opacity-60 hover:opacity-100')}>{l}</button>
-              ))}
-            </div>
+    <div className="mx-auto max-w-6xl pb-4">
+      <PageHeader title="Kalender" actions={<Button icon={Plus} onClick={() => setEdit({ date: selected })}>Tambah jadwal</Button>} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid gap-3">
+          <div role="tablist" aria-label="Tampilan" className="flex md:w-64">
+            {[['month', '1 bulan'], ['six', '6 bulan']].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => chooseView(k)} className="t-med h-8 flex-1 cursor-pointer text-sm md:text-[13px]">{l}</button>)}
           </div>
-
-          {span === 1 ? (<>
-            <div className="mb-1.5 grid shrink-0 grid-cols-7 gap-1 md:gap-1.5">
-              {DAYS.map((d) => <div key={d} className="t-med text-center text-[11px] uppercase tracking-wide opacity-55">{d}</div>)}
-            </div>
-            <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-7 gap-1 md:gap-1.5">
-              {cells.map((d, i) => {
-                if (!d) return <div key={i} />
-                const ev = days[d] ?? []
-                return (
-                  <button key={d} onClick={() => setSelected(d)} aria-label={`${fmtDate(d)}, ${ev.length} agenda`} aria-pressed={selected === d}
-                    className={cx('flex min-h-[52px] flex-col items-stretch overflow-hidden rounded-xl p-1 text-left transition md:min-h-0 md:p-1.5 cursor-pointer',
-                      selected === d ? 'glass-strong ring-2 ring-rose' : 'hover:bg-rose/5 dark:hover:bg-white/5')}>
-                    <span className={cx('t-med mb-1 flex h-6 w-6 items-center justify-center self-start rounded-full text-xs', d === today && 'rose-grad')}>{Number(d.slice(8))}</span>
-                    <div className="hidden space-y-0.5 md:block">
-                      {ev.slice(0, 2).map((e) => <span key={e.col + e.id} className="block truncate rounded-md px-1.5 py-0.5 text-[10px] text-white" style={{ background: kindColor(e.kind) }}>{e.title}</span>)}
-                      {ev.length > 2 && <span className="t-med block text-[10px] opacity-60">+{ev.length - 2} lagi</span>}
-                    </div>
-                    <div className="flex gap-0.5 md:hidden">{[...new Set(ev.map((e) => e.kind))].slice(0, 3).map((k) => <span key={k} className="h-1.5 w-1.5 rounded-full" style={{ background: kindColor(k) }} />)}</div>
-                  </button>
-                )
-              })}
-            </div>
-          </>) : (
-            <div className="fit-scroll -mr-1 grid min-h-0 flex-1 content-start gap-x-5 gap-y-4 pr-1 sm:grid-cols-2 xl:grid-cols-3">
-              {months.map((mo) => <MiniMonth key={mo.toISOString()} month={mo} days={days} selected={selected} onSelect={setSelected} />)}
-            </div>
-          )}
-
-          <div className="mt-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <KindLegend items={items.length ? items : ahead} className="flex-1" />
-            <button type="button" onClick={() => setScope(scope === 'all' ? 'premarital' : 'all')} aria-pressed={scope === 'all'}
-              className={cx('t-med cursor-pointer rounded-full px-2.5 py-1 text-[11px] transition', scope === 'all' ? 'bg-rose text-white' : 'bg-charcoal/5 hover:bg-charcoal/10 dark:bg-white/8')}>
-              {scope === 'all' ? 'Semua agenda keluarga' : 'Tampilkan agenda keluarga'}
-            </button>
-          </div>
-        </Glass>
-
-        <Glass className="flex min-h-0 flex-col p-3.5 sm:p-4">
-          <CardTitle icon={CalendarDays}>{fmtDate(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</CardTitle>
-          <div className="fit-scroll -mr-1 min-h-0 flex-1 pr-1">
-            {dayItems.length === 0 ? (
-              <Empty icon={CalendarDays} title="Tidak ada jadwal" text="Hari yang tenang. Mau tambahkan sesuatu?" action={<Button size="sm" icon={Plus} onClick={() => setEdit({ date: selected })}>Tambah</Button>} />
-            ) : (
-              <ul className="space-y-2">
-                {dayItems.map((x) => {
-                  const ev = x.col === 'events' ? data.events.find((e) => e.id === x.id) : null
-                  const T = ev ? EVENT_TYPES[ev.type] ?? EVENT_TYPES.lain : null
-                  return (
-                    <li key={x.col + x.id}>
-                      <button onClick={() => openItem(x)} className="glass-strong w-full p-3 text-left transition hover:border-rose/40 cursor-pointer">
-                        <div className="flex items-start gap-2">
-                          <KindDot kind={x.kind} className="mt-1.5 !h-2.5 !w-2.5" />
-                          <div className="min-w-0 flex-1">
-                            <p translate="no" className="t-bold truncate text-sm">{x.title}</p>
-                            <p className="mt-0.5 flex items-center gap-1.5 text-xs opacity-70">{x.time && <><Clock size={12} />{x.time} · </>}{T?.label ?? x.label}</p>
-                            {ev?.location && <p className="mt-1 flex items-center gap-1.5 truncate text-xs opacity-70"><MapPin size={12} />{ev.location}</p>}
-                          </div>
-                          {x.who && <Avatar who={x.who} size={22} />}
-                        </div>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-            {ahead.length > 0 && (
-              <div className="mt-4">
-                <p className="t-med mb-1.5 text-[11px] uppercase tracking-wide opacity-55">Akan datang</p>
-                <ul className="space-y-0.5">
-                  {ahead.slice(0, 8).map((x) => (
-                    <li key={x.col + x.id + x.when}>
-                      <button onClick={() => { setSelected(x.when); if (x.when < from || x.when > to) setCursor(monthStart(new Date(x.when))) }} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1.5 text-left hover:bg-rose/8">
-                        <KindDot kind={x.kind} />
-                        <span translate="no" className="min-w-0 flex-1 truncate text-xs">{x.title}</span>
-                        <span className="t-med shrink-0 text-[10px] opacity-65">{fmtDate(x.when, { day: 'numeric', month: 'short' })}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+          <div className="rounded-[26px] bg-[var(--card)] p-4">
+            {span === 1 && phone ? <MiniMonth size="lg" month={cursor} days={days} selected={selected} onSelect={setSelected} onNav={go} /> : <>
+              <div className="mb-2 flex items-center justify-between">
+                <button type="button" aria-label={span === 1 ? 'Bulan sebelumnya' : '6 bulan sebelumnya'} onClick={() => go(-1)} className={nav}><ChevronLeft size={22} /></button>
+                <h2 className="t-bold text-[17px] capitalize">{title}</h2>
+                <button type="button" aria-label={span === 1 ? 'Bulan berikutnya' : '6 bulan berikutnya'} onClick={() => go(1)} className={nav}><ChevronRight size={22} /></button>
               </div>
-            )}
+              {span === 6 ? <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3">{months.map((mo) => <MiniMonth key={mo.toISOString()} month={mo} days={days} selected={selected} onSelect={setSelected} />)}</div> : (
+                <div className="grid grid-cols-7">
+                  {DAYS.map((d) => <div key={d} className="t-med pb-2 text-center text-xs text-[var(--label2)]">{d}</div>)}
+                  {cells.map((d, i) => {
+                    if (!d) return <div key={i} className="border-t-[.5px] border-[var(--line)]" />
+                    const ev = days[d] ?? []
+                    return (
+                      <button key={d} type="button" onClick={() => setSelected(d)} aria-label={`${fmtDate(d)}, ${ev.length} agenda`} aria-pressed={selected === d}
+                        className={cx('flex h-[92px] cursor-pointer flex-col items-stretch overflow-hidden border-t-[.5px] border-[var(--line)] p-1 text-left', selected === d ? 'rounded-[12px] bg-[var(--fill)]' : 'hover:bg-[var(--fill)]')}>
+                        <span className={cx('flex h-7 w-7 items-center justify-center self-center rounded-full text-sm tabular-nums', d === today && 'rose-grad t-bold')}>{Number(d.slice(8))}</span>
+                        {ev.slice(0, 2).map((e) => <span key={e.col + e.id} translate="no" className="t-med mt-0.5 block truncate rounded-[6px] bg-[var(--solid)]/12 px-1.5 py-px text-[11px] text-rose-dark">{e.title}</span>)}
+                        {ev.length > 2 && <span className="block px-1.5 text-[11px] text-[var(--label2)]">+{ev.length - 2} lagi</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </>}
           </div>
-        </Glass>
+          <Group><Cell title="Tampilkan agenda keluarga" right={<Switch checked={family} onChange={setFamily} label="Tampilkan agenda keluarga" />} /></Group>
+        </div>
+
+        <div className="grid gap-6">
+          <Section title={selected === today ? 'Hari ini' : fmtDate(selected, { weekday: 'long', day: 'numeric', month: 'long' })} action="Tambah" onAction={() => setEdit({ date: selected })}>
+            <Group>
+              {dayItems.map((x) => {
+                const ev = x.col === 'events' ? data.events.find((e) => e.id === x.id) : null
+                return <Cell key={x.col + x.id} tx title={x.title} sub={<>{x.time ? `${x.time} · ` : ''}<span>{ev ? (EVENT_TYPES[ev.type] ?? EVENT_TYPES.lain).label : x.label}</span>{ev?.location ? <span translate="no"> · {ev.location}</span> : null}</>}
+                  lead={<i className="h-9 w-1 shrink-0 rounded-full bg-[var(--solid)]" />} right={x.who && <Avatar who={x.who} size={24} ring={false} />} onClick={() => openItem(x)} />
+              })}
+              {!dayItems.length && <Cell title={<span className="text-[var(--label2)]">Tidak ada jadwal</span>} />}
+            </Group>
+          </Section>
+          {ahead.length > 0 && <Section title="Akan datang"><Group>{ahead.slice(0, 6).map((x) => <AgendaRow key={x.col + x.id + x.when} r={x} onOpen={() => openItem(x)} />)}</Group></Section>}
+        </div>
       </div>
       {edit && <EventForm initial={edit} onClose={() => setEdit(null)} />}
     </div>

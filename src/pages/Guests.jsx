@@ -1,15 +1,14 @@
 import { useState } from 'react'
+import { Plus, Download, UserPlus, MessageCircle, Mail, Gift, Wallet, Send, CheckCheck } from 'lucide-react'
 import { IMG } from '../data/illus'
-import { STILL } from '../assets/icons/still'
-import { Users, Plus, Search, Download, Pencil, UserPlus, MessageCircle, Heart, Briefcase, GraduationCap, Home as HomeIcon, Mail, Gift, Wallet, HeartHandshake, Send } from 'lucide-react'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, MoneyInput, Toggle, WalletSelect, defaultWallet } from '../components/ui'
-import { StatCard } from '../components/Dash'
+import { PageHeader, Button, Modal, Field, WhoSelect, FormActions, Empty, MoneyInput, SearchField, Toggle, WalletSelect, defaultWallet } from '../components/ui'
+import { Chips, ItemRow } from '../components/ios'
+import { Stats } from '../components/Dash'
 import { GUEST_CATEGORIES, RSVP, USERS } from '../data/constants'
-import { downloadCSV, cx, rupiah, rupiahShort, addDays, fmtDate } from '../lib/utils'
+import { downloadCSV, cx, rupiahShort, addDays, fmtDate } from '../lib/utils'
 
-const RSVP_COLOR = { Hadir: '#3E9C78', Tidak: '#D95F6B', Belum: '#9A8A88' }
-const CAT_ICON = [HomeIcon, Heart, Briefcase, GraduationCap]
+const num = (n) => String(Math.round(n))
 
 function GuestForm({ initial, onClose }) {
   const { add, update, remove, toast, user } = useStore()
@@ -24,7 +23,7 @@ function GuestForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.guests} open onClose={onClose} title={initial?.id ? 'Ubah tamu' : 'Tambah tamu'}>
+    <Modal open onClose={onClose} title={initial?.id ? 'Ubah tamu' : 'Tambah tamu'}>
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Nama"><input className="input" value={f.name} onChange={set('name')} /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -34,7 +33,7 @@ function GuestForm({ initial, onClose }) {
           <Field label="No. meja"><input type="number" min="1" className="input" value={f.table ?? ''} onChange={set('table')} /></Field>
         </div>
         <Field label="Status RSVP">
-          <div className="flex gap-2">{RSVP.map((r) => <button type="button" key={r} onClick={() => setF({ ...f, rsvp: r })} className={cx('t-med h-10 flex-1 rounded-xl text-sm cursor-pointer', f.rsvp === r ? 'text-white' : 'glass-strong')} style={f.rsvp === r ? { background: RSVP_COLOR[r] } : {}}>{r}</button>)}</div>
+          <div role="tablist" aria-label="Status RSVP" className="flex">{RSVP.map((r) => <button type="button" role="tab" aria-selected={f.rsvp === r} key={r} onClick={() => setF({ ...f, rsvp: r })} className="t-med h-10 flex-1 cursor-pointer text-base md:text-sm">{r}</button>)}</div>
         </Field>
         <Field label="Diundang oleh"><WhoSelect value={f.invitedBy} onChange={set('invitedBy')} /></Field>
         <FormActions onCancel={onClose} onDelete={initial?.id ? () => { remove('guests', f.id, `menghapus tamu ${f.name}`); toast('Tamu dihapus', 'delete'); onClose() } : null} />
@@ -45,7 +44,6 @@ function GuestForm({ initial, onClose }) {
 
 /* ── Amplop & hadiah dari tamu ── */
 const GIFT_KINDS = ['Amplop', 'Transfer', 'Barang']
-const GIFT_COLOR = { Amplop: '#D99A1E', Transfer: '#4C86E8', Barang: '#9B6AD6' }
 const waLink = (phone, text) => `https://wa.me/62${String(phone).replace(/\D/g, '').replace(/^(62|0)/, '')}?text=${encodeURIComponent(text)}`
 
 function GiftForm({ initial, onClose }) {
@@ -66,7 +64,7 @@ function GiftForm({ initial, onClose }) {
     onClose()
   }
   return (
-    <Modal img={IMG.guests} open onClose={onClose} title={initial?.id ? 'Ubah amplop / hadiah' : 'Catat amplop / hadiah'} subtitle="Amplop & transfer bisa langsung masuk Keuangan">
+    <Modal open onClose={onClose} title={initial?.id ? 'Ubah amplop / hadiah' : 'Catat amplop / hadiah'} subtitle="Amplop & transfer bisa langsung masuk Keuangan">
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Dari" hint={f.guestId ? 'Terhubung ke daftar tamu' : 'Ketik nama tamu supaya terhubung ke daftar tamu'}>
           <input className="input" list="guest-names" value={f.from} onChange={(e) => pickFrom(e.target.value)} placeholder="Nama tamu / keluarga" />
@@ -88,12 +86,12 @@ function GiftForm({ initial, onClose }) {
   )
 }
 
-function GiftsPanel({ onEdit }) {
-  const { data, update, toast } = useStore()
+/** Amplop & hadiah: daftar pemberi, dengan tombol ucapan terima kasih */
+function GiftList({ onEdit }) {
+  const { data, update, remove, toast } = useStore()
   const [filter, setFilter] = useState('Semua')
-  const list = (data.gifts_received ?? []).filter((g) => filter === 'Semua' || (filter === 'Belum' ? !g.thanked : g.kind === filter))
-    .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
   const all = data.gifts_received ?? []
+  const list = all.filter((g) => filter === 'Semua' || (filter === 'Belum' ? !g.thanked : g.kind === filter)).sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
   const names = [data.settings?.name1, data.settings?.name2].filter((x) => x?.trim()).join(' & ')
   const thank = (g) => {
     const guest = data.guests.find((x) => x.id === g.guestId)
@@ -101,44 +99,34 @@ function GiftsPanel({ onEdit }) {
     update('gifts_received', g.id, { thanked: true }, `mengirim ucapan terima kasih ke ${g.from}`)
     toast(guest?.phone ? `Ucapan untuk ${g.from} dibuka di WhatsApp` : `${g.from} ditandai sudah diberi ucapan`)
   }
-  const walletName = (id) => data.fin_wallets?.find((w) => w.id === id)?.name
-  if (!all.length) return <Empty icon={Mail} title="Belum ada amplop atau hadiah" text="Catat amplop, transfer, dan hadiah dari tamu. Nominalnya bisa langsung masuk Keuangan, lalu jadi daftar ucapan terima kasih." action={<Button icon={Plus} onClick={() => onEdit({})}>Catat amplop / hadiah</Button>} />
+  const sum = (xs) => xs.reduce((n, g) => n + (Number(g.amount) || 0), 0)
+  const thanked = all.filter((g) => g.thanked).length
+  if (!all.length) return <div className="rounded-[26px] bg-[var(--card)]"><Empty icon={Mail} title="Belum ada amplop atau hadiah" text="Nominalnya bisa langsung masuk Keuangan, lalu jadi daftar ucapan terima kasih." action={<Button onClick={() => onEdit({})}>Catat amplop / hadiah</Button>} /></div>
   return (
     <>
-      <div className="mb-3 flex shrink-0 flex-wrap gap-2">
-        {['Semua', 'Belum', ...GIFT_KINDS].map((k) => (
-          <button key={k} type="button" onClick={() => setFilter(k)} className={cx('t-med cursor-pointer rounded-full px-3 py-1.5 text-xs transition', filter === k ? 'rose-grad' : 'glass-strong')}>
-            {k === 'Belum' ? `Belum diberi ucapan · ${all.filter((g) => !g.thanked).length}` : k}
-          </button>
+      <Stats label="Ringkasan amplop & hadiah" items={[
+        { img: IMG.finance, label: 'Amplop & transfer', num: sum(all), fmt: rupiahShort, sub: `${all.filter((g) => g.kind !== 'Barang').length} pemberi` },
+        { img: IMG.budget, label: 'Masuk Keuangan', num: sum(all.filter((g) => g.kind !== 'Barang' && g.walletId)), fmt: rupiahShort, sub: 'Tercatat sebagai pemasukan' },
+        { img: IMG.seserahan, label: 'Hadiah barang', num: all.filter((g) => g.kind === 'Barang').length, fmt: num, sub: 'Barang dari tamu' },
+        { img: IMG.couple, label: 'Sudah diberi ucapan', short: 'Diberi ucapan', num: thanked, fmt: (n) => `${Math.round(n)}/${all.length}`, sub: `dari ${all.length} pemberi`, pct: (thanked / all.length) * 100 },
+      ]} />
+      <Chips label="Jenis hadiah" value={filter} onChange={setFilter} options={[{ id: 'Semua', label: 'Semua' }, { id: 'Belum', label: 'Belum diberi ucapan', count: all.length - thanked }, ...GIFT_KINDS]} />
+      <ul className="ios-group">
+        {list.map((g) => (
+          <ItemRow key={g.id} title={g.from} onOpen={() => onEdit(g)} onDelete={() => { remove('gifts_received', g.id, `menghapus hadiah dari ${g.from}`); toast('Dihapus', 'delete') }}
+            lead={<span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fill)] text-rose-dark">{g.kind === 'Barang' ? <Gift size={19} aria-hidden="true" /> : g.kind === 'Transfer' ? <Wallet size={19} aria-hidden="true" /> : <Mail size={19} aria-hidden="true" />}</span>}
+            sub={<><span>{g.kind}</span>{g.date ? ` · ${fmtDate(g.date, { day: 'numeric', month: 'short' })}` : ''}{g.kind === 'Barang' && <span translate="no"> · {g.item}</span>}</>}
+            value={g.kind === 'Barang' ? null : rupiahShort(g.amount)}
+            right={g.thanked ? <CheckCheck size={20} className="shrink-0 text-rose-dark" aria-label="Ucapan terima kasih sudah dikirim" /> : <button type="button" onClick={() => thank(g)} aria-label={`Kirim ucapan ke ${g.from}`} title="Kirim ucapan" className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--solid)] text-white active:scale-95"><Send size={17} aria-hidden="true" /></button>} />
         ))}
-      </div>
-      <div className="fit-scroll flex-1 overflow-x-auto scrollbar-thin">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur dark:bg-[#131316]/95"><tr className="t-med text-left text-[11px] uppercase tracking-wide opacity-55">
-            {['Dari', 'Jenis', 'Nominal / barang', 'Tanggal', 'Keuangan', 'Ucapan', ''].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
-          </tr></thead>
-          <tbody>
-            {list.map((g) => (
-              <tr key={g.id} className="border-t border-rose/10 transition hover:bg-rose/5 dark:border-white/10 dark:hover:bg-white/5">
-                <td className="t-med px-3 py-2.5">{g.from}{g.guestId && <span className="block text-[11px] font-normal opacity-55">{data.guests.find((x) => x.id === g.guestId)?.category}</span>}</td>
-                <td className="px-3 py-2.5"><Pill color={GIFT_COLOR[g.kind]}>{g.kind}</Pill></td>
-                <td className="px-3 py-2.5 tabular-nums">{g.kind === 'Barang' ? g.item : <span className="t-bold">{rupiah(g.amount)}</span>}</td>
-                <td className="px-3 py-2.5 whitespace-nowrap">{g.date ? fmtDate(g.date, { day: 'numeric', month: 'short' }) : '-'}</td>
-                <td className="px-3 py-2.5 text-xs">{g.kind !== 'Barang' && walletName(g.walletId) ? <span className="flex items-center gap-1 text-[#3E9C78]"><Wallet size={12} />{walletName(g.walletId)}</span> : <span className="opacity-45">-</span>}</td>
-                <td className="px-3 py-2.5">{g.thanked ? <Pill color="#3E9C78">Sudah</Pill>
-                  : <button type="button" onClick={() => thank(g)} className="t-med inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose/10 px-2.5 py-1 text-[11px] text-rose-dark hover:bg-rose/20"><Send size={11} /> Kirim ucapan</button>}</td>
-                <td className="px-3 py-2.5"><button type="button" onClick={() => onEdit(g)} aria-label={`Ubah hadiah dari ${g.from}`} className="cursor-pointer opacity-60 hover:opacity-100"><Pencil size={14} /></button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        {!list.length && <li className="px-4 py-8 text-center text-base text-[var(--label2)]">Tidak ada yang cocok.</li>}
+      </ul>
     </>
   )
 }
 
 export default function Guests({ autoNew }) {
-  const { data, update, toast } = useStore()
+  const { data, update, remove, toast } = useStore()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('Semua')
   const [rsvp, setRsvp] = useState('Semua')
@@ -147,13 +135,9 @@ export default function Guests({ autoNew }) {
   const [tab, setTab] = useState(autoNew === 'amplop' ? 'amplop' : 'tamu')
   const [giftEdit, setGiftEdit] = useState(autoNew === 'amplop' ? {} : null)
   const { guests } = data
-  const gifts = data.gifts_received ?? []
-  const giftTotal = gifts.reduce((s, g) => s + (Number(g.amount) || 0), 0)
-
-  const list = guests.filter((g) =>
-    (cat === 'Semua' || g.category === cat) && (rsvp === 'Semua' || g.rsvp === rsvp) &&
-    (g.name.toLowerCase().includes(q.toLowerCase()) || g.phone?.includes(q)))
-  const pax = (arr) => arr.reduce((s, g) => s + Number(g.pax || 1), 0)
+  const pax = (arr) => arr.reduce((n, g) => n + Number(g.pax || 1), 0)
+  const inCat = guests.filter((g) => (cat === 'Semua' || g.category === cat) && (g.name.toLowerCase().includes(q.toLowerCase()) || g.phone?.includes(q)))
+  const list = inCat.filter((g) => rsvp === 'Semua' || g.rsvp === rsvp).sort((a, b) => a.name.localeCompare(b.name, 'id'))
 
   const exportCSV = () => {
     downloadCSV('daftar-tamu.csv', [
@@ -169,85 +153,37 @@ export default function Guests({ autoNew }) {
   }
 
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={STILL.guests} icon={Users} title="Tamu" subtitle={`${guests.length} undangan · ${pax(guests)} orang`}
-        actions={tab === 'tamu'
-          ? <><Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor CSV</Button><Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button></>
+    <div className="mx-auto grid max-w-4xl gap-4 pb-4">
+      <PageHeader title="Tamu" actions={tab === 'tamu'
+          ? <>{guests.length > 0 && <Button variant="ghost" icon={Download} onClick={exportCSV}>Unduh daftar tamu (CSV)</Button>}<Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button></>
           : <Button icon={Plus} onClick={() => setGiftEdit({})}>Catat amplop / hadiah</Button>} />
-
-      <div role="tablist" aria-label="Bagian tamu" className="flex shrink-0 gap-1 self-start rounded-2xl bg-[#62BE9A]/12 p-1">
-        {[['tamu', 'Daftar tamu', Users, guests.length], ['amplop', 'Amplop & hadiah', Gift, gifts.length]].map(([id, label, I, n]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cx('t-med flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm transition', tab === id ? 'bg-white shadow-sm dark:bg-white/15' : 'opacity-70 hover:opacity-100')}>
-            <I size={14} aria-hidden="true" />{label}<span className="text-xs opacity-60">{n}</span>
-          </button>
-        ))}
+      <div role="tablist" aria-label="Bagian tamu" className="flex md:w-80">
+        {[['tamu', 'Daftar tamu'], ['amplop', 'Amplop & hadiah']].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="t-med h-9 flex-1 cursor-pointer text-[15px] md:h-8 md:text-[13px]">{label}</button>)}
       </div>
-
-      {tab === 'amplop' ? (
-        <>
-          <section aria-label="Ringkasan amplop & hadiah" className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              { img: STILL.finance, icon: Wallet, label: 'Total amplop & transfer', num: giftTotal, fmt: rupiahShort, sub: `${gifts.filter((g) => g.kind !== 'Barang').length} pemberi` },
-              { img: STILL.seserahan, icon: Gift, label: 'Hadiah barang', num: gifts.filter((g) => g.kind === 'Barang').length, fmt: (n) => String(Math.round(n)), sub: 'Barang dari tamu' },
-              { img: STILL.couple, icon: HeartHandshake, label: 'Sudah diberi ucapan', num: gifts.filter((g) => g.thanked).length, fmt: (n) => String(Math.round(n)), sub: `dari ${gifts.length} pemberi`, pct: gifts.length ? (gifts.filter((g) => g.thanked).length / gifts.length) * 100 : 0 },
-              { img: STILL.budget, icon: Wallet, label: 'Masuk Keuangan', num: gifts.filter((g) => g.kind !== 'Barang' && g.walletId).reduce((s, g) => s + (Number(g.amount) || 0), 0), fmt: rupiahShort, sub: 'Tercatat sebagai pemasukan' },
-            ].map((st, i) => <StatCard key={st.label} s={st} i={i} />)}
-          </section>
-          <Glass className="fit-fill flex flex-col p-4 md:p-5"><GiftsPanel onEdit={setGiftEdit} /></Glass>
-        </>
-      ) : (<>
-      <section aria-label="Tamu per kategori" className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
-        {GUEST_CATEGORIES.map((c, i) => {
-          const g = guests.filter((x) => x.category === c)
-          const hadir = pax(g.filter((x) => x.rsvp === 'Hadir'))
-          return (
-            <div key={c} className={cx('rounded-2xl transition', cat === c && 'ring-2 ring-[#62BE9A] ring-offset-2 ring-offset-white dark:ring-offset-transparent')}>
-              <StatCard i={i} onOpen={() => setCat(cat === c ? 'Semua' : c)}
-                s={{ img: [STILL.circle, STILL.home, STILL.couple, STILL.guests][i % 4], icon: CAT_ICON[i % CAT_ICON.length], label: c, num: pax(g), fmt: (n) => `${Math.round(n)} orang`, sub: `${g.length} undangan · ${hadir} hadir`, pct: pax(g) ? (hadir / pax(g)) * 100 : 0 }} />
-            </div>
-          )
-        })}
-      </section>
-
-      <Glass className="fit-fill flex flex-col p-4 md:p-5">
-        <div className="mb-3 flex shrink-0 flex-wrap gap-2">
-          <label className="relative min-w-[200px] flex-1">
-            <span className="sr-only">Cari tamu</span>
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
-            <input className="input !pl-10" placeholder="Cari nama atau nomor…" value={q} onChange={(e) => setQ(e.target.value)} />
-          </label>
-          <select className="input !w-auto min-w-[180px]" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter kategori"><option value="Semua">Semua kategori</option>{GUEST_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
-          <select className="input !w-auto min-w-[140px]" value={rsvp} onChange={(e) => setRsvp(e.target.value)} aria-label="Filter RSVP"><option value="Semua">Semua RSVP</option>{RSVP.map((c) => <option key={c}>{c}</option>)}</select>
-        </div>
-
-        {list.length === 0 ? <Empty icon={UserPlus} title="Tidak ada tamu yang cocok" text="Ubah filter atau tambahkan tamu baru." action={<Button icon={Plus} onClick={() => setEdit({})}>Tambah tamu</Button>} /> : (
-          <div className="fit-scroll flex-1 overflow-x-auto scrollbar-thin">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="sticky top-0 z-10 bg-white/95 backdrop-blur dark:bg-[#131316]/95"><tr className="t-med text-left text-[11px] uppercase tracking-wide opacity-55">
-                {['Nama', 'WhatsApp', 'Kategori', 'Pengundang', 'Orang', 'RSVP', 'Meja', ''].map((h) => <th key={h} className="px-3 py-2">{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {list.map((g) => (
-                  <tr key={g.id} className="border-t border-rose/10 transition hover:bg-rose/5 dark:border-white/10 dark:hover:bg-white/5">
-                    <td className="t-med px-3 py-2.5">{g.name}</td>
-                    <td className="px-3 py-2.5">
-                      {g.phone ? <a className="inline-flex items-center gap-1 text-[#3E9C78] hover:underline" href={`https://wa.me/62${g.phone.replace(/^0/, '')}`} target="_blank" rel="noreferrer"><MessageCircle size={13} />{g.phone}</a> : '-'}
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">{g.category}</td>
-                    <td className="px-3 py-2.5"><Avatar who={g.invitedBy} size={22} /></td>
-                    <td className="px-3 py-2.5">{g.pax}</td>
-                    <td className="px-3 py-2.5"><button onClick={() => cycleRsvp(g)} title="Klik untuk ganti status" className="cursor-pointer"><Pill color={RSVP_COLOR[g.rsvp]}>{g.rsvp}</Pill></button></td>
-                    <td className="px-3 py-2.5">{g.table ?? '-'}</td>
-                    <td className="px-3 py-2.5"><button onClick={() => setEdit(g)} aria-label={`Ubah ${g.name}`} className="opacity-60 hover:opacity-100 cursor-pointer"><Pencil size={14} /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Glass>
-      </>)}
+      {tab === 'amplop' ? <GiftList onEdit={setGiftEdit} />
+        : !guests.length ? <div className="rounded-[26px] bg-[var(--card)]"><Empty icon={UserPlus} title="Belum ada tamu" text="Catat nama, jumlah orang, dan siapa yang mengundang." action={<Button onClick={() => setEdit({})}>Tambah tamu</Button>} /></div>
+          : <>
+            <Stats label="Ringkasan tamu" items={[
+              { img: IMG.guests, label: 'Orang', num: pax(guests), fmt: num, sub: `${guests.length} undangan` },
+              ...RSVP.map((r) => ({ img: r === 'Hadir' ? IMG.couple : r === 'Belum' ? IMG.calendar : IMG.home, label: r === 'Belum' ? 'Belum menjawab' : r === 'Tidak' ? 'Tidak hadir' : 'Hadir', num: pax(guests.filter((g) => g.rsvp === r)), fmt: num, sub: `${guests.filter((g) => g.rsvp === r).length} undangan` })),
+            ]} />
+            {guests.length > 4 && <SearchField label="Cari nama atau nomor" value={q} onChange={setQ} />}
+            <Chips label="Status RSVP" value={rsvp} onChange={setRsvp} options={[{ id: 'Semua', label: 'Semua' }, ...RSVP.map((r) => ({ id: r, label: r === 'Belum' ? 'Belum menjawab' : r === 'Tidak' ? 'Tidak hadir' : r, count: inCat.filter((g) => g.rsvp === r).length }))]}>
+              <select className="select" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter kategori"><option value="Semua">Semua kategori</option>{GUEST_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+            </Chips>
+            <ul className="ios-group">
+              {list.map((g) => (
+                <ItemRow key={g.id} title={g.name} onOpen={() => setEdit(g)} onDelete={() => { remove('guests', g.id, `menghapus tamu ${g.name}`); toast('Tamu dihapus', 'delete') }}
+                  lead={<span aria-hidden="true" className="t-med flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fill)] text-[17px] text-rose-dark">{g.name.replace(/^(pak|bu|bapak|ibu|mas|mbak|kak|om|tante)\s+/i, '')[0]?.toUpperCase()}</span>}
+                  sub={<>{g.pax || 1} orang{g.table ? <> · <span>meja {g.table}</span></> : null} · <span>{g.category}</span></>}
+                  right={<>
+                    {g.phone && <a href={`https://wa.me/62${String(g.phone).replace(/\D/g, '').replace(/^(62|0)/, '')}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${g.name}`} className="-mr-1 flex h-10 w-9 shrink-0 items-center justify-center text-rose-dark active:opacity-50"><MessageCircle size={20} aria-hidden="true" /></a>}
+                    <button type="button" onClick={() => cycleRsvp(g)} aria-label={`RSVP ${g.name}: ${g.rsvp}. Ketuk untuk mengganti`} className={cx('t-med h-8 shrink-0 cursor-pointer rounded-full px-3 text-[13px] active:scale-95', g.rsvp === 'Hadir' ? 'bg-[var(--solid)]/12 text-rose-dark' : g.rsvp === 'Tidak' ? 'bg-blush/12 text-blush-dark' : 'bg-[var(--fill)] text-[var(--label2)]')}>{g.rsvp}</button>
+                  </>} />
+              ))}
+              {!list.length && <li className="px-4 py-8 text-center text-base text-[var(--label2)]">Tidak ada tamu yang cocok.</li>}
+            </ul>
+          </>}
       {edit && <GuestForm initial={edit} onClose={() => setEdit(null)} />}
       {giftEdit && <GiftForm initial={giftEdit} onClose={() => setGiftEdit(null)} />}
     </div>

@@ -1,15 +1,16 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { COL_IMG } from '../data/illus'
-import { motion } from 'framer-motion'
-import { Plus, Pencil, Check, Search, Trash2, Download, Paperclip, Upload, X, Phone, MessageCircle, FileText, ImageIcon, WalletCards, ArrowLeftRight } from 'lucide-react'
+import { Plus, Download, Paperclip, Upload, X, Phone, MessageCircle, FileText, ImageIcon, WalletCards, ArrowLeftRight } from 'lucide-react'
 import { isOpen } from '../lib/approval'
 import { ReviewBadge } from '../components/Review'
 import { saveFile, deleteFiles, downloadFile, openFile, fmtSize, MAX_FILE, downloadCSV } from '../lib/files'
 import { useStore } from '../store/store'
-import { Glass, PageHeader, Button, Avatar, Pill, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, IconBadge, Toggle, MoneyInput } from '../components/ui'
+import { PageHeader, Button, Avatar, Modal, Field, WhoSelect, FormActions, Empty, ProgressBar, SearchField, Toggle, MoneyInput } from '../components/ui'
+import { SwipeRow, CheckDot } from '../components/ios'
 import { COLLECTIONS } from '../data/modules'
 import { PAST_COLS, ANNUAL } from '../lib/collections'
-import { rupiah, rupiahShort, fmtDate, addDays, cx } from '../lib/utils'
+import { rupiah, rupiahShort, fmtDate, addDays, isoDay, cx } from '../lib/utils'
+import { locale } from '../lib/i18n'
 import { isTransfer, isIncome, isLive, walletStats, walletName } from '../lib/finance'
 
 // Form mengisi penuh: kolom lebar (textarea, file, pilihan orang, wide) satu baris penuh;
@@ -114,7 +115,7 @@ export function ItemForm({ col, initial, onClose }) {
     }
   }
   return (
-    <Modal open onClose={cancel} img={COL_IMG[col]} title={`${initial?.id ? 'Ubah' : 'Tambah'} ${def.singular}`} subtitle={`${def.title} · ${def.empty}`}>
+    <Modal open onClose={cancel} title={`${initial?.id ? 'Ubah' : 'Tambah'} ${def.singular}`}>
       <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         {shown.map((x) => <Field key={x.k} label={labelOf(x, f)} req={x.req || x.reqIf?.(f)} className={full.has(x.k) ? 'sm:col-span-2' : ''}>{input(x)}</Field>)}
         <div className="sm:col-span-2"><FormActions onCancel={cancel} onDelete={initial?.id ? () => { if (remove(col, initial.id, `menghapus ${def.singular}`)) { deleteFiles(filesOf(initial)); toast('Dihapus', 'delete') } onClose() } : null} /></div>
@@ -148,11 +149,11 @@ function FilesInput({ value, onChange, accept }) {
       <button type="button" onClick={() => ref.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files) }}
-        className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-left transition', over ? 'border-[#62BE9A] bg-[#62BE9A]/8' : 'border-[#EDE5E1] bg-white hover:border-[#62BE9A]/60 dark:border-white/15 dark:bg-white/5')}>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#62BE9A]/12 text-[#3E9C78]"><Upload size={16} aria-hidden="true" /></span>
+        className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-left transition', over ? 'border-[var(--solid)] bg-[var(--solid)]/8' : 'border-[var(--line)] bg-[var(--field)] hover:border-[var(--solid)]/60')}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--solid)]/12 text-rose-dark"><Upload size={16} aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
           <span className="t-med block text-sm">{busy ? 'Mengunggah…' : 'Klik atau seret file ke sini'}</span>
-          <span className="block text-[11px] opacity-60">Foto atau PDF · maks {fmtSize(MAX_FILE)} per file</span>
+          <span className="block text-[11px] opacity-65">Foto atau PDF · maks {fmtSize(MAX_FILE)} per file</span>
         </span>
       </button>
       <input ref={ref} type="file" multiple hidden accept={accept ?? 'image/*,application/pdf,.doc,.docx,.xls,.xlsx'} onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
@@ -160,10 +161,10 @@ function FilesInput({ value, onChange, accept }) {
         <ul className="mt-2 space-y-1.5">
           {value.map((m) => (
             <li key={m.id} className="glass-strong flex items-center gap-2 px-2.5 py-1.5 text-xs">
-              {m.type?.startsWith('image/') ? <ImageIcon size={14} className="shrink-0 text-[#3E9C78]" /> : <FileText size={14} className="shrink-0 text-rose-dark" />}
+              {m.type?.startsWith('image/') ? <ImageIcon size={14} className="shrink-0 text-rose-dark" /> : <FileText size={14} className="shrink-0 text-rose-dark" />}
               <span className="min-w-0 flex-1 truncate">{m.name}</span>
-              <span className="shrink-0 opacity-55">{fmtSize(m.size)}</span>
-              <button type="button" onClick={() => onChange(value.filter((x) => x.id !== m.id))} aria-label={`Hapus ${m.name}`} className="shrink-0 cursor-pointer rounded p-0.5 opacity-60 hover:text-rose-dark hover:opacity-100"><X size={14} /></button>
+              <span className="shrink-0 opacity-65">{fmtSize(m.size)}</span>
+              <button type="button" onClick={() => onChange(value.filter((x) => x.id !== m.id))} aria-label={`Hapus ${m.name}`} className="shrink-0 cursor-pointer rounded p-0.5 opacity-65 hover:text-rose-dark hover:opacity-100"><X size={14} /></button>
             </li>
           ))}
         </ul>
@@ -179,10 +180,10 @@ function FileChips({ files }) {
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {files.map((m) => (
-        <span key={m.id} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-charcoal/10 bg-white py-0.5 pl-2 pr-0.5 text-[11px] dark:border-white/10 dark:bg-white/5">
-          <Paperclip size={11} className="shrink-0 opacity-60" />
+        <span key={m.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--fill)] py-0.5 pl-2.5 pr-1 text-[11px]">
+          <Paperclip size={11} className="shrink-0 opacity-65" />
           <button type="button" onClick={() => run(openFile, m)} title="Lihat" className="min-w-0 max-w-[160px] cursor-pointer truncate hover:underline">{m.name}</button>
-          <button type="button" onClick={() => run(downloadFile, m)} aria-label={`Unduh ${m.name}`} title="Unduh" className="shrink-0 cursor-pointer rounded-md p-1 text-[#3E9C78] hover:bg-[#62BE9A]/12"><Download size={12} /></button>
+          <button type="button" onClick={() => run(downloadFile, m)} aria-label={`Unduh ${m.name}`} title="Unduh" className="shrink-0 cursor-pointer rounded-md p-1 text-rose-dark hover:bg-[var(--solid)]/12"><Download size={12} /></button>
         </span>
       ))}
     </div>
@@ -195,10 +196,10 @@ const waNumber = (p) => String(p).replace(/\D/g, '').replace(/^0/, '62')
 function ConfirmDelete({ what, onYes, onClose }) {
   return (
     <Modal open onClose={onClose} title="Hapus data?">
-      <p className="text-sm opacity-80">“{what}” beserta lampirannya akan dihapus permanen.</p>
-      <div className="mt-6 flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>Batal</Button>
-        <Button type="button" icon={Trash2} onClick={onYes}>Hapus</Button>
+      <p className="text-center text-base leading-snug text-[var(--label2)]">“<span translate="no">{what}</span>” <span>beserta lampirannya akan dihapus permanen.</span></p>
+      <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        <Button type="button" variant="danger" onClick={onYes} className="!h-[50px] sm:order-2 sm:!h-11">Hapus</Button>
+        <Button type="button" variant="ghost" onClick={onClose} className="!h-[50px] sm:!h-11">Batal</Button>
       </div>
     </Modal>
   )
@@ -223,6 +224,7 @@ function Row({ col, item, onEdit }) {
   const [ask, setAsk] = useState(false)
   const def = COLLECTIONS[col]
   const title = def.fields.find((f) => f.k === def.primary)?.type === 'child' ? data.children.find((c) => c.id === item[def.primary])?.name ?? 'Anak' : item[def.primary]
+  const mainDate = ANNUAL[col] ?? def.date
   const meta = []
   for (const x of def.fields) {
     if (x.k === def.primary || x.k === def.amount || x.k === def.done || x.more || (x.when && !x.when(item))) continue
@@ -237,11 +239,12 @@ function Row({ col, item, onEdit }) {
     if (x.type === 'tel') { meta.push(
       <span key={x.k} className="inline-flex items-center gap-1.5 whitespace-nowrap">
         <a href={`tel:${v}`} className="inline-flex items-center gap-1 hover:text-rose-dark"><Phone size={12} />{v}</a>
-        <a href={`https://wa.me/${waNumber(v)}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="inline-flex items-center rounded-md p-0.5 text-[#3E9C78] hover:bg-[#62BE9A]/12"><MessageCircle size={13} /></a>
+        <a href={`https://wa.me/${waNumber(v)}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="inline-flex items-center rounded-md p-0.5 text-rose-dark hover:bg-[var(--solid)]/12"><MessageCircle size={15} /></a>
       </span>); continue }
     if (def.progress?.includes(x.k)) continue
-    if (x.type === 'select') meta.push(<Pill key={x.k} color="#D95F6B">{v}</Pill>)
-    else if (x.type === 'date') meta.push(<span key={x.k} className="whitespace-nowrap">{x.label}: {fmtDate(v)}</span>)
+    if (col === 'fin_tx' && (x.k === 'type' || x.k === 'date')) continue // jenisnya terlihat dari tanda +, tanggalnya dari judul kelompok
+    if (x.type === 'select') meta.push(<span key={x.k}>{v}</span>)
+    else if (x.type === 'date') meta.push(<span key={x.k} className="whitespace-nowrap">{x.k === mainDate ? fmtDate(v) : `${x.label}: ${fmtDate(v)}`}</span>)
     else if (x.type === 'money') meta.push(<span key={x.k} className="whitespace-nowrap">{x.label}: {rupiah(v)}</span>)
     else if (x.type === 'child') meta.push(<span key={x.k}>{data.children.find((c) => c.id === v)?.name}</span>)
     else meta.push(<span key={x.k} className="whitespace-nowrap">{x.type === 'number' ? `${x.label}: ${v}` : v}</span>)
@@ -258,42 +261,27 @@ function Row({ col, item, onEdit }) {
     update(col, item.id, { [def.done]: !done, completedAt: !done ? new Date().toISOString() : null, completedBy: !done ? user : null }, !done ? `menandai '${String(title).slice(0, 40)}' selesai` : null)
     if (!done) { toast('Selesai'); celebrate() }
   }
+  const amount = def.amount && item[def.amount] !== '' && item[def.amount] != null
   return (
-    <motion.li layout className={cx('glass-strong flex items-start gap-3 p-4 max-sm:gap-2.5 max-sm:p-3', done && 'opacity-60', item.review?.action === 'delete' && item.review.status === 'pending' && 'opacity-70')}>
-      {def.done && (
-        <button onClick={toggle} aria-label={done ? 'Tandai belum' : 'Tandai selesai'} aria-pressed={done}
-          className={cx('mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition cursor-pointer', done ? 'rose-grad border-transparent text-white' : 'border-rose/50 hover:bg-rose/10')}>
-          {done && <Check size={14} strokeWidth={3} />}
-        </button>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3 max-sm:flex-col max-sm:gap-0.5">
-          <p translate="no" className={cx('t-med min-w-0 break-words text-sm leading-snug sm:text-[15px]', done && 'line-through')}>{title}</p>
-          {def.amount && item[def.amount] !== '' && item[def.amount] != null && (
-            <p className={cx('t-med inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm sm:text-[15px]', isIn && 'text-rose', isMove && 'opacity-70')}>{isMove && <ArrowLeftRight size={13} aria-hidden="true" />}{isIn ? '+' : ''}{rupiah(item[def.amount])}</p>
-          )}
+    <SwipeRow onOpen={() => onEdit(item)} onDelete={() => setAsk(true)} className={cx('flex items-start gap-3 pl-4', item.review?.action === 'delete' && item.review.status === 'pending' && 'opacity-60')}>
+      {def.done && <span className="pt-3.5"><CheckDot done={done} onClick={toggle} label={done ? 'Tandai belum' : 'Tandai selesai'} /></span>}
+      <div className="row-body min-w-0 flex-1 py-3 pr-4">
+        <div className="flex items-start justify-between gap-3">
+          <button type="button" onClick={() => onEdit(item)} translate="no" className={cx('min-w-0 cursor-pointer break-words text-left text-base leading-snug', done && 'text-[var(--label2)] line-through')}>{title}</button>
+          <span className="flex shrink-0 items-center gap-2">
+            {amount && <span className={cx('t-med inline-flex items-center gap-1 whitespace-nowrap text-base tabular-nums', isIn && 'text-rose-dark', isMove && 'text-[var(--label2)]')}>{isMove && <ArrowLeftRight size={14} aria-hidden="true" />}{isIn ? '+' : ''}{rupiah(item[def.amount])}</span>}
+            {who && item[who.k] && <Avatar who={item[who.k]} size={22} ring={false} />}
+          </span>
         </div>
-        {meta.length > 0 && <div className="t-light mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs opacity-80 sm:gap-x-3 sm:gap-y-1.5 sm:text-[13px]">{meta}</div>}
-        {prog !== null && (
-          <div className="mt-3 flex items-center gap-3">
-            <div className="flex-1"><ProgressBar value={prog} /></div>
-            <span className="t-med w-10 shrink-0 text-right text-xs">{Math.round(prog)}%</span>
-          </div>
-        )}
-        {def.progress && <p className="t-light mt-1 text-xs opacity-70">{fmtVal(def, item, def.progress[0])} dari {fmtVal(def, item, def.progress[1])}</p>}
-        {note && <p translate="no" className="t-light mt-2 line-clamp-3 whitespace-pre-wrap text-[13px] leading-relaxed opacity-80">{item[note.k]}</p>}
+        {meta.length > 0 && <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-snug text-[var(--label2)] md:text-[13px]">{meta.map((m, i) => <Fragment key={m.key}>{i > 0 && <span aria-hidden="true">·</span>}{m}</Fragment>)}</div>}
+        {prog !== null && <div className="mt-2.5"><ProgressBar value={prog} /></div>}
+        {def.progress && <p className="mt-1.5 flex justify-between gap-3 text-sm tabular-nums text-[var(--label2)] md:text-[13px]"><span>{fmtVal(def, item, def.progress[0])} dari {fmtVal(def, item, def.progress[1])}</span>{prog !== null && <span className="t-med">{Math.round(prog)}%</span>}</p>}
+        {note && <p translate="no" className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm leading-snug text-[var(--label2)] md:text-[13px]">{item[note.k]}</p>}
         {files.length > 0 && <FileChips files={files} />}
         <ReviewBadge col={col} item={item} onEdit={() => onEdit(item)} />
       </div>
-      {/* di ponsel tombol disusun tegak supaya judul & nominal punya ruang penuh */}
-      <div className="flex shrink-0 items-center gap-0.5 max-sm:-my-1 max-sm:-mr-1.5 max-sm:flex-col">
-        {who && item[who.k] && <span className="mr-1 max-sm:mb-1 max-sm:mr-0"><Avatar who={item[who.k]} size={24} /></span>}
-        {files.length > 0 && <button onClick={() => files.forEach((m) => downloadFile(m))} aria-label="Unduh lampiran" title="Unduh lampiran" className="cursor-pointer rounded-lg p-1.5 text-[#3E9C78] opacity-70 hover:bg-[#62BE9A]/12 hover:opacity-100"><Download size={15} /></button>}
-        <button onClick={() => onEdit(item)} aria-label="Ubah" title="Ubah" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-charcoal/5 hover:opacity-100 dark:hover:bg-white/10"><Pencil size={15} /></button>
-        <button onClick={() => setAsk(true)} aria-label="Hapus" title="Hapus" className="cursor-pointer rounded-lg p-1.5 opacity-60 hover:bg-blush/10 hover:text-blush-dark hover:opacity-100"><Trash2 size={15} /></button>
-      </div>
       {ask && <ConfirmDelete what={String(title)} onYes={del} onClose={() => setAsk(false)} />}
-    </motion.li>
+    </SwipeRow>
   )
 }
 const fmtVal = (def, item, k) => {
@@ -310,7 +298,28 @@ export function CollectionList({ col, limit, onEdit }) {
   if (key) items.sort((a, b) => (PAST_COLS.has(col) ? String(b[key] ?? '').localeCompare(String(a[key] ?? '')) : String(a[key] || '9999').localeCompare(String(b[key] || '9999'))))
   if (def.done) items.sort((a, b) => Number(!!a[def.done]) - Number(!!b[def.done]))
   if (limit) items = items.slice(0, limit)
-  return <ul className="space-y-2">{items.map((it) => <Row key={it.id} col={col} item={it} onEdit={onEdit} />)}</ul>
+  return <Rows col={col} items={items} onEdit={onEdit} />
+}
+
+/** Daftar baris. Arus kas dikelompokkan per hari seperti riwayat di aplikasi bank. */
+function Rows({ col, items, onEdit }) {
+  const row = (it) => <Row key={it.id} col={col} item={it} onEdit={onEdit} />
+  if (col !== 'fin_tx') return <ul className="ios-group">{items.map(row)}</ul>
+  const today = isoDay(new Date())
+  const days = [...new Set(items.map((it) => it.date ?? ''))]
+  return (
+    <div className="grid gap-5">
+      {days.map((d) => {
+        const list = items.filter((it) => (it.date ?? '') === d)
+        return (
+          <section key={d}>
+            <h2 className="t-med mb-1.5 px-4 text-[13px] text-[var(--label2)]">{!d ? 'Tanpa tanggal' : d === today ? 'Hari ini' : new Date(`${d}T00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: d.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric' })}</h2>
+            <ul className="ios-group">{list.map(row)}</ul>
+          </section>
+        )
+      })}
+    </div>
+  )
 }
 
 export default function CollectionPage({ col, autoNew }) {
@@ -330,25 +339,17 @@ export default function CollectionPage({ col, autoNew }) {
     ])
   }
   return (
-    <div className="fit flex flex-col gap-3 sm:gap-4">
-      <PageHeader img={COL_IMG[col]} title={def.title} subtitle={`${stats.count} ${def.singular}${stats.total !== null ? ` · ${rupiah(stats.total)}` : ''}${stats.open !== null ? ` · ${stats.open} belum selesai` : ''}`}
-        actions={<>{all.length > 0 && <Button variant="ghost" icon={Download} onClick={exportCSV}>Ekspor</Button>}<Button icon={Plus} onClick={() => setEdit({})}>Tambah</Button></>} />
-      <Glass className="fit-fill flex flex-col p-4 md:p-5">
-        {all.length === 0 ? (
-          <Empty img={COL_IMG[col]} icon={def.icon} title={`Belum ada ${def.singular}`} text={def.empty} action={<Button icon={Plus} onClick={() => setEdit({})}>Tambah {def.singular}</Button>} />
-        ) : (
-          <>
-            {all.length > 4 && (
-              <label className="relative mb-3 block shrink-0">
-                <span className="sr-only">Cari</span>
-                <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 opacity-50" />
-                <input className="input !pl-10" placeholder={`Cari ${def.singular}…`} value={q} onChange={(e) => setQ(e.target.value)} />
-              </label>
-            )}
-            <div className="fit-scroll -mr-1 pr-1"><FilteredList col={col} q={q} onEdit={setEdit} /></div>
-          </>
-        )}
-      </Glass>
+    <div className="mx-auto grid max-w-4xl gap-4 pb-4">
+      <PageHeader title={def.title} actions={<>{all.length > 0 && <Button variant="ghost" icon={Download} onClick={exportCSV}>Unduh tabel (CSV)</Button>}<Button icon={Plus} onClick={() => setEdit({})}>Tambah {def.singular}</Button></>} />
+      {all.length === 0 ? (
+        <div className="rounded-[26px] bg-[var(--card)]"><Empty img={COL_IMG[col]} icon={def.icon} title={`Belum ada ${def.singular}`} text={def.empty} action={<Button onClick={() => setEdit({})}>Tambah {def.singular}</Button>} /></div>
+      ) : (
+        <>
+          {all.length > 4 && <SearchField label={`Cari ${def.singular}`} value={q} onChange={setQ} />}
+          <FilteredList col={col} q={q} onEdit={setEdit} />
+          <p className="text-center text-[13px] text-[var(--label2)]">{stats.count} {def.singular}{stats.total !== null && <> · <span className="tabular-nums">{rupiah(stats.total)}</span></>}{stats.open > 0 && <> · <span>{stats.open} belum selesai</span></>}</p>
+        </>
+      )}
       {edit && <ItemForm col={col} initial={edit} onClose={() => setEdit(null)} />}
     </div>
   )
@@ -359,8 +360,7 @@ function FilteredList({ col, q, onEdit }) {
   if (!q.trim()) return <CollectionList col={col} onEdit={onEdit} />
   const s = q.toLowerCase()
   const items = (data[col] ?? []).filter((it) => Object.values(it).some((v) => typeof v === 'string' && v.toLowerCase().includes(s)))
-  if (!items.length) return <p className="t-light py-6 text-center text-sm opacity-70">Tidak ada yang cocok dengan “{q}”.</p>
-  return <ul className="space-y-2">{items.map((it) => <Row key={it.id} col={col} item={it} onEdit={onEdit} />)}</ul>
+  if (!items.length) return <p className="py-10 text-center text-base text-[var(--label2)]">Tidak ada yang cocok dengan “{q}”.</p>
+  return <Rows col={col} items={items} onEdit={onEdit} />
 }
 
-export { IconBadge }
